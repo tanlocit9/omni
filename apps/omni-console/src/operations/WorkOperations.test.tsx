@@ -15,6 +15,10 @@ import {
 import { WorkOperations } from './WorkOperations';
 import type { AtomicSnapshot, BackfillAccepted } from './types';
 
+vi.mock('./calendar/BackfillCalendar', () => ({
+  BackfillCalendar: () => <div aria-label="Calendar fixture" />,
+}));
+
 vi.mock('./BackfillForm', () => ({
   BackfillForm: ({
     onAccepted,
@@ -136,6 +140,7 @@ describe('Work Operations', () => {
     render(<WorkOperations />);
     await screen.findByText('No attempts in this sample match the filters.');
     expect(screen.getByTestId('request-refresh')).toHaveTextContent('0:');
+    fireEvent.click(screen.getByRole('button', { name: 'New backfill' }));
     fireEvent.click(
       screen.getByRole('button', { name: 'Submit backfill fixture' })
     );

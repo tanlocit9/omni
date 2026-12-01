@@ -224,6 +224,8 @@ class IndicatorBackfillControllerTest {
         indicator.setScheduleEnabled(false);
         var first = definition("00000000-0000-0000-0000-000000000002", JobType.SYNC_SIGNALS);
         var second = definition("00000000-0000-0000-0000-000000000003", JobType.SYNC_SIGNALS);
+        first.setTitle("Trend momentum");
+        second.setTitle("ichimoku");
         var inactive = definition("00000000-0000-0000-0000-000000000004", JobType.SYNC_INDICATORS);
         inactive.setIsActive(false);
         var alias = definition("00000000-0000-0000-0000-000000000005", JobType.SYNC_SIGNALS);
@@ -253,9 +255,10 @@ class IndicatorBackfillControllerTest {
                         new IndicatorBackfillController.Goal(
                                 "SYNC_SIGNALS",
                                 List.of(
-                                        new IndicatorBackfillController.Target(first.getId(), null),
                                         new IndicatorBackfillController.Target(
-                                                second.getId(), null))));
+                                                second.getId(), "ichimoku"),
+                                        new IndicatorBackfillController.Target(
+                                                first.getId(), "Trend momentum"))));
         verifyNoInteractions(graph);
 
         UUID execution = UUID.randomUUID();

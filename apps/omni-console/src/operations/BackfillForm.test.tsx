@@ -76,6 +76,31 @@ function submit() {
 }
 
 describe('New backfill', () => {
+  it('confirms the exact sector and date range selected on the calendar', async () => {
+    const onAccepted = vi.fn();
+    const scope = {
+      goal: 'SYNC_SIGNALS',
+      targetDefinitionId: firstTarget,
+      sectorLevel: 2,
+      sectorCodes: ['BANK', 'STEEL'],
+      dateFrom: '2026-09-01',
+      dateTo: '2026-09-30',
+    };
+    render(<BackfillForm initialScope={scope} onAccepted={onAccepted} />);
+    expect(await screen.findByText('Banks, Steel')).toBeInTheDocument();
+    expect(screen.getByText('2026-09-01 – 2026-09-30')).toBeInTheDocument();
+    expect(createBackfill).not.toHaveBeenCalled();
+    submit();
+    await waitFor(() =>
+      expect(createBackfill).toHaveBeenCalledWith(
+        { ...scope, dataPolicy: 'PREFER_EXISTING' },
+        expect.any(String),
+        expect.any(AbortSignal)
+      )
+    );
+    expect(onAccepted).toHaveBeenCalledWith(accepted);
+  });
+
   it('groups day/month/year fields in one date range and preserves ISO API dates', async () => {
     await openForm();
     fillScope();

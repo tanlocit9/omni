@@ -99,7 +99,7 @@ export function App() {
           </button>
         ))}
       </nav>
-      <div className="mx-auto max-w-[1720px] px-(--page-gutter) pt-6 pb-10 [@media(max-width:760px)]:pt-4 [@media(max-width:760px)]:pb-7.5">
+      <div className="console-content mx-auto w-full min-w-0 max-w-[1720px] px-(--page-gutter) pt-6 pb-10 [@media(max-width:760px)]:pt-4 [@media(max-width:760px)]:pb-7.5">
         {view === 'explorer' && (
           <DatasetExplorer
             onSelect={selectManifest}

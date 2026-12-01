@@ -110,6 +110,177 @@ class GraphWorkRequestsPostgresTest {
     }
 
     @Test
+    void calendarReadsTheMaterializedSnapshotThroughTheCanonicalPreset() throws Exception {
+        var definition = target(JobType.SYNC_INDICATORS);
+        var sector = JobDefinitionConfig.ENABLED_SECTOR_CODES.getFirst();
+        jdbc.update(
+                "INSERT INTO symbols(code,exchange,is_active,meta_json) VALUES ('FUTURE','HOSE',true,jsonb_build_object('sectorLv2Code',?::text,'listedDate','2099-01-01'))",
+                sector);
+        jdbc.execute(
+                java.nio.file.Files.readString(
+                        java.nio.file.Path.of(
+                                "../../database/diagnostics/backfill-calendar/create-prototype.sql")));
+        var reader =
+                context.getBean(
+                        com.omni.platform.modules.scheduler.work.BackfillCalendarReader.class);
+        var month = java.time.YearMonth.of(2026, 10);
+        var coverage =
+                reader.coverage(
+                        month.toString(),
+                        "SYNC_INDICATORS",
+                        2,
+                        List.of(sector),
+                        definition.getId());
+        assertThat(coverage.snapshotAt()).isNotNull();
+        assertThat(coverage.snapshotStale()).isFalse();
+        var grouped =
+                reader.coverage(
+                        month.toString(),
+                        "SYNC_INDICATORS",
+                        2,
+                        List.of(sector),
+                        definition.getId(),
+                        true);
+        assertThat(grouped.days()).isEqualTo(coverage.days());
+        assertThat(grouped.sectors())
+                .singleElement()
+                .satisfies(
+                        row -> {
+                            assertThat(row.code()).isEqualTo(sector);
+                            assertThat(row.days()).isEqualTo(coverage.days());
+                        });
+        assertThat(
+                        reader.day(
+                                        month.toString(),
+                                        "SYNC_INDICATORS",
+                                        2,
+                                        List.of(sector),
+                                        definition.getId(),
+                                        month.atDay(1),
+                                        true)
+                                .missingSymbols())
+                .containsExactly("HOSE-AAA");
+        assertThat(coverage.days())
+                .hasSize(22)
+                .allSatisfy(
+                        day -> {
+                            assertThat(day.expected()).isEqualTo(1);
+                            assertThat(day.ready()).isZero();
+                            assertThat(day.running()).isZero();
+                        });
+        assertThat(
+                        reader.day(
+                                        month.toString(),
+                                        "SYNC_INDICATORS",
+                                        2,
+                                        List.of(sector),
+                                        definition.getId(),
+                                        month.atDay(1))
+                                .attempts())
+                .isEmpty();
+        jdbc.update("UPDATE output_ready_revision SET revision = revision + 1 WHERE id = 1");
+        assertThat(
+                        reader.coverage(
+                                        month.toString(),
+                                        "SYNC_INDICATORS",
+                                        2,
+                                        List.of(sector),
+                                        definition.getId())
+                                .snapshotStale())
+                .isTrue();
+        verifyCalendarLiveAttempt(reader, definition, sector, month.atDay(1));
+    }
+
+    private void verifyCalendarLiveAttempt(
+            com.omni.platform.modules.scheduler.work.BackfillCalendarReader reader,
+            JobDefinition definition,
+            String sector,
+            java.time.LocalDate day) {
+        var actual = org.springframework.test.util.AopTestUtils.getUltimateTargetObject(graph);
+        org.springframework.test.util.ReflectionTestUtils.setField(actual, "backfillEnabled", true);
+        org.springframework.test.util.ReflectionTestUtils.setField(
+                actual, "registrationConsumerEnabled", true);
+        try {
+            jdbc.update("UPDATE job_definitions SET schedule_enabled=false");
+            jdbc.update("DELETE FROM symbols WHERE code='FUTURE'");
+            var policy = Map.<String, Object>of("dataPolicy", "PREFER_EXISTING");
+            var expansion =
+                    Map.of(
+                            "dateFrom",
+                            day.toString(),
+                            "dateTo",
+                            day.toString(),
+                            "sectorLevel",
+                            2,
+                            "sectorCodes",
+                            List.of(sector),
+                            "dataPolicy",
+                            "PREFER_EXISTING");
+            var request =
+                    new com.omni.platform.modules.scheduler.runs.JobRunSnapshot.Request(
+                            com.omni.platform.modules.scheduler.runs.JobRunSnapshot.Mode.BACKFILL,
+                            "operator",
+                            "calendar-receipt",
+                            "Calendar verification",
+                            null,
+                            context.getBean("jsonMapper", JsonMapper.class)
+                                    .writeValueAsString(expansion));
+            UUID requestId =
+                    graph.requestId(
+                            graph.prepareBackfill(request, definition.getId(), NOW, policy));
+            String month = java.time.YearMonth.from(day).toString();
+            assertThat(
+                            reader.day(
+                                            month,
+                                            "SYNC_INDICATORS",
+                                            2,
+                                            List.of(sector),
+                                            definition.getId(),
+                                            day)
+                                    .attempts())
+                    .anySatisfy(
+                            attempt -> {
+                                assertThat(attempt.requestId()).isEqualTo(requestId);
+                                assertThat(attempt.jobType()).isEqualTo("SYNC_INDICATORS");
+                                assertThat(attempt.stage()).isEqualTo("Waiting upstream");
+                                assertThat(attempt.upstreamJobType()).isEqualTo("SYNC_STOCK_PRICE");
+                            });
+            assertThat(
+                            jdbc.update(
+                                    """
+                    UPDATE job_execution_histories e
+                    SET status='RUNNING', started_at=CURRENT_TIMESTAMP,
+                        meta_json=e.meta_json || '{"workerStarted":true}'::jsonb
+                    FROM atomic_work_attempts a, atomic_work_request_members m, job_definitions j
+                    WHERE e.id=a.execution_id AND a.id=m.attempt_id AND m.request_id=?
+                      AND j.id=e.job_id AND j.job_type='SYNC_STOCK_PRICE'
+                    """,
+                                    requestId))
+                    .isEqualTo(1);
+            assertThat(
+                            reader.coverage(
+                                            month,
+                                            "SYNC_INDICATORS",
+                                            2,
+                                            List.of(sector),
+                                            definition.getId())
+                                    .days())
+                    .filteredOn(result -> result.day().equals(day))
+                    .singleElement()
+                    .satisfies(
+                            result -> {
+                                assertThat(result.ready()).isZero();
+                                assertThat(result.running()).isEqualTo(1);
+                            });
+        } finally {
+            org.springframework.test.util.ReflectionTestUtils.setField(
+                    actual, "backfillEnabled", false);
+            org.springframework.test.util.ReflectionTestUtils.setField(
+                    actual, "registrationConsumerEnabled", false);
+        }
+    }
+
+    @Test
     void sectorDiscoveryUsesActualActiveMembershipAndOptionalCatalogNames() {
         try {
             jdbc.update(

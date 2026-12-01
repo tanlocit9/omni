@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ApiError } from '../api';
 import { BackfillForm } from './BackfillForm';
+import { BackfillCalendar } from './calendar/BackfillCalendar';
 import { RequestList } from './RequestList';
 import { RequestDetail } from './RequestDetail';
 import { WorkProvenance } from './WorkProvenance';
@@ -9,7 +10,12 @@ import {
   getPublishedUnfinished,
   type SnapshotWindow,
 } from './api';
-import type { AtomicSnapshot, BackfillAccepted, PublishedPage } from './types';
+import type {
+  AtomicSnapshot,
+  BackfillAccepted,
+  BackfillDraft,
+  PublishedPage,
+} from './types';
 
 function errorText(error: unknown) {
   if (error instanceof ApiError && error.status === 401)
@@ -34,6 +40,9 @@ export function WorkOperations({
   onRequestChange?: (requestId: string | null) => void;
 } = {}) {
   const [accepted, setAccepted] = useState<BackfillAccepted | null>(null);
+  const [showForm, setShowForm] = useState(false);
+  const [draft, setDraft] = useState<BackfillDraft | null>(null);
+  const draftDialog = useRef<HTMLDialogElement>(null);
   const [refreshToken, setRefreshToken] = useState(0);
   const [localRequestId, setLocalRequestId] = useState<string | null>(null);
   const selectedRequestId =
@@ -49,6 +58,17 @@ export function WorkOperations({
   const [filter, setFilter] = useState('');
   const [status, setStatus] = useState('');
   const [selectedWork, setSelectedWork] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (draft && !draftDialog.current?.open) draftDialog.current?.showModal();
+  }, [draft]);
+
+  function acceptBackfill(result: BackfillAccepted) {
+    setAccepted(result);
+    selectRequest(result.requestId);
+    setRefreshToken((value) => value + 1);
+    setWindow((value) => ({ hours: value.hours }));
+  }
 
   useEffect(() => {
     const abort = new AbortController();
@@ -93,20 +113,61 @@ export function WorkOperations({
 
   return (
     <section className="work-operations" aria-label="Work operations">
-      <div>
-        <p className="eyebrow">Operations</p>
-        <h2>Work Operations</h2>
-        <p className="muted">
-          Create a bounded backfill and follow its requests. Detailed work and
-          publication diagnostics remain read-only.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="m-0 text-sm font-medium text-console-accent">
+            Work Operations
+          </h2>
+          <h3 className="m-0 mt-1 text-2xl font-semibold tracking-tight">
+            Backfill Calendar
+          </h3>
+        </div>
+        <button
+          type="button"
+          aria-expanded={showForm}
+          className="rounded-md border-0 bg-console-accent px-4 py-2 font-semibold text-console-canvas"
+          onClick={() => setShowForm((value) => !value)}
+        >
+          {showForm ? 'Close backfill form' : 'New backfill'}
+        </button>
       </div>
-      <BackfillForm
-        onAccepted={(result) => {
-          setAccepted(result);
-          selectRequest(result.requestId);
-          setRefreshToken((value) => value + 1);
-          setWindow((value) => ({ hours: value.hours }));
+      {showForm && <BackfillForm onAccepted={acceptBackfill} />}
+      {draft && (
+        <dialog
+          className="calendar-draft-dialog"
+          ref={draftDialog}
+          aria-label="Confirm backfill"
+          onCancel={(event) => {
+            event.preventDefault();
+            if (!event.currentTarget.querySelector('form[aria-busy="true"]'))
+              setDraft(null);
+          }}
+        >
+          <BackfillForm
+            initialScope={draft}
+            onCancel={() => setDraft(null)}
+            onAccepted={(result) => {
+              setDraft(null);
+              acceptBackfill(result);
+              requestAnimationFrame(() =>
+                document
+                  .getElementById('selected-backfill-request')
+                  ?.scrollIntoView({ block: 'start' })
+              );
+            }}
+          />
+        </dialog>
+      )}
+      <BackfillCalendar
+        refreshToken={refreshToken}
+        onBackfill={setDraft}
+        onRequest={(id) => {
+          selectRequest(id);
+          requestAnimationFrame(() =>
+            document
+              .getElementById('selected-backfill-request')
+              ?.scrollIntoView({ block: 'start' })
+          );
         }}
       />
       <RequestList
@@ -115,12 +176,14 @@ export function WorkOperations({
         onSelectRequest={selectRequest}
       />
       {selectedRequestId && (
-        <RequestDetail
-          key={selectedRequestId}
-          requestId={selectedRequestId}
-          onClose={() => selectRequest(null)}
-          onInspectWork={setSelectedWork}
-        />
+        <div id="selected-backfill-request">
+          <RequestDetail
+            key={selectedRequestId}
+            requestId={selectedRequestId}
+            onClose={() => selectRequest(null)}
+            onInspectWork={setSelectedWork}
+          />
+        </div>
       )}
       <section className="panel work-panel">
         <div className="panel-heading">

@@ -1,8 +1,10 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { ApiError } from '../api';
 import { createBackfill, getBackfillGoals, getBackfillSectors } from './api';
+import { useSectorDropdown } from './useSectorDropdown';
 import type {
   BackfillAccepted,
+  BackfillDraft,
   BackfillGoal,
   BackfillRequest,
   BackfillSector,
@@ -116,17 +118,26 @@ function submissionError(error: unknown) {
 
 export function BackfillForm({
   onAccepted,
+  initialScope,
+  onCancel,
 }: {
   onAccepted: (result: BackfillAccepted) => void;
+  initialScope?: BackfillDraft;
+  onCancel?: () => void;
 }) {
+  const fixedScope = initialScope && initialScope.sectorCodes.length > 0;
   const [goals, setGoals] = useState<BackfillGoal[]>([]);
   const [loading, setLoading] = useState(true);
   const [catalogError, setCatalogError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
-  const [goal, setGoal] = useState('');
-  const [target, setTarget] = useState('');
-  const [sectorLevel, setSectorLevel] = useState('2');
-  const [sectorCodes, setSectorCodes] = useState<string[]>([]);
+  const [goal, setGoal] = useState(initialScope?.goal ?? '');
+  const [target, setTarget] = useState(initialScope?.targetDefinitionId ?? '');
+  const [sectorLevel, setSectorLevel] = useState(
+    String(initialScope?.sectorLevel ?? 2)
+  );
+  const [sectorCodes, setSectorCodes] = useState<string[]>(
+    initialScope?.sectorCodes ?? []
+  );
   const [sectors, setSectors] = useState<BackfillSector[]>([]);
   const [sectorLoading, setSectorLoading] = useState(false);
   const [sectorError, setSectorError] = useState<string | null>(null);
@@ -135,8 +146,12 @@ export function BackfillForm({
   );
   const [sectorReload, setSectorReload] = useState(0);
   const [exchange, setExchange] = useState('HOSE');
-  const [dateFrom, setDateFrom] = useState('');
-  const [dateTo, setDateTo] = useState('');
+  const [dateFrom, setDateFrom] = useState(
+    initialScope?.dateFrom.split('-').reverse().join('/') ?? ''
+  );
+  const [dateTo, setDateTo] = useState(
+    initialScope?.dateTo.split('-').reverse().join('/') ?? ''
+  );
   const [policy, setPolicy] = useState<Policy>('PREFER_EXISTING');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -144,6 +159,7 @@ export function BackfillForm({
   const submission = useRef<{ payload: string; key: string } | null>(null);
   const submitting = useRef(false);
   const submitAbort = useRef<AbortController | null>(null);
+  const sectorDropdown = useSectorDropdown();
 
   useEffect(() => () => submitAbort.current?.abort(), []);
 
@@ -155,11 +171,12 @@ export function BackfillForm({
       .then((items) => {
         if (abort.signal.aborted) return;
         setGoals(items);
-        setGoal(items[0]?.goal ?? '');
+        setGoal(initialScope?.goal ?? items[0]?.goal ?? '');
         setTarget(
-          items[0]?.targets.length === 1
-            ? items[0].targets[0].targetDefinitionId
-            : ''
+          initialScope?.targetDefinitionId ??
+            (items[0]?.targets.length === 1
+              ? items[0].targets[0].targetDefinitionId
+              : '')
         );
         submission.current = null;
       })
@@ -178,7 +195,7 @@ export function BackfillForm({
         if (!abort.signal.aborted) setLoading(false);
       });
     return () => abort.abort();
-  }, [reload]);
+  }, [reload, initialScope]);
 
   const targets = goals.find((item) => item.goal === goal)?.targets ?? [];
   const frozen = busy || accepted !== null;
@@ -201,9 +218,10 @@ export function BackfillForm({
         if (abort.signal.aborted) return;
         setSectors(items);
         setSectorCatalogLevel(level);
-        setSectorCodes((selected) =>
-          selected.filter((code) => items.some((item) => item.code === code))
-        );
+        if (!fixedScope)
+          setSectorCodes((selected) =>
+            selected.filter((code) => items.some((item) => item.code === code))
+          );
       })
       .catch(() => {
         if (abort.signal.aborted) return;
@@ -213,7 +231,7 @@ export function BackfillForm({
         if (!abort.signal.aborted) setSectorLoading(false);
       });
     return () => abort.abort();
-  }, [goal, symbolsSnapshot, sectorLevel, sectorReload]);
+  }, [goal, symbolsSnapshot, sectorLevel, sectorReload, fixedScope]);
 
   function changed() {
     setError(null);
@@ -314,8 +332,11 @@ export function BackfillForm({
   }
 
   return (
-    <section className="panel work-panel" aria-label="New backfill">
-      <h3>New backfill</h3>
+    <section
+      className="panel work-panel"
+      aria-label={initialScope ? 'Confirm backfill' : 'New backfill'}
+    >
+      <h3>{initialScope ? 'Confirm backfill' : 'New backfill'}</h3>
       <p className="muted">
         Choose a supported goal and current sector membership. Platform
         validates scope and dependencies when accepting the request.
@@ -333,200 +354,262 @@ export function BackfillForm({
         <p>No eligible backfill goals are available.</p>
       )}
       {!loading && !catalogError && goals.length > 0 && (
-        <form className="backfill-form" onSubmit={submit} noValidate>
+        <form
+          className="backfill-form"
+          aria-busy={busy}
+          onSubmit={submit}
+          noValidate
+        >
           <fieldset disabled={frozen}>
             <legend>Backfill scope</legend>
+            {fixedScope && (
+              <dl className="calendar-draft-summary">
+                <dt>Goal</dt>
+                <dd>{initialScope.goal}</dd>
+                <dt>Preset</dt>
+                <dd>
+                  {targets.find((item) => item.targetDefinitionId === target)
+                    ?.title ?? target}
+                </dd>
+                <dt>Dates</dt>
+                <dd>
+                  {initialScope.dateFrom} – {initialScope.dateTo}
+                </dd>
+                <dt>Sector level</dt>
+                <dd>{initialScope.sectorLevel}</dd>
+                <dt>Sectors</dt>
+                <dd>
+                  {initialScope.sectorCodes
+                    .map(
+                      (code) =>
+                        sectors.find((item) => item.code === code)?.name ?? code
+                    )
+                    .join(', ')}
+                </dd>
+              </dl>
+            )}
+            {initialScope && !fixedScope && (
+              <p>Select the sectors for this backfill.</p>
+            )}
+            {fixedScope && sectorError && (
+              <div role="alert">
+                <p>{sectorError}</p>
+                <button
+                  type="button"
+                  onClick={() => setSectorReload((value) => value + 1)}
+                >
+                  Retry sector discovery
+                </button>
+              </div>
+            )}
+            {fixedScope &&
+              !targets.some((item) => item.targetDefinitionId === target) && (
+                <p role="alert">The selected preset is no longer available.</p>
+              )}
             <div className="work-toolbar">
-              <label>
-                Goal
-                <select
-                  value={goal}
-                  onChange={(event) => {
-                    changed();
-                    setGoal(event.target.value);
-                    const options =
-                      goals.find((item) => item.goal === event.target.value)
-                        ?.targets ?? [];
-                    setTarget(
-                      options.length === 1 ? options[0].targetDefinitionId : ''
-                    );
-                  }}
-                >
-                  {goals.map((item) => (
-                    <option key={item.goal} value={item.goal}>
-                      {item.goal}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Target definition
-                <select
-                  value={target}
-                  onChange={(event) => {
-                    changed();
-                    setTarget(event.target.value);
-                  }}
-                >
-                  <option value="">Select a target definition</option>
-                  {targets.map((item) => (
-                    <option
-                      key={item.targetDefinitionId}
-                      value={item.targetDefinitionId}
-                    >
-                      {item.title ? `${item.title}` : item.targetDefinitionId}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              {symbolsSnapshot ? (
-                <label>
-                  Exchange
-                  <select
-                    value={exchange}
-                    onChange={(event) => {
-                      changed();
-                      setExchange(event.target.value);
-                    }}
-                  >
-                    {['HOSE', 'HNX', 'UPCOM'].map((value) => (
-                      <option key={value} value={value}>
-                        {value}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              ) : (
+              {!fixedScope && (
                 <>
                   <label>
-                    Sector level
+                    Goal
                     <select
-                      value={sectorLevel}
+                      value={goal}
                       onChange={(event) => {
                         changed();
-                        if (event.target.value !== sectorLevel)
-                          setSectorCodes([]);
-                        setSectorLevel(event.target.value);
+                        setGoal(event.target.value);
+                        const options =
+                          goals.find((item) => item.goal === event.target.value)
+                            ?.targets ?? [];
+                        setTarget(
+                          options.length === 1
+                            ? options[0].targetDefinitionId
+                            : ''
+                        );
                       }}
                     >
-                      {[1, 2, 3, 4].map((level) => (
-                        <option key={level} value={level}>
-                          {level === 2 ? '2 (Recommended)' : level}
+                      {goals.map((item) => (
+                        <option key={item.goal} value={item.goal}>
+                          {item.goal}
                         </option>
                       ))}
                     </select>
                   </label>
-                  <div className="sector-picker-field">
-                    <span id="sector-codes-label">Sector codes</span>
-                    <details className="sector-picker">
-                      <summary
-                        aria-labelledby="sector-codes-label"
-                        aria-disabled={frozen}
-                        onClick={(event) => {
-                          if (frozen) event.preventDefault();
-                        }}
-                      >
-                        {sectorLoading
-                          ? 'Loading sectors...'
-                          : sectorCatalogLevel !== null &&
-                            !sectorError &&
-                            sectors.length === 0
-                          ? 'No sectors available at this level'
-                          : sectorCodes.length
-                          ? `${sectorCodes.length} selected: ${sectorCodes
-                              .slice(0, 3)
-                              .join(', ')}${
-                              sectorCodes.length > 3 ? ', ...' : ''
-                            }`
-                          : 'Select sector codes'}
-                      </summary>
-                      <div
-                        className="sector-picker-options"
-                        role="group"
-                        aria-label="Available sectors"
-                      >
-                        {sectors.map((item) => (
-                          <label key={item.code}>
-                            <input
-                              type="checkbox"
-                              value={item.code}
-                              checked={sectorCodes.includes(item.code)}
-                              disabled={
-                                frozen ||
-                                (sectorCodes.length >= 100 &&
-                                  !sectorCodes.includes(item.code))
-                              }
-                              onChange={(event) => {
-                                changed();
-                                const checked = event.target.checked;
-                                setSectorCodes((selected) =>
-                                  checked
-                                    ? [...selected, item.code]
-                                    : selected.filter(
-                                        (code) => code !== item.code
-                                      )
-                                );
-                              }}
-                            />
-                            <span>
-                              {item.name === item.code
-                                ? item.code
-                                : `${item.code} - ${item.name}`}
-                            </span>
-                          </label>
-                        ))}
-                        {!sectorLoading &&
-                          !sectorError &&
-                          sectorCatalogLevel !== null &&
-                          sectors.length === 0 && (
-                            <p>
-                              No sectors with active symbols are available at
-                              this level.
-                            </p>
-                          )}
-                      </div>
-                    </details>
-                    <small className="muted">
-                      Level 2 is recommended. Select up to 100 sectors.
-                    </small>
-                    {sectorError && (
-                      <div className="callout warning" role="alert">
-                        <p>{sectorError}</p>
-                        <button
-                          type="button"
-                          onClick={() => setSectorReload((value) => value + 1)}
+                  <label>
+                    Target definition
+                    <select
+                      value={target}
+                      onChange={(event) => {
+                        changed();
+                        setTarget(event.target.value);
+                      }}
+                    >
+                      <option value="">Select a target definition</option>
+                      {targets.map((item) => (
+                        <option
+                          key={item.targetDefinitionId}
+                          value={item.targetDefinitionId}
                         >
-                          Retry sector discovery
-                        </button>
+                          {item.title
+                            ? `${item.title}`
+                            : item.targetDefinitionId}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  {symbolsSnapshot ? (
+                    <label>
+                      Exchange
+                      <select
+                        value={exchange}
+                        onChange={(event) => {
+                          changed();
+                          setExchange(event.target.value);
+                        }}
+                      >
+                        {['HOSE', 'HNX', 'UPCOM'].map((value) => (
+                          <option key={value} value={value}>
+                            {value}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  ) : (
+                    <>
+                      <label>
+                        Sector level
+                        <select
+                          value={sectorLevel}
+                          onChange={(event) => {
+                            changed();
+                            if (event.target.value !== sectorLevel)
+                              setSectorCodes([]);
+                            setSectorLevel(event.target.value);
+                          }}
+                        >
+                          {[1, 2, 3, 4].map((level) => (
+                            <option key={level} value={level}>
+                              {level === 2 ? '2 (Recommended)' : level}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <div className="sector-picker-field">
+                        <span id="sector-codes-label">Sector codes</span>
+                        <details className="sector-picker" ref={sectorDropdown}>
+                          <summary
+                            aria-labelledby="sector-codes-label"
+                            aria-disabled={frozen}
+                            onClick={(event) => {
+                              if (frozen) event.preventDefault();
+                            }}
+                          >
+                            {sectorLoading
+                              ? 'Loading sectors...'
+                              : sectorCatalogLevel !== null &&
+                                !sectorError &&
+                                sectors.length === 0
+                              ? 'No sectors available at this level'
+                              : sectorCodes.length
+                              ? `${sectorCodes.length} selected: ${sectorCodes
+                                  .slice(0, 3)
+                                  .join(', ')}${
+                                  sectorCodes.length > 3 ? ', ...' : ''
+                                }`
+                              : 'Select sector codes'}
+                          </summary>
+                          <div
+                            className="sector-picker-options"
+                            role="group"
+                            aria-label="Available sectors"
+                          >
+                            {sectors.map((item) => (
+                              <label key={item.code}>
+                                <input
+                                  type="checkbox"
+                                  value={item.code}
+                                  checked={sectorCodes.includes(item.code)}
+                                  disabled={
+                                    frozen ||
+                                    (sectorCodes.length >= 100 &&
+                                      !sectorCodes.includes(item.code))
+                                  }
+                                  onChange={(event) => {
+                                    changed();
+                                    const checked = event.target.checked;
+                                    setSectorCodes((selected) =>
+                                      checked
+                                        ? [...selected, item.code]
+                                        : selected.filter(
+                                            (code) => code !== item.code
+                                          )
+                                    );
+                                  }}
+                                />
+                                <span>
+                                  {item.name === item.code
+                                    ? item.code
+                                    : `${item.code} - ${item.name}`}
+                                </span>
+                              </label>
+                            ))}
+                            {!sectorLoading &&
+                              !sectorError &&
+                              sectorCatalogLevel !== null &&
+                              sectors.length === 0 && (
+                                <p>
+                                  No sectors with active symbols are available
+                                  at this level.
+                                </p>
+                              )}
+                          </div>
+                        </details>
+                        <small className="muted">
+                          Level 2 is recommended. Select up to 100 sectors.
+                        </small>
+                        {sectorError && (
+                          <div className="callout warning" role="alert">
+                            <p>{sectorError}</p>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setSectorReload((value) => value + 1)
+                              }
+                            >
+                              Retry sector discovery
+                            </button>
+                          </div>
+                        )}
                       </div>
-                    )}
-                  </div>
-                  <fieldset className="backfill-date-range">
-                    <legend>Date range · dd/mm/yyyy</legend>
-                    <div className="date-range-fields">
-                      <DateEndpoint
-                        label="From date"
-                        value={dateFrom}
-                        max={today}
-                        onChange={(value) => {
-                          changed();
-                          setDateFrom(value);
-                        }}
-                      />
-                      <span className="date-range-separator" aria-hidden="true">
-                        →
-                      </span>
-                      <DateEndpoint
-                        label="To date"
-                        value={dateTo}
-                        max={today}
-                        onChange={(value) => {
-                          changed();
-                          setDateTo(value);
-                        }}
-                      />
-                    </div>
-                  </fieldset>
+                      <fieldset className="backfill-date-range">
+                        <legend>Date range · dd/mm/yyyy</legend>
+                        <div className="date-range-fields">
+                          <DateEndpoint
+                            label="From date"
+                            value={dateFrom}
+                            max={today}
+                            onChange={(value) => {
+                              changed();
+                              setDateFrom(value);
+                            }}
+                          />
+                          <span
+                            className="date-range-separator"
+                            aria-hidden="true"
+                          >
+                            →
+                          </span>
+                          <DateEndpoint
+                            label="To date"
+                            value={dateTo}
+                            max={today}
+                            onChange={(value) => {
+                              changed();
+                              setDateTo(value);
+                            }}
+                          />
+                        </div>
+                      </fieldset>
+                    </>
+                  )}
                 </>
               )}
               <label>
@@ -558,6 +641,10 @@ export function BackfillForm({
               type="submit"
               disabled={
                 frozen ||
+                (fixedScope &&
+                  !targets.some(
+                    (item) => item.targetDefinitionId === target
+                  )) ||
                 (!symbolsSnapshot &&
                   (sectorLoading ||
                     sectorError !== null ||
@@ -567,6 +654,11 @@ export function BackfillForm({
             >
               {busy ? 'Submitting backfill…' : 'Create backfill'}
             </button>
+            {onCancel && (
+              <button type="button" onClick={onCancel}>
+                Cancel
+              </button>
+            )}
           </fieldset>
         </form>
       )}

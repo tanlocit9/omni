@@ -107,6 +107,45 @@ summary:focus-visible {
   border-color: #325745;
   background: var(--accent-soft);
 }
+@media (min-width: 1050px) {
+  .app-shell {
+    display: grid;
+    grid-template:
+      'brand content' auto
+      'navigation content' 1fr / 12rem minmax(0, 1fr);
+  }
+  .app-shell > header,
+  .app-shell > nav {
+    border-right: 1px solid var(--line);
+    border-bottom: 0;
+  }
+  .app-shell > header {
+    grid-area: brand;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.4rem 0.65rem;
+    padding-inline: 0.85rem;
+  }
+  .app-shell > header p {
+    display: none;
+  }
+  .app-shell > header .environment {
+    grid-column: 2;
+    margin-inline-start: 0;
+  }
+  .app-shell > nav {
+    grid-area: navigation;
+    flex-flow: column;
+    align-items: stretch;
+    padding-inline: 0.7rem;
+  }
+  .app-shell > nav > button {
+    text-align: start;
+  }
+  .app-shell > .console-content {
+    grid-area: content;
+  }
+}
 .workspace-grid,
 .console-grid {
   @apply grid gap-4.5;

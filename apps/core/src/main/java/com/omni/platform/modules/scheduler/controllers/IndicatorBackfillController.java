@@ -102,6 +102,14 @@ public class IndicatorBackfillController {
                                         goal.name(),
                                         eligible.stream()
                                                 .filter(d -> d.getJobType() == goal)
+                                                .sorted(
+                                                        Comparator.comparing(
+                                                                        JobDefinition::getTitle,
+                                                                        Comparator.nullsLast(
+                                                                                String
+                                                                                        .CASE_INSENSITIVE_ORDER))
+                                                                .thenComparing(
+                                                                        JobDefinition::getId))
                                                 .map(d -> new Target(d.getId(), d.getTitle()))
                                                 .toList()))
                 .filter(goal -> !goal.targets().isEmpty())
@@ -113,7 +121,6 @@ public class IndicatorBackfillController {
                 .filter(d -> SUPPORTED_GOALS.contains(d.getJobType()))
                 .filter(d -> Boolean.TRUE.equals(d.getIsActive()))
                 .filter(d -> d.getCanonicalDefinitionId() == null)
-                .sorted(Comparator.comparing(JobDefinition::getId))
                 .toList();
     }
 

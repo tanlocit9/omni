@@ -23,6 +23,18 @@ export interface BackfillAccepted {
   membershipPolicy: string;
 }
 
+export type BackfillDraft = Required<
+  Pick<
+    BackfillRequest,
+    | 'goal'
+    | 'targetDefinitionId'
+    | 'sectorCodes'
+    | 'sectorLevel'
+    | 'dateFrom'
+    | 'dateTo'
+  >
+>;
+
 export type AtomicRequestFilter = 'active' | 'history' | 'all';
 
 export interface AtomicRequestCursor {

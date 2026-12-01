@@ -1,6 +1,6 @@
 ---
 name: update-implementation-plans
-description: Reconcile Omni implementation plans, roadmap evidence and related documentation against canonical ownership and executed verification, preserving approved scope and distinguishing local evidence from increment completion.
+description: Update stale Omni documentation and synchronize implementation plans, roadmap evidence and ADR references with approved decisions, source and recorded verification.
 ---
 
 # Update Implementation Plans
@@ -17,7 +17,8 @@ rules link here instead of maintaining another copy. Follow
 - [Automation rules](../../../docs/plans/roadmap/automation-rules.md) and [cross-phase rules](../../../docs/plans/roadmap/cross-phase-rules.md): authority, readiness and completion.
 - The numbered implementation plan: bounded behavior and acceptance evidence.
 - [ReleaseNotes.md](../../../ReleaseNotes.md): dated execution and decision history; do not create or require an absent `roadmap/execution-log.md`.
-- [Documentation index](../../../docs/README.md): canonical architecture, ADR, flow, data, deployment, development and service references.
+- [Documentation overview](../../../docs/README.md) and [document registry](../../../docs/INDEX.md): canonical references and non-ADR document inventory.
+- [ADR registry](../../../docs/adr/README.md) and its numbered records: accepted architecture, amendments and supersession. The increment registry owns implementation status.
 
 ## Workflow
 
@@ -31,16 +32,25 @@ rules link here instead of maintaining another copy. Follow
 3. Keep the plan's required sections and explicit contract decisions. Follow
    producers/consumers, compatibility, migrations, READY-last, exact lineage and
    storage ownership when applicable. Do not edit generated contracts.
-4. Bind implementation claims to actual source and executed checks. Record a
-   feature/source/test matrix and attributable coverage. Use declared Nx targets
-   after inspecting the project. Record not-run/failed/incomplete checks honestly;
-   necessary verification follows AGENTS.md without separate command approval;
-   explicit user restrictions still apply and deployment needs authorization.
-5. Reconcile applicable plan, registry, roadmap summary, release notes and direct
-   dependent readiness together. Review architecture, ADR, flow, Kafka/data-lake/
-   database, deployment, ownership, service guides, indexes, AGENTS, CLAUDE and
-   repository rules. Update affected guidance or record a concrete no-update reason
-   for each reviewed area. Link to canonical facts instead of duplicating policy.
+4. For documentation-only factual corrections, use current source, approved
+   decisions and existing recorded checks. Keep the original evidence dates and
+   scope, and run checks relevant to the documentation change. For increment
+   verification or completion, require the full applicable gate, feature/source/test
+   matrix and attributable coverage. Use declared Nx targets where available and
+   follow AGENTS.md and explicit user limits. Report failed, incomplete and not-run
+   checks as recorded.
+5. Reconcile the applicable plan, registry, roadmap summary, release notes and direct
+   dependent readiness. Check plan summaries and the [roadmap diagram](../../../docs/plans/roadmap/roadmap.md)
+   wherever they repeat current statuses or dependencies. Review both documentation
+   indexes, architecture, flows, Kafka, data lake, database, deployment, ownership,
+   service guides and repository guidance. Update affected guidance or record a
+   concrete no-update reason for each reviewed area. Link to canonical facts.
+   For architecture claims, check the numbered ADR and ADR registry against approved
+   amendments and successor decisions. Preserve decision history, identify the exact
+   scope superseded, and link the active authority from older records and affected
+   guides. Keep ADR decision status separate from implementation, rollout and
+   verification evidence. If the update would change an accepted decision, obtain
+   owner approval and follow the ADR registry's numbering and linking rules.
 6. Run graph change detection after edits and apply
    [verify-document-consistency](../verify-document-consistency/SKILL.md) for the
    static audit. Review links, mandatory sections, dependencies, evidence wording

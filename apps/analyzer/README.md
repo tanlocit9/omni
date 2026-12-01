@@ -1,5 +1,10 @@
 # Analyzer Service
 
+P14-I10 is completed for the approved PostgreSQL-only session scope. See the
+[November 24 closure](../../docs/reference/019-i10-review-20261111.md#november-24-owner-verified-completion).
+Dated delivery checkpoints retain their original evidence. TD-018 and TD-020
+continue to govern deferred runtime activation.
+
 ## Current operation - November 19
 
 Use `nx run analyzer:sync` and `nx run analyzer:serve -- --port 8000` from the
@@ -18,7 +23,7 @@ it does not republish retired global metadata.json. Intraday confirmation is
 UNAVAILABLE/MISSING_POSTGRES_INTRADAY_PROOF until a supported registration contract
 exists. Historical manifest/shadow descriptions below are compatibility evidence.
 
-I10 remains in_progress. Continuous fleet rollout/recovery qualification and
+Continuous fleet rollout/recovery qualification and
 12-hour schedule activation are deferred under TD-020 for session-based operation;
 per-scope frozen inputs, proof/byte validation, write safety and bounded recovery
 remain required. No analytical strategy, schedule or deployment is activated here.

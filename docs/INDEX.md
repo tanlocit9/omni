@@ -1,10 +1,14 @@
 # Numbered Documentation Registry
 
+P14-I10 is completed for the approved PostgreSQL-only session scope. See the
+[November 24 closure](reference/019-i10-review-20261111.md#november-24-owner-verified-completion).
+Dated delivery checkpoints retain their original evidence. TD-018 and TD-020
+continue to govern deferred runtime activation.
+
 Session-based I10 operations (November 18): [TD-020](technical-debt/020-session-runtime-operations.md)
 defers continuous rollout/recovery qualification and 12-hour reconciliation
-activation. Affected-scope proof/byte and write-safety checks remain mandatory;
-see the [56-partition checklist](reference/020-i10-postgres-only-cutover.md#remaining-56-partitions--bounded-work-checklist).
-Older broader operational-blocker notes are superseded. I10 remains in_progress.
+activation. Affected-scope proof/byte and write-safety checks remain mandatory.
+The 56-partition checklist predates the [November 20 physical baseline verification](reference/020-i10-postgres-only-cutover.md#november-20-full-physical-baseline-maintenance).
 
 
 Current I10 authority: [020 - PostgreSQL-only readiness and JPA schema](reference/020-i10-postgres-only-cutover.md).
@@ -47,7 +51,7 @@ handoffs below record their historical status and do not override this result.
 are source artifacts outside the numbered docs registry; I8/I9 local acceptance is recorded above;
 I10 implementation remains open. See the linked review for source findings and limits.
 
-P14-I10 is planned/pending after I9: Kafka output-registration arrays -> Platform PostgreSQL readiness, reader cutover, reconciliation and watchdog. I8/I9 are locally completed; no I10 implementation is claimed.
+The [increment registry](plans/roadmap/implementation-increments.md) owns P14 delivery status.
 See [I10 scope and acceptance](plans/030-static-graph-dispatch-planner.md#p14-i10--output-metadata-registration-and-execution-watchdog).
 
 Historical October 30 source handoff: I8 and I9 were
@@ -106,7 +110,7 @@ This registry covers every non-ADR content document under `docs/`. The navigatio
 | flows/004 | [Sector Wave Flow](flows/004-sector-wave.md)                                 | Canonical sector-analytics and deferred-research flow          | Pre-roadmap; future analytical scope                                       | [ADR-006](adr/006-sector-wave-precompute-model.md), [Data Lake](data/002-data-lake.md), [Feature Catalog](reference/001-algorithm-feature-catalog.md)              |
 | flows/005 | [Intraday EOD Flow](flows/005-intraday-eod.md)                               | Canonical post-close ingestion flow                            | Group D / Phase 9 / P9-I1                                                  | [Data Lake](data/002-data-lake.md), [Kafka Contracts](data/001-kafka-contracts.md), [Intraday EOD plan](plans/013-intraday-eod.md)                                 |
 | flows/006 | [Realtime Tick Foundation Flow](flows/006-realtime-tick-foundation.md)       | Provider-independent contract/archive/rebuild; no live runtime | Group D / Phase 10 / P10-I0-P10-I3                                         | [Kafka Contracts](data/001-kafka-contracts.md), [Data Lake](data/002-data-lake.md), [Realtime plan](plans/014-realtime-per-tick.md)                                |
-| flows/007 | [P14 End-to-End Job, Work READY and Query Flow](flows/007-p14-end-to-end.md) | Current opt-in execution flow with ticket mapping and Mermaid  | Milestone 1 / P14-I1-I10; deferred P12-I4 handoff                          | [Job execution](flows/001-job-execution.md), [current I10 handoff](reference/007-p14-i10-work-identity.md), [Plan 030](plans/030-static-graph-dispatch-planner.md) |
+| flows/007 | [P14 End-to-End Job, Work READY and Query Flow](flows/007-p14-end-to-end.md) | PostgreSQL session-scope execution flow and ticket mapping  | Milestone 1 / P14-I1-I10; deferred P12-I4 handoff                          | [Job execution](flows/001-job-execution.md), [current I10 handoff](reference/007-p14-i10-work-identity.md), [Plan 030](plans/030-static-graph-dispatch-planner.md) |
 
 ## Development and Operations Guides
 
@@ -116,12 +120,18 @@ This registry covers every non-ADR content document under `docs/`. The navigatio
 | development/002 | [Manual Verification Handoff](development/002-manual-verification-handoff.md)                     | Verification procedure                      | Groups A-D                                | [roadmap automation rules](plans/roadmap/automation-rules.md), [implementation plan standard](governance/001-implementation-plan-standard.md)      |
 | development/003 | [Codex Control and Tooling Plan](development/003-codex-control-and-tooling.md)                    | Proposed developer-tooling plan             | Cross-cutting; not roadmap-scheduled      | [roadmap automation rules](plans/roadmap/automation-rules.md), [Where to Change](development/001-where-to-change.md)                               |
 | development/004 | [CI Quality Gate](development/004-ci-quality-gate.md)                                             | CI maintenance policy; verification pending | Cross-cutting; no increment status change | [Where to Change](development/001-where-to-change.md), [workflow](../.github/workflows/ci.yml)                                                     |
+| Local prototype | [Backfill Calendar design review](development/backfill-calendar-review-prompt.md) | Review handoff and dated prototype evidence | Platform and Console | [Local setup](../database/diagnostics/backfill-calendar/README.md), [API](reference/009-indicators-backfill.md#backfill-calendar-prototype) |
 | deployment/001  | [P1-I4 Execution Identity Hard Cutover](deployment/001-p1-i4-hard-cutover.md)                     | Phase 1 deployment runbook                  | Group A / Phase 1 / P1-I4                 | [Backend/Core plan](plans/001-backend-core-stabilization.md), [Job Execution Flow](flows/001-job-execution.md)                                     |
 | deployment/002  | [Cloudflare-First Low-Cost Deployment Decision](deployment/002-cloudflare-low-cost-deployment.md) | Proposed deployment decision                | Group C / Phase 5                         | [Portable deployment plan](plans/007-portable-docker-deployment.md), [ADR-003](adr/003-parquet-analytical-storage.md)                              |
 | deployment/003  | [High Availability Notes](deployment/003-high-availability-notes.md)                              | Future deployment guidance                  | Cross-cutting worker runtime              | [Worker throughput debt](technical-debt/009-python-kafka-worker-throughput-and-offset-safety.md), [Job Execution Flow](flows/001-job-execution.md) |
 | deployment/004  | [JobRun Admission Rollout and Rollback](deployment/004-job-run-admission-rollout.md)              | Platform operational runbook                | P14-I4                                    | [Plan 030](plans/030-static-graph-dispatch-planner.md), [ADR-007](adr/007-scheduler-claim-and-outbox-boundary.md)                                  |
 
 ## Roadmap Supporting Plans
+
+Roadmap references include the [cross-phase rules](plans/roadmap/cross-phase-rules.md),
+[pre-roadmap capability baseline](plans/roadmap/pre-roadmap-capability-baseline.md),
+[increment template](plans/roadmap/templates/increment.md) and
+[daily-report template](plans/roadmap/templates/daily-report.md).
 
 | No.       | Document                                                                                              | Classification                             | Roadmap mapping                           |
 | --------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------ | ----------------------------------------- |
@@ -180,6 +190,7 @@ This registry covers every non-ADR content document under `docs/`. The navigatio
 | technical-debt/013 | [Legacy Dependency-Guard Residue](technical-debt/013-legacy-dependency-guard-residue.md) | Open cleanup / optional guard capability debt | Non-blocking P14; promote only from an activation trigger | [Plan 030](plans/030-static-graph-dispatch-planner.md), [Plan 006](plans/006-job-dependency-guard-progress.md), [TD-007](technical-debt/007-async-dependency-evaluation.md) |
 | technical-debt/014 | [Dependency-Aware Dispatch Verification Residue](technical-debt/014-dependency-aware-dispatch-verification-residue.md) | Superseded P4-I3 evidence residue | Closed by final P14-I4 local evidence | [Plan 030](plans/030-static-graph-dispatch-planner.md), [Plan 023](plans/023-dependency-aware-outbox-dispatch.md), [increment registry](plans/roadmap/implementation-increments.md) |
 | technical-debt/015 | [Java Static Analysis and Sonar Quality Gate](technical-debt/015-java-static-analysis-and-sonar-quality-gate.md) | Open Java code-quality/tooling debt | P2 conditional; no configured Sonar gate | [Platform project targets](../apps/core/project.json), [Platform Gradle configuration](../apps/core/build.gradle.kts), [technical-debt index](technical-debt/README.md) |
+| technical-debt/016 | [Date-Range Readiness Projection](technical-debt/016-parquet-readiness-reconciliation.md) | Deferred range reconstruction | Separately owner-gated | [Debt index](technical-debt/README.md) |
 | technical-debt/017 | [Deferred Manual Triggering and Request Audit](technical-debt/017-manual-request-rejection-audit.md) | Owner-accepted deferred audit gap | P14-I3.d / future operator audit | [Plan 030](plans/030-static-graph-dispatch-planner.md), [debt index](technical-debt/README.md) |
 | technical-debt/018 | [Execution Watchdog Observation](technical-debt/018-execution-watchdog-observation.md) | Owner-deferred automatic expiry | P14-I10 nonblocking; observe before reactivation | [Plan 030](plans/030-static-graph-dispatch-planner.md), [debt index](technical-debt/README.md) |
 | technical-debt/019 | [Historical Recalculation and Outcome Invalidation](technical-debt/019-historical-recalculation-and-outcome-invalidation.md) | Open correctness debt; static source evidence | P1 when historical inputs change; implementation not scheduled | [Plan 028](plans/028-reusable-date-range-backfill.md), [Plan 030](plans/030-static-graph-dispatch-planner.md), [debt index](technical-debt/README.md) |

@@ -1,28 +1,22 @@
 # Indicator and Signal Flow
 
-## I10 opt-in output publication
+## I10 output publication
 
-Enrolled indicator/signal/outcome workers preflight scoped registration before
-canonical replacement, validate read-back and ACK registration before SUCCESS.
-Platform commits READY only after durable completion correlation; whole-file
-snapshots are not required for enrollment. Inputs retain exact approved work,
-attempt, version and date bindings. Signal row coordinates distinguish non-null
-model_version; omission identifies only legacy/null-version rows. Other symbols,
-dates and models remain independent of that proof.
+Enrolled Indicator, Signal and Outcome workers validate write scope before
+replacing Parquet and check read-back. Newly declared work sends one completion
+with terminal status and output evidence. Older commands retain the two-stream
+protocol. Platform commits eligible PostgreSQL READY last. Inputs retain exact
+approved work, attempt, version and business date. Signal row proofs distinguish
+non-null model versions and legacy NULL coordinates.
 
-Outcome registration includes only changed origin rows T, without inventing
-evaluation-date D coverage; approved OUTPUT_UNCHANGED grants no new pointer.
-Historical unknown provenance remains excluded from invented enrolled identities.
-Shared-writer exclusion and post-write recovery remain separate gates. Default
-readers still use manifests until coordinated cutover. See the
-[current end-to-end flow and tickets](007-p14-end-to-end.md) and
-[source, tests and writer TODOs](../reference/007-p14-i10-work-identity.md).
+Outcome registration includes changed origin rows T. Approved OUTPUT_UNCHANGED
+grants no new pointer. Historical unknown provenance cannot establish an enrolled
+work identity. See the [end-to-end flow](007-p14-end-to-end.md) and
+[completion contract](../reference/018-i10-worker-completion.md).
 
-Current local acceptance (2026-11-01): **P14-I8 and P14-I9 completed**.
+Historical local acceptance (2026-11-01): **P14-I8 and P14-I9 completed**.
 See [source-bound checks, coverage and rollout rehearsal](../../database/diagnostics/p14/v2/i8-i9-closure-20261101.md).
-I10 remains planned/pending; no default activation, retained-environment deployment,
-PostgreSQL readiness or P12 writer is implemented by this closure. Earlier dated
-handoffs below record their historical status and do not override this result.
+This November 1 checkpoint predates the [P14-I10 session-scope completion](../reference/019-i10-review-20261111.md#november-24-owner-verified-completion).
 
 Atomic indicator execution (2026-10-30) requires the matching EOD approval in
 command metadata. Metadata and the fingerprint of the exact bytes decoded must
@@ -49,7 +43,7 @@ flowchart TD
   IndicatorJob["topic-sync-indicators"]
   Indicators["Indicators<br/>indicators/{source}/{timeframe}/{exchange}/{code}.parquet"]
   SignalJob["topic-sync-signals"]
-  Intraday["Exact-date intraday-trades READY"]
+  Intraday["Intraday confirmation requires a supported PostgreSQL proof"]
   Signals["Signal History<br/>signals/{strategy}/{timeframe}/{exchange}.parquet"]
   EvalJob["topic-evaluate-signals"]
   Evaluation["Evaluation<br/>forward outcome metrics"]
@@ -66,7 +60,7 @@ flowchart TD
   SignalJob --> Indicators
   Indicators --> Signals
   EOD --> Signals
-  Intraday --> Signals
+  Intraday -.-> Signals
   Signals --> Status
   Signals --> NotifyTopic
   Platform --> EvalJob
@@ -176,13 +170,13 @@ stateDiagram-v2
 
 - `ICHIMOKU_V1` scores current values only: price versus cloud (+/-2), Tenkan versus Kijun (+/-1), and Span A versus Span B (+/-1). Scores at least +3 are bullish, at most -3 bearish, and intermediate scores neutral.
 - Chikou is chart-shifted output and is explicitly excluded from `ICHIMOKU_V1` signal generation.
-- Signal jobs persist upstream EOD and indicator versions per row; `SYNC_METADATA` publishes complete lineage for each strategy, timeframe, and exchange partition.
+- Signal jobs persist upstream EOD and indicator versions per row. Platform records accepted output evidence, and `SYNC_METADATA` validates registered outputs against exact Parquet bytes.
 - Indicator jobs identify symbol, source, timeframe, requested indicators, and execution identity, and persist the exact EOD version used.
 - Signal jobs should identify symbol, timeframe, strategy, and job execution identity.
-- Signal dispatch requires the exact logical `indicators` partition for `source`, `timeframe`, `exchange`, and `code` in global metadata.
+- Enrolled Signal dispatch requires approved exact-work Indicator proofs for the requested scope, attempt and version.
 - Analyzer treats a missing indicator object after dispatch as a metadata/data race safeguard: it returns a non-persisted `NO_DECISION` transition with reason `MISSING_INDICATOR_OBJECT` instead of failing the child job.
-- `CONFIRMED_TREND_EQUALS_V2_INTRADAY` first computes the unchanged two-component daily candidate, then resolves the exact same-date, same-symbol VCI intraday READY/version manifest. Intraday confirms or suppresses direction and never acts as a third vote or promotes neutral.
-- Intraday readiness follows EOD ownership: `(provider, exchange, trading_date, symbol)` identifies one independently READY-addressable partition. Old shared date-level READY objects require republishing and are not compatibility inputs.
+- `CONFIRMED_TREND_EQUALS_V2_INTRADAY` computes the two-component daily candidate. In PostgreSQL-only mode, confirmation reports `MISSING_POSTGRES_INTRADAY_PROOF` until the supported proof contract exists. A directional candidate with unavailable confirmation yields `NO_DECISION`.
+- The historical Intraday manifest model used `(provider, exchange, trading_date, symbol)` partition identity. Those artifacts do not supply active PostgreSQL confirmation proofs.
 - Reconciliation `WARNING` remains consumable and is exposed in reasons/metadata; missing, stale, rejected, or invalid intraday input makes a directional candidate `NO_DECISION` with no previous-date or other-symbol fallback.
 - Signal transitions can produce notification events through the existing route, while all jobs should publish job status. A defensive `NO_DECISION` does not write signal history or publish a transition notification.
 - Evaluation jobs should use stable forward-return windows and avoid mutating historical signal meaning.

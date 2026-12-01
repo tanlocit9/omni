@@ -1,5 +1,10 @@
 # Omni Roadmap Diagram
 
+P14-I10 is completed for the approved PostgreSQL-only session scope. See the
+[November 24 closure](../../reference/019-i10-review-20261111.md#november-24-owner-verified-completion).
+Dated delivery checkpoints retain their original evidence. TD-018 and TD-020
+continue to govern deferred runtime activation.
+
 I10 READY integration (2026-11-02): **in_progress; local checks recorded, release gate unresolved**. [Current source, baseline decision and release gates](../../reference/006-p14-i10-ready-integration.md). Enrollment/worker registration, PostgreSQL READY/provider/readers, fenced baseline backfill and shadow/reconciliation now have opt-in source. Exact-date admission defers missing inputs; failed attempts remain terminal. Runtime remains manifest-authoritative by default; no flags/deployment or retained migrations were activated. Durable worker recovery, tracing and P12 remain deferred.
 
 I10 checkpoint (2026-11-01): `in_progress`; [shadow registration source and remaining gates](../../reference/004-p14-i10-registration-checkpoint.md). Source is unverified, consumer disabled by default, worker handlers not connected. Manifest READY remains authoritative; no watchdog/cutover/tracing activation. Earlier pending statements describe the pre-implementation baseline.
@@ -44,7 +49,7 @@ flowchart TD
     P1 --> P2["P2 Contracts — foundation complete"]
     P1 --> P3["P3 Data contracts — date normalization complete"]
     P3 --> P4["P4 Dependency guard — foundation complete; P4-I3 superseded"]
-    P4 --> P14["P14 Static Graph and DispatchPlanner — I1–I5 complete; I7 locally complete; I8/I9 pending"]
+    P4 --> P14["P14 Static Graph and DispatchPlanner — I1–I5 and I7–I10 complete; I6 superseded"]
     P4 --> P5["P5 Deployment — superseded/deferred"]
     P5 --> P6["P6 Console expansion — superseded/deferred"]
     P4 --> P7["P7 Job operations ✅"]
@@ -64,8 +69,8 @@ flowchart TD
     classDef active fill:#fff3cd,stroke:#b58105,color:#111;
     classDef pending fill:#e2e3e5,stroke:#6c757d,color:#111;
     classDef blocked fill:#f8d7da,stroke:#b02a37,color:#111;
-    class P0,P4,P7 done;
-    class P1,P3,P8,P9,P14 active;
+    class P0,P4,P7,P14 done;
+    class P1,P3,P8,P9 active;
     class P2,P5,P6,P11,P12,P13 pending;
     class P10 blocked;
 ```

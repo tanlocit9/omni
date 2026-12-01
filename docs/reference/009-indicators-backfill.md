@@ -91,6 +91,24 @@ registration before SUCCESS and exact work READY gate downstream dispatch.
 
 ## API
 
+### Backfill Calendar prototype
+
+The Console shows the Calendar on **Work Operations**. The matching Platform
+build serves two read-only operator endpoints for the local Indicators/Signals
+prototype:
+
+- `GET /api/v1/jobs/backfills/coverage` reads monthly snapshot coverage
+  and current running attempts. `bySector=true` adds per-sector coverage.
+- `GET /api/v1/jobs/backfills/coverage/day` reads the selected day and bounded
+  attempt details. `includeMissing=true` includes up to 40 missing symbols.
+
+Both accept `month` (`YYYY-MM`), `goal`, optional `targetDefinitionId` and sector
+filters (`sectorLevel` defaults to 2 and `sectorCodes` are optional). The day
+route also requires `day` (`YYYY-MM-DD`). See the [local snapshot setup and limits](../../database/diagnostics/backfill-calendar/README.md).
+Calendar selection opens the existing confirmation form. Only the existing
+backfill POST admits work. The November 28 prototype evidence is local and
+scoped to the [recorded checks](../development/backfill-calendar-review-prompt.md#verification).
+
 ### Sector discovery and recommended Console default - November 19
 
 `GET /api/v1/jobs/backfills/sectors?sectorLevel=2` uses the existing trusted

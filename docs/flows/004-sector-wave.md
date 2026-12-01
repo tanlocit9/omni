@@ -8,11 +8,9 @@ drift before writing. Feature metadata is discovery evidence with explicit empty
 historical lineage, not scoped I10 enrollment. See the
 [repair matrix and gate](../reference/008-p14-i10-dispatch-guard.md).
 
-Current local acceptance (2026-11-01): **P14-I8 and P14-I9 completed**.
+Historical local acceptance (2026-11-01): **P14-I8 and P14-I9 completed**.
 See [source-bound checks, coverage and rollout rehearsal](../../database/diagnostics/p14/v2/i8-i9-closure-20261101.md).
-I10 remains planned/pending; no default activation, retained-environment deployment,
-PostgreSQL readiness or P12 writer is implemented by this closure. Earlier dated
-handoffs below record their historical status and do not override this result.
+This November 1 checkpoint predates the [P14-I10 session-scope completion](../reference/019-i10-review-20261111.md#november-24-owner-verified-completion).
 
 Current outcomes correction (locally verified; activation remains separately gated): day D scans stored
 predictions T < D, uses feature sessions through D and appends missing mature

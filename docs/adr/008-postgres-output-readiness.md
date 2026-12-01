@@ -1,5 +1,10 @@
 # ADR-008: Platform-owned PostgreSQL Output Readiness via Kafka
 
+P14-I10 is completed for the approved PostgreSQL-only session scope. See the
+[November 24 closure](../reference/019-i10-review-20261111.md#november-24-owner-verified-completion).
+Dated delivery checkpoints retain their original evidence. TD-018 and TD-020
+continue to govern deferred runtime activation.
+
 November 20 runtime evidence: [physical baseline maintenance](../reference/020-i10-postgres-only-cutover.md#november-20-full-physical-baseline-maintenance)
 verified 2,748/2,748 existing EOD/Indicators/Signals containers, preserving logical
 proofs. Earlier three-head counts are dated pilot evidence. This changes no ADR
@@ -82,8 +87,8 @@ Main-source reconciliation (2026-11-01, `4cc0011`): [commit/source mapping and r
 
 ## Status
 
-Accepted on 2026-10-30; **partially implemented, verification/cutover pending**.
-Current MinIO JSON readiness remains authoritative until verified cutover.
+Accepted on 2026-10-30, as amended above. PostgreSQL is the readiness authority
+for active readers. Legacy JSON and shadow modes are retired.
 See [I10 plan and acceptance](../plans/030-static-graph-dispatch-planner.md#p14-i10--output-metadata-registration-and-execution-watchdog).
 
 ## Context
@@ -109,30 +114,26 @@ validated immutable bytes/schema/actual dates/lineage, unchanged generation fenc
 and drained/resolved writer ownership. Registered READY pointers always take
 precedence. See [source and operational limits](../reference/006-p14-i10-ready-integration.md).
 
-Producers write and validate Parquet, then publish a new versioned Kafka metadata
-registration event containing bounded arrays. Platform owns the new consumer,
-idempotent inbox, transactional metadata upserts and authenticated read API/provider.
-Readers and admission switch to PostgreSQL readiness after backfill and shadow
-comparison. Preserve schema/statistics, exact coverage dates, versions and lineage.
-Keep physical paths outside business messages; derive them from logical references.
+Producers write and validate Parquet. Newly declared work uses one worker
+completion containing terminal status and validated output evidence. Platform
+validates the declaration and commits SUCCESS, registration and eligible READY
+transactionally. Older commands keep the registration/status streams and
+correlation rules in the [compatibility contract](../reference/018-i10-worker-completion.md).
+Readers use authenticated PostgreSQL-backed APIs and exact approved work proofs.
+Preserve schema/statistics, coverage, versions and lineage. Keep physical paths out
+of business messages. A broker ACK does not establish READY.
 
-The metadata topic is separate from terminal status. Platform durably correlates
-both arrival orders; authoritative SUCCESS requires all required registrations or
-an explicit valid-empty declaration. Transport acknowledgement alone is not READY.
-Events and late statuses cannot reopen a failed attempt or replace a newer pointer.
+Active SYNC_METADATA reconciles registered PostgreSQL outputs. TD-020 defers the
+12-hour schedule, and TD-018 defers automatic watchdog expiry.
 
-SYNC_METADATA becomes 12-hour reconciliation after cutover. A separate watchdog
-scans every 2 minutes and fails published work lacking terminal completion after
-30 minutes, with write ownership still treated as uncertain after timeout.
-
-The future writer emits the same arrays after durable physical batches. Atomic
+A future writer must preserve validated output evidence after durable physical batches. Atomic
 work, output writeKey, intentId and registration identity remain separate. This
 ADR does not authorize P12 implementation or activate concurrency.
 
 ## Consequences and compatibility
 
-- This is a scoped future exception to JSON READY-manifest rules in ADR-003 and
-  plan governance; analytical Parquet storage and current runtime remain unchanged.
+- This replaces JSON readiness authority under ADR-003 for active
+  PostgreSQL-backed outputs. Analytical bytes remain in Parquet object storage.
 - ADR-004 remains intact: Python services use Kafka/API, never direct Platform DB.
 - Failure preserves the last validated READY pointer. No silent mixed DB/manifest
   authority or fallback to stale JSON is permitted after cutover.
@@ -141,8 +142,9 @@ ADR does not authorize P12 implementation or activate concurrency.
 - DB attempt fencing does not prevent a stale worker from changing mutable MinIO
   bytes. Exact-byte validation plus proven write exclusion/version addressability
   is a cutover gate; timeout or two stable scans cannot establish worker termination.
-- Backfill, reader migration, authenticated API, rollout and forward recovery are
-  required I10 acceptance work, not evidence supplied by accepting this ADR.
+- Session operation requires matched services, affected-scope proof and byte
+  validation, write safety and bounded recovery. The increment registry and
+  dated evidence record implementation acceptance separately.
 
 ## Reserved identity and query-trace extension
 

@@ -28,18 +28,13 @@ No analytical dataset output.
 
 ### Metadata Outputs
 
-For data-producing work, define object-storage manifest paths and readiness/version semantics.
-
-Normal write order:
-
-```text
-write data -> validate -> publish READY manifest last
-```
-
-Do not add PostgreSQL/Redis only to cache dataset statistics in V1.
-The planned [ADR-008](../adr/008-postgres-output-readiness.md) / P14-I10
-exception moves authoritative readiness to Platform PostgreSQL via Kafka; it is
-not a statistics cache and does not change current runtime before verified cutover.
+For data-producing work, identify the readiness authority, exact scope, version
+and lineage. Under [ADR-008](../adr/008-postgres-output-readiness.md), producers
+write and validate Parquet, then Platform commits eligible PostgreSQL READY after
+validating the required completion evidence. A failure preserves the previous
+accepted version. Document any dataset-specific persisted manifest contract and
+its authority explicitly. Do not add PostgreSQL or Redis solely to cache dataset
+statistics in V1.
 
 If none:
 
@@ -81,7 +76,7 @@ configuration/environment contract
 
 Cross-service transport contracts use canonical proto3 definitions under `libs/contracts/proto` after migration.
 
-Persisted dataset manifests remain JSON in object storage unless a future ADR changes that decision.
+Declare persisted JSON changes and applicable legacy compatibility. Follow ADR-008 for active PostgreSQL readiness.
 
 Physical S3/R2 paths must not become business-routing fields in Kafka contracts.
 

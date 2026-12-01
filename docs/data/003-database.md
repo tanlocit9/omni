@@ -1,5 +1,10 @@
 # Database
 
+P14-I10 is completed for the approved PostgreSQL-only session scope. See the
+[November 24 closure](../reference/019-i10-review-20261111.md#november-24-owner-verified-completion).
+Dated delivery checkpoints retain their original evidence. TD-018 and TD-020
+continue to govern deferred runtime activation.
+
 November 19 policy source adds `dispatchDataPolicy` in the existing one-child
 atomic attempt parent execution metadata. Only guarded never-dispatched EOD
 promotion may set REFRESH; publish/replay reads it without changing sealed outbox
@@ -337,8 +342,8 @@ claim that migration exists.
 | Owner      | Platform scheduler module                                                                                                                                                                                                                                                                                                                  |
 | Purpose    | Commits immutable execution/message intent before dependency evaluation, then supports fenced READY claims, retryable WAITING, and terminal BLOCKED disposition.                                                                                                                                                                           |
 
-`PENDING` rows are over-fetched as unclaimed candidates. Manifest and exact
-run/work eligibility is evaluated without holding a database transaction. Only a
+`PENDING` rows are over-fetched as unclaimed candidates. PostgreSQL readiness
+and exact run/work eligibility are evaluated without holding a database transaction. Only a
 still-PENDING row can then be atomically claimed; this transition increments the
 delivery attempt and installs a lease/fencing token. WAITING updates bounded
 `dependency_reason` and `available_at` without incrementing attempts. BLOCKED is

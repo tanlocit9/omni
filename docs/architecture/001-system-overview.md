@@ -1,5 +1,10 @@
 # System Overview
 
+P14-I10 is completed for the approved PostgreSQL-only session scope. See the
+[November 24 closure](../reference/019-i10-review-20261111.md#november-24-owner-verified-completion).
+Dated delivery checkpoints retain their original evidence. TD-018 and TD-020
+continue to govern deferred runtime activation.
+
 November 18 session-based scope: [TD-020](../technical-debt/020-session-runtime-operations.md)
 defers continuous fleet-wide rollout/recovery qualification and 12-hour schedule
 activation. Affected-scope proofs/bytes, matched readers/writers and bounded
@@ -29,16 +34,13 @@ New I10 enrolled commands use [one terminal completion](../reference/018-i10-wor
 for status and output evidence. Ownership/read APIs remain unchanged; RUNNING is
 separate and queued legacy commands keep their old protocol.
 
-The owner-approved [I10 versioned storage protocol](../reference/017-i10-versioned-storage.md)
-keeps Platform as readiness authority and workers as Parquet producers. It adds
-physical version coordinates/frozen bases, without a writer service, new dataset
-owner or logical path. Default flags remain off; coordinated cutover remains gated.
+The [I10 versioned storage protocol](../reference/017-i10-versioned-storage.md)
+keeps Platform as readiness authority and workers as Parquet producers. Physical
+object versions and frozen bases protect accepted bytes at existing logical paths.
 
-The default-off [Indicators backfill API](../reference/009-indicators-backfill.md)
-adds operator acceptance before the existing static Symbols/EOD/Indicators graph.
-Platform owns request/enrollment/READY; workers own Parquet writes. Scoped enrolled
-reads can coexist with manifest catalog reads under an exclusive legacy-writer
-window; no global readiness cutover or new service ownership is implied.
+The [bounded backfill API](../reference/009-indicators-backfill.md) supports
+Indicators and Signals over sector/date ranges and a current Symbols snapshot.
+Platform owns admission, enrollment and READY. Workers own Parquet writes.
 
 Owner scoped-data amendment (2026-11-03): READY covers exact registered work rows
 already present in canonical Parquet, not the whole file. Additive workScope and
@@ -71,7 +73,11 @@ work GETs. SQL is packaged in Platform and reused by manual psql wrappers. No br
 DB access, worker instrumentation, scheduler mutation or readiness authority change.
 See [contract and impact](../../database/diagnostics/p14/v2/README.md).
 
-Planned P14-I10 moves readiness authority to Platform PostgreSQL through a new Kafka metadata-registration topic and array consumer. Ingestor/Analyzer, and later writer, publish after durable output writes; Python readers use an authenticated metadata provider/API. Current runtime still uses the MinIO manifest until coordinated cutover; no direct worker database coupling.
+Platform owns PostgreSQL readiness under [ADR-008](../adr/008-postgres-output-readiness.md).
+Workers publish validated output evidence via Kafka. Python services resolve
+approved proofs through the private API. Query Service reads validated Parquet
+bytes and exposes logical dataset metadata to Console.
+
 See [I10 scope and acceptance](../plans/030-static-graph-dispatch-planner.md#p14-i10--output-metadata-registration-and-execution-watchdog).
 
 Historical P14 source delivery (2026-10-30): **I8/I9 verification_pending**.
@@ -90,7 +96,7 @@ runtime contract. See [current scope](../plans/030-static-graph-dispatch-planner
 
 ## Cross-service contract ownership
 
-Versioned Kafka and service-to-service Proto3 schemas are owned by the [`contracts`](../../libs/contracts) Nx project. The schemas generate deterministic Java and Python boundary types from one source, while application domain models remain independent. Persisted dataset manifests continue to use JSON and physical object-store paths remain outside business Kafka routing contracts.
+Versioned Kafka and service-to-service Proto3 schemas are owned by the [`contracts`](../../libs/contracts) Nx project. The schemas generate deterministic Java and Python boundary types from one source, while application domain models remain independent. Business Kafka routing uses logical identities. Active readiness comes from Platform PostgreSQL proofs.
 
 The initial contracts project is infrastructure only; production producers and consumers remain on their existing JSON format until rollout-safe compatibility adapters are implemented.
 
@@ -110,7 +116,7 @@ The system separates orchestration from data processing:
 ```mermaid
 flowchart TD
   Platform["Platform / Core<br/>apps/core<br/>Spring Boot"]
-  Kafka["Kafka<br/>job, upsert, and status topics"]
+  Kafka["Kafka<br/>commands, upserts, receipts and completions"]
   Ingestor["Ingestor<br/>apps/ingestor<br/>market data ingestion"]
   Analyzer["Analyzer<br/>apps/analyzer<br/>analytical jobs"]
   QueryService["Query Service<br/>apps/query-service<br/>native DuckDB"]
@@ -127,12 +133,15 @@ flowchart TD
   Ingestor -->|read/write Parquet| MinIO
   Analyzer -->|read/write Parquet| MinIO
   Console -->|logical refs and read-only SQL| QueryService
-  QueryService -->|READY manifests and Parquet| MinIO
+  QueryService -->|private catalog and work proofs| Platform
+  QueryService -->|validate approved Parquet bytes| MinIO
+  Analyzer -->|private exact input proofs| Platform
+  Ingestor -->|private approved write bases| Platform
   Ingestor -->|status and upsert events| Kafka
   Analyzer -->|status and notification events| Kafka
   Kafka -->|status and upsert events| Platform
   Platform -->|aggregates status and resolves notification policies| Platform
-  Platform -->|job metadata and state| Postgres
+  Platform -->|execution, outbox and READY proofs| Postgres
   Ingestor -. uses .-> PyCommon
   Analyzer -. uses .-> PyCommon
   QueryService -. uses .-> PyCommon
@@ -150,10 +159,10 @@ flowchart TD
 
 | Component       | Path                                                                 | Responsibility                                                                                                                                                                                                                                                                                                                                               | Boundary                                                                                                                                                                                                                                                            |
 | --------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Platform / Core | [`apps/core`](../../apps/core)                                       | Owns orchestration, execution/outbox intent, dependency decisions, history, notifications and private API. P14-I1 topology is verified; I2 finalizes its static handoff. I3 plans durable JobRun preparation; I4 owns guarded planner activation; I5 own diagnostics/read-model handoff. Existing inactive backlog scaffolding is not JobRun implementation. | Does not equate execution completion or outbox publication with dataset READY, duplicate manifest policy, or put physical paths in Kafka. Static topology remains configuration; persisted JobRun membership is a frozen instance, not a second topology authority. |
+| Platform / Core | [`apps/core`](../../apps/core)                                       | Owns orchestration, execution/outbox intent, dependency decisions, history, notifications and private API. P14-I1 topology is verified; I2 finalizes its static handoff. I3 plans durable JobRun preparation; I4 owns guarded planner activation; I5 own diagnostics/read-model handoff. Existing inactive backlog scaffolding is not JobRun implementation. | Does not equate execution completion or outbox publication with dataset READY, duplicate PostgreSQL readiness policy, or put physical paths in Kafka. Static topology remains configuration; persisted JobRun membership is a frozen instance, not a second topology authority. |
 | Ingestor        | [`apps/ingestor`](../../apps/ingestor)                               | Consumes stock/symbol sync jobs, talks to data providers, normalizes records, writes Parquet, publishes status/upsert events.                                                                                                                                                                                                                                | Does not own scheduler state or Platform database schema.                                                                                                                                                                                                           |
 | Analyzer        | [`apps/analyzer`](../../apps/analyzer)                               | Consumes analytical jobs, computes indicators/signals/sector wave datasets, writes analytical Parquet, publishes status/notification events, and preserves failure meta.                                                                                                                                                                                     | Does not own stock-price ingestion or Platform transactional database state.                                                                                                                                                                                        |
-| Query Service   | [`apps/query-service`](../../apps/query-service)                     | Resolves READY manifests, normalizes legacy date columns to canonical DuckDB types, and executes bounded read-only native DuckDB queries for Console consumers. Phase 13 plans bounded manual EOD Data Health scan execution here.                                                                                                                           | Does not expose credentials/physical paths, mutate Parquet/READY, or persist Data Health results durably; the planned scan cache is bounded process-local Query Service memory, lost on restart.                                                                    |
+| Query Service   | [`apps/query-service`](../../apps/query-service)                     | Resolves PostgreSQL catalog and work proofs, normalizes legacy date columns to canonical DuckDB types, and executes bounded read-only native DuckDB queries for Console consumers. Phase 13 plans bounded manual EOD Data Health scan execution here.                                                                                                                           | Does not expose credentials/physical paths, mutate Parquet/READY, or persist Data Health results durably; the planned scan cache is bounded process-local Query Service memory, lost on restart.                                                                    |
 | Omni Console    | [`apps/omni-console`](../../apps/omni-console)                       | Private operator UI. Phase 13 plans the fixed order Job Operations, Data Health, then a small Market Review, with Dataset Explorer and Raw SQL as secondary tools.                                                                                                                                                                                           | Does not read object storage directly, execute DuckDB in the browser, infer processing from ambiguous `RUNNING` rows, repair data, or publish directly to Kafka.                                                                                                    |
 | py-common       | [`libs/py-common`](../../libs/py-common)                             | Provides shared Python config, messaging/runtime helpers, storage ports, canonical Parquet date/timestamp normalization, manifests, and safe versioned rewrite helpers.                                                                                                                                                                                      | Does not contain service-specific business logic.                                                                                                                                                                                                                   |
 | PostgreSQL      | [`database/migrations`](../../database/migrations)                   | Stores Platform-owned operational state such as job definitions, job executions, symbols, and sectors.                                                                                                                                                                                                                                                       | Not the analytical data lake.                                                                                                                                                                                                                                       |
@@ -193,7 +202,7 @@ flowchart LR
 
 | Plane          | Owns                                                                                                                                                                             | Main components                                                                  |
 | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| Control plane  | Scheduling, static job topology, bounded dispatch planning, job metadata, manifest-backed dependency eligibility, execution/outbox state, orchestration decisions, API boundary. | Platform, PostgreSQL, Kafka status topics.                                       |
+| Control plane  | Scheduling, static job topology, bounded dispatch planning, job metadata, PostgreSQL-backed dependency eligibility, execution/outbox state, orchestration decisions, API boundary. | Platform, PostgreSQL, Kafka status topics.                                       |
 | Data plane     | Fetching external market data, transforming dataframes, reading/writing and bounded querying of Parquet datasets.                                                                | Ingestor, Analyzer, Query Service, MinIO/S3, py-common storage abstractions.     |
 | Contract plane | Topic names, payload fields, storage paths, shared runtime settings.                                                                                                             | `configs/shared`, py-common payload/settings models, Platform messaging records. |
 

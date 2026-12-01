@@ -15,24 +15,22 @@ record for retry. Legacy/non-versioned handling is unchanged.
 Owner observation policy: the automatic watchdog is disabled under
 [TD-018](../technical-debt/018-execution-watchdog-observation.md). Elapsed published
 age no longer implies a scheduled failure in this phase. Normal completion/error,
-manual diagnostics and READY validation remain; historical timeout flows below
-describe the retained implementation, not an enabled runtime policy.
+manual diagnostics and READY validation remain. TD-018 documents the retained
+timeout implementation.
 
 For newly declared I10 work, [completion replaces the two terminal messages](../reference/018-i10-worker-completion.md):
 RUNNING -> validated Parquet -> one completion (status + registration) -> Platform
 transaction commits execution/registration/eligible READY. Older commands retain
 the registration-then-status route described below. Broker ACK is not DB acceptance.
 
-Versioned I10 route: enrollment freezes policy -> outbox claim freezes accepted
-merge bases -> worker exact-version merge/PUT/read-back -> registration ACK ->
-status ACK -> Platform SUCCESS + monotonic physical head/row READY -> exact-version
-worker/Query reads. Late failed writers cannot change the accepted coordinate.
-See [protocol and legacy baseline](../reference/017-i10-versioned-storage.md).
+Versioned I10 freezes accepted merge bases at outbox claim, then writes and
+reads back the exact backend object version. Platform promotes a monotonic
+physical head and scoped work READY with accepted completion. Late failed writers
+cannot move the accepted coordinate. See [versioned storage](../reference/017-i10-versioned-storage.md).
 
 Backfill policy: [rerun creates attempts; force refreshes provider EOD](../reference/013-backfill-attempt-and-data-policy.md).
 Default shares compatible live in-flight work; otherwise covered EOD is preferred.
-New Indicators executions compute from the approved EOD. Selected local worker
-E2E checks pass; full I10 coverage/cutover remains open.
+New Indicators executions compute from the approved EOD.
 
 Closed-owner follow-up: [safe orphan settlement and separate attempt/output
 diagnostics](../reference/012-i10-closed-owner-reconciliation.md). Sharing requires
@@ -51,28 +49,20 @@ unfinished, preserving admission for healthy branches after a sibling failure;
 only settled membership determines final SUCCESS/FAILED. Receipt ACK does not
 commit command offsets or grant READY. See [current flow and diagnostics](../reference/009-indicators-backfill.md#request-settlement-and-worker-receipt---2026-11-06).
 
-The [Indicators-only backfill path](../reference/009-indicators-backfill.md) adds
-an authenticated sector/date request before this same EOD -> registration/SUCCESS
--> work READY -> Indicators flow. Enrollment/promotion is scoped to backfill
-membership with realtime flags off; legacy writers must remain paused and drained.
+The [bounded backfill API](../reference/009-indicators-backfill.md) supports dated
+Indicators and Signals goals and the current Symbols snapshot goal. The operator
+request enters Platform's graph preparation and guarded outbox path.
 
-Source baseline: 2026-11-04, including the I10 model-version, preflight and catalog
-bounds corrections. This document describes the implemented opt-in path. It does
-not establish that enrollment, PostgreSQL readers, watchdog or reconciliation are
-enabled in a retained environment.
-
-The [increment registry](../plans/roadmap/implementation-increments.md) owns ticket
-status. P14-I1-I5 and I7-I9 are completed there; I6 is superseded into I5;
-P14-I10 remains `in_progress`. I10.a/b/c are internal checkpoints of P14-I10,
-not separate tickets. [Plan 030](../plans/030-static-graph-dispatch-planner.md)
-owns implementation scope; the [current I10 handoff](../reference/007-p14-i10-work-identity.md)
-owns compatibility, local regression evidence and unresolved cutover gates.
+P14-I10 is completed for the approved PostgreSQL-only session scope. See the
+[November 24 closure](../reference/019-i10-review-20261111.md#november-24-owner-verified-completion)
+and [owner-approved reader contract](../reference/020-i10-postgres-only-cutover.md).
+The [increment registry](../plans/roadmap/implementation-increments.md) owns
+delivery status, and I10.a/b/c are internal checkpoints.
 
 ## End-to-end overview
 
-Solid arrows describe the supported source path when its matching flags and
-readers are enabled. The watchdog is a failure branch. P12 writer batching is a
-deferred review item and is not inserted into this execution path.
+The diagram shows newly declared work, from graph preparation to PostgreSQL
+READY. The watchdog remains disabled under TD-018.
 
 ```mermaid
 flowchart TD
@@ -91,20 +81,15 @@ flowchart TD
     preflight -->|"Yes"| canonical["P14-I10.a: write or staged copy to canonical Parquet"]
     canonical --> readback{"Read-back matches prepared work version?"}
     readback -->|"No"| error["Worker error; no confirmed registration or new READY"]
-    readback -->|"Yes"| registration["P14-I10.a: publish registration; await Kafka ACK"]
-    registration --> success["P14-I10.a: publish worker SUCCESS"]
-    registration --> correlate["Platform: durably correlate registration and SUCCESS"]
-    success --> correlate
-    correlate --> ready["P14-I10.b: transactionally commit SUCCESS and row/work READY"]
+    readback -->|"Yes"| completion["Worker publishes one completion with validated output evidence"]
+    completion --> ready["Platform transaction commits registration, SUCCESS and eligible work READY"]
+
     ready -->|"Downstream frozen input"| admission
     ready --> catalog["P14-I10.b: private work lookup and paged catalog"]
     catalog --> query["Query Service: validate and select the READY row union"]
     query --> sql["DuckDB executes the validated in-memory buffer"]
     sql --> console["Console receives query results and safe catalog metadata"]
-    publish -.-> watchdog["P14-I10.c: scan published work for deadline expiry"]
-    watchdog --> timeout["FAILED; ownership UNCERTAIN; no late READY"]
     ready -.-> diagnostics["P14-I5 / I10.c: read-only operations diagnostics"]
-    timeout -.-> diagnostics
 ```
 
 ## Ticket and ownership map
@@ -120,9 +105,9 @@ flowchart TD
 | P14-I7          | Legacy outbox cleanup and compatibility retirement.                                                   | Completed; publication delivers accepted stored membership.                |
 | P14-I8          | Unified atomic work expansion and dated worker semantics.                                             | Completed; no second expansion during publication or replay.               |
 | P14-I9          | Graph expansion, eligible shared attempts and definition consolidation.                               | Completed; freeze exact upstream attempts and preserve scheduled coverage. |
-| P14-I10 (I10.a) | Enrollment before dispatch, scoped worker publication, registration inbox and completion correlation. | Source present; whole-I10 acceptance remains open.                         |
-| P14-I10 (I10.b) | Work/row READY, frozen input admission, readers, backfill and reconciliation.                         | Source present; coordinated PostgreSQL cutover remains separately gated.   |
-| P14-I10 (I10.c) | Published-deadline watchdog and completion diagnostics.                                               | Source present; default flags remain off.                                  |
+| P14-I10 (I10.a) | Enrollment before dispatch, scoped worker publication, registration inbox and completion correlation. | Completed in the approved session scope.                         |
+| P14-I10 (I10.b) | Work/row READY, frozen input admission, readers, backfill and reconciliation.                         | PostgreSQL-only readers; TD-020 governs session operations.   |
+| P14-I10 (I10.c) | Published-deadline watchdog and completion diagnostics.                                               | Diagnostics available; automatic expiry deferred under TD-018.                                  |
 | P12-I4          | Future independent dataset writer and compatible batching.                                            | Pending and owner-gated; use the writer TODOs below when reactivated.      |
 
 ## Preparation and frozen input admission
@@ -160,65 +145,40 @@ sequenceDiagram
     participant W as Ingestor / Analyzer
     participant R as Private readiness API
     participant S as Canonical Parquet
-    participant KR as Kafka registrations
-    participant KS as Kafka statuses
+    participant KM as Kafka output metadata
     participant DB as Platform PostgreSQL
 
-    P->>DB: I3 / I9 / I10.a: commit work, dependencies, enrollment and pending outbox
-    P->>DB: I4 / I10.b: resolve frozen upstream READY
-    P->>DB: Freeze approvedInputs and claim stored command
-    P->>KC: Publish accepted atomic command
-    KC->>W: Deliver execution and immutable work context
+    P->>DB: Commit work, dependencies, enrollment and pending outbox
+    P->>DB: Check and freeze approved inputs and merge bases
+    P->>KC: Publish accepted command
+    KC->>W: Deliver immutable work context
     opt Enrolled work has approved inputs
-        W->>R: GET work proof for each approved atomicWorkId
-        R-->>W: Exact attempt, business date, output version and workScope
-        W->>S: Read canonical input bytes
-        W->>W: Validate approved scoped rows; apply accepted business-date cutoff
+        W->>R: Request approved work/attempt/version proof
+        R-->>W: Exact business date, version and work scope
+        W->>S: Read and validate approved rows
     end
-    W->>W: Calculate output and prepare bounded registration
-    alt Output exists and preflight passes
-        W->>S: Direct write or staged replacement
-        W->>S: Read back the canonical object
-        S-->>W: Actual persisted bytes
-        W->>W: Match selected rows, schema and scoped version; confirm evidence
-        W->>KR: Publish immutable registration
-        KR-->>W: Broker ACK
-        W->>KS: Publish terminal SUCCESS
-        KS-->>W: Broker ACK
-        par Registration consumer
-            KR->>P: Validate and persist registration inbox
-        and Status consumer
-            KS->>P: Persist first valid SUCCESS evidence
+    W->>W: Compute output and validate write scope
+    alt Valid output or approved valid-empty result
+        opt Output exists
+            W->>S: Write, read back and validate output
         end
-        Note over P,DB: Either consumer may arrive first; both use the execution lock
-        P->>DB: Correlate both; commit SUCCESS and promote eligible row/work READY
-    else Approved OUTPUT_UNCHANGED evaluation
-        W->>KR: Valid-empty registration without outputs or invented coverage
-        KR-->>W: Broker ACK
-        W->>KS: SUCCESS with no new output pointer
-        Note over P,DB: Same durable correlation rules apply to valid-empty completion
-    else Invalid scope, identity, input bounds or oversized payload
-        W->>KS: Error status; no canonical replacement and no new READY
+        W->>KM: Publish one completion with status and validated evidence
+        KM-->>W: Broker ACK
+        KM->>P: Deliver completion
+        P->>DB: Validate under execution lock and commit eligible READY with SUCCESS
+    else Failed work
+        W->>KM: Publish terminal error without registration
+        KM->>P: Deliver completion
+        P->>DB: Record failure without new READY
     end
 ```
 
-The worker's send order does not establish cross-topic consumer arrival order.
-`OutputRegistrationStore` validates the whole bounded event, its immutable replay
-identity and persisted attempt/work aliases. Enrolled output scope and direct
-inputs must match the server declaration and execution approvals. Shadow-only
-evidence cannot authorize completion or READY.
-
-`JobService` and `OutputCompletionGate` durably correlate SUCCESS and registration.
-Once all enrolled evidence is accepted, `OutputReadinessStore` promotes row
-ownership, the work pointer, discovery projection and revision in the success
-transaction. Generation guards prevent older replay from replacing newer row
-ownership. Timed-out attempts cannot gain late READY.
-
-Preflight rejects predictable scope/identity/size failures before either canonical
-write path mutates data. Read-back, storage or Kafka ACK failures after a canonical
-mutation remain a separate recovery risk: retaining an old database pointer does
-not guarantee that its mutable bytes still match. A worker error never creates
-new READY. Storage fencing and durable recovery remain explicit cutover gates.
+Broker ACK confirms transport. Platform validates bounded evidence against the
+server-side declaration and approved inputs before it commits. Older queued
+commands retain the two-stream registration/status protocol and durable
+correlation described in the [completion contract](../reference/018-i10-worker-completion.md).
+VERSIONED terminal replay preserves the first accepted result and follows the
+[immutable audit boundary](../reference/017-i10-versioned-storage.md#terminal-completion-replay-audit-owner-approved-november-11).
 
 ## Identity, row scope and version semantics
 
@@ -271,17 +231,13 @@ does not certify that complete historical range.
 - Missing input date/work proof or unresolved earlier writer ownership keeps
   dispatch waiting. Never infer no-trade from missing EOD, or silently rebind a
   dependent to a different upstream attempt.
-- Registration/SUCCESS may arrive in either order. Duplicates are idempotent only
-  for the same immutable evidence; conflicts are rejected without partial inbox
-  acceptance. Accepted registration alone is not READY.
-- The opt-in watchdog scans every two minutes by default, against thirty minutes
-  from durable `published_at`. Unpublished waiting work is excluded. It rechecks
-  under the execution lock, marks expired work FAILED and write ownership
-  UNCERTAIN, and cannot prove that a worker has stopped writing.
-- Default runtime remains manifest-authoritative with I10 flags off. Shadow
-  comparison remains manifest-authoritative; enrolled input readers require the
-  PostgreSQL work reader. There is no manifest fallback after PostgreSQL authority
-  is selected.
+- Legacy registration and SUCCESS may arrive in either order. Retries preserve
+  immutable evidence. Accepted registration alone cannot grant READY.
+- Automatic watchdog expiry remains disabled under TD-018. The retained watchdog
+  design marks write ownership uncertain on expiry and blocks late READY.
+- Active readers use PostgreSQL proofs and require exact approved Parquet bytes.
+  Legacy JSON and shadow readiness modes are retired.
+
 - Deploy matching Java/Python signal-scope adapters together. Old two-coordinate
   proofs cannot certify versioned signal rows under corrected readers; drain old
   commands and obtain legitimate new evidence as needed. Do not patch immutable
@@ -289,9 +245,8 @@ does not certify that complete historical range.
 - Historical baselines retain NULL producer provenance. They cannot replace an
   enrolled upstream work identity. The existing V19 JSONB row-key storage needs
   no new migration for the optional model coordinate.
-- The twelve-hour `SYNC_METADATA` reconciliation schedule requires its separate
-  PostgreSQL cutover flag. Dataset producers write/validate Parquet;
-  `SYNC_METADATA` remains the sole writer of `_metadata/metadata.json`.
+- Active `SYNC_METADATA` validates registered PostgreSQL outputs against exact
+  Parquet bytes. TD-020 defers its 12-hour schedule.
 - P14-I5 and I10.c provide read-only request/attempt/publication/completion
   diagnostics. Correlation is not tracing implementation or automatic recovery.
 
@@ -317,7 +272,8 @@ The [November 4 regression record](../reference/007-p14-i10-work-identity.md#rev
 records five passing local suites and blocked protobuf generation. It does not
 establish the complete worker/Kafka/Platform/Query E2E acceptance, live provider
 behavior, retained migration, production deployment or coordinated reader cutover.
-No new ticket status, P12 activation or I10 completion follows from this diagram.
+P12 batching remains deferred. The November 24 closure records the later
+P14-I10 session-scope acceptance.
 
 ## Source entrypoints
 

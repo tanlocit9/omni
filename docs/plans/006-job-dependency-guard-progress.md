@@ -19,51 +19,53 @@ Last updated: 2026-08-18T13:52:28Z
 
 ## Completed Phases
 
+The class names below identify the original implementation checkpoint.
+
 ### ✅ Phase 1: Foundational Abstractions (Complete)
 
 Created core value objects and enums:
 
-- [`DatasetRef.java`](apps/core/src/main/java/com/omni/platform/modules/scheduler/dependencies/DatasetRef.java) - Logical reference to dataset partition
-- [`DependencyCondition.java`](apps/core/src/main/java/com/omni/platform/modules/scheduler/dependencies/DependencyCondition.java) - Enum of 7 check conditions
-- [`DependencyStatus.java`](apps/core/src/main/java/com/omni/platform/modules/scheduler/dependencies/DependencyStatus.java) - Result status enum
-- [`DependencyCheckResult.java`](apps/core/src/main/java/com/omni/platform/modules/scheduler/dependencies/DependencyCheckResult.java) - Encapsulates check results with factory methods
+- [`DatasetRef.java`](../../apps/core/src/main/java/com/omni/platform/modules/scheduler/dependencies/DatasetRef.java) - Logical reference to dataset partition
+- [`DependencyCondition.java`](../../apps/core/src/main/java/com/omni/platform/modules/scheduler/dependencies/DependencyCondition.java) - Enum of 7 check conditions
+- [`DependencyStatus.java`](../../apps/core/src/main/java/com/omni/platform/modules/scheduler/dependencies/DependencyStatus.java) - Result status enum
+- [`DependencyCheckResult.java`](../../apps/core/src/main/java/com/omni/platform/modules/scheduler/dependencies/DependencyCheckResult.java) - Encapsulates check results with factory methods
 
 ### ✅ Phase 2: Dataset Manifest Java Models (Complete)
 
 Created Java records mirroring Python manifest models:
 
-- [`ColumnMetadata.java`](apps/core/src/main/java/com/omni/platform/modules/scheduler/dependencies/models/ColumnMetadata.java) - Column metadata record
-- [`DatasetInput.java`](apps/core/src/main/java/com/omni/platform/modules/scheduler/dependencies/models/DatasetInput.java) - Upstream lineage record
-- [`DatasetManifest.java`](apps/core/src/main/java/com/omni/platform/modules/scheduler/dependencies/models/DatasetManifest.java) - Complete manifest model with helper methods
+- [`ColumnMetadata.java`](../../apps/core/src/main/java/com/omni/platform/modules/scheduler/dependencies/models/ColumnMetadata.java) - Column metadata record
+- [`DatasetInput.java`](../../apps/core/src/main/java/com/omni/platform/modules/scheduler/dependencies/models/DatasetInput.java) - Upstream lineage record
+- [`DatasetManifest.java`](../../apps/core/src/main/java/com/omni/platform/modules/scheduler/dependencies/models/DatasetManifest.java) - Complete manifest model with helper methods
 
 ### ✅ Phase 3: ManifestReader Infrastructure (Complete)
 
 Implemented manifest reading from MinIO/S3:
 
-- [`ManifestReadException.java`](apps/core/src/main/java/com/omni/platform/modules/scheduler/dependencies/ManifestReadException.java) - Exception for I/O errors
-- [`ManifestReader.java`](apps/core/src/main/java/com/omni/platform/modules/scheduler/dependencies/ManifestReader.java) - Reader interface
-- [`MinioManifestReader.java`](apps/core/src/main/java/com/omni/platform/modules/scheduler/dependencies/MinioManifestReader.java) - MinIO implementation
-- [`CachedManifestReader.java`](apps/core/src/main/java/com/omni/platform/modules/scheduler/dependencies/CachedManifestReader.java) - Caffeine cache decorator (60s TTL)
+- [`ManifestReadException.java`](../../apps/core/src/main/java/com/omni/platform/modules/scheduler/dependencies/ManifestReadException.java) - Exception for I/O errors
+- [`ManifestReader.java`](../../apps/core/src/main/java/com/omni/platform/modules/scheduler/dependencies/ManifestReader.java) - Reader interface
+- [`MinioManifestReader.java`](../../apps/core/src/main/java/com/omni/platform/modules/scheduler/dependencies/MinioManifestReader.java) - MinIO implementation
+- [`CachedManifestReader.java`](../../apps/core/src/main/java/com/omni/platform/modules/scheduler/dependencies/CachedManifestReader.java) - Caffeine cache decorator (60s TTL)
 
 ### ✅ Phase 4: Condition Evaluators (Complete)
 
 Implemented evaluator strategy pattern:
 
-- [`ConditionEvaluator.java`](apps/core/src/main/java/com/omni/platform/modules/scheduler/dependencies/evaluators/ConditionEvaluator.java) - Strategy interface
-- [`EvaluationContext.java`](apps/core/src/main/java/com/omni/platform/modules/scheduler/dependencies/evaluators/EvaluationContext.java) - Shared evaluation context
-- [`ExistsEvaluator.java`](apps/core/src/main/java/com/omni/platform/modules/scheduler/dependencies/evaluators/ExistsEvaluator.java) - Checks manifest existence
-- [`ReadyEvaluator.java`](apps/core/src/main/java/com/omni/platform/modules/scheduler/dependencies/evaluators/ReadyEvaluator.java) - Checks READY status
-- [`MinRowCountEvaluator.java`](apps/core/src/main/java/com/omni/platform/modules/scheduler/dependencies/evaluators/MinRowCountEvaluator.java) - Checks row count threshold
-- [`CurrentInputsEvaluator.java`](apps/core/src/main/java/com/omni/platform/modules/scheduler/dependencies/evaluators/CurrentInputsEvaluator.java) - Validates upstream lineage
+- [`ConditionEvaluator.java`](../../apps/core/src/main/java/com/omni/platform/modules/scheduler/dependencies/evaluators/ConditionEvaluator.java) - Strategy interface
+- [`EvaluationContext.java`](../../apps/core/src/main/java/com/omni/platform/modules/scheduler/dependencies/evaluators/EvaluationContext.java) - Shared evaluation context
+- [`ExistsEvaluator.java`](../../apps/core/src/main/java/com/omni/platform/modules/scheduler/dependencies/evaluators/ExistsEvaluator.java) - Checks manifest existence
+- [`ReadyEvaluator.java`](../../apps/core/src/main/java/com/omni/platform/modules/scheduler/dependencies/evaluators/ReadyEvaluator.java) - Checks READY status
+- [`MinRowCountEvaluator.java`](../../apps/core/src/main/java/com/omni/platform/modules/scheduler/dependencies/evaluators/MinRowCountEvaluator.java) - Checks row count threshold
+- [`CurrentInputsEvaluator.java`](../../apps/core/src/main/java/com/omni/platform/modules/scheduler/dependencies/evaluators/CurrentInputsEvaluator.java) - Validates upstream lineage
 
 ### ✅ Phase 5: JobDependencyGuard Service (Complete)
 
 Implemented core guard logic:
 
-- [`JobExecutionContext.java`](apps/core/src/main/java/com/omni/platform/modules/scheduler/dependencies/JobExecutionContext.java) - Job execution context record
-- [`DatasetDependency.java`](apps/core/src/main/java/com/omni/platform/modules/scheduler/dependencies/DatasetDependency.java) - Dependency declaration model
-- [`JobDependencyGuard.java`](apps/core/src/main/java/com/omni/platform/modules/scheduler/dependencies/JobDependencyGuard.java) - Guard interface with GuardResult
-- [`DefaultJobDependencyGuard.java`](apps/core/src/main/java/com/omni/platform/modules/scheduler/dependencies/DefaultJobDependencyGuard.java) - Complete guard implementation
+- [`JobExecutionContext.java`](../../apps/core/src/main/java/com/omni/platform/modules/scheduler/dependencies/JobExecutionContext.java) - Job execution context record
+- [`DatasetDependency.java`](../../apps/core/src/main/java/com/omni/platform/modules/scheduler/dependencies/DatasetDependency.java) - Dependency declaration model
+- [`JobDependencyGuard.java`](../../apps/core/src/main/java/com/omni/platform/modules/scheduler/dependencies/JobDependencyGuard.java) - Guard interface with GuardResult
+- [`DefaultJobDependencyGuard.java`](../../apps/core/src/main/java/com/omni/platform/modules/scheduler/dependencies/DefaultJobDependencyGuard.java) - Complete guard implementation
 
 ---
 

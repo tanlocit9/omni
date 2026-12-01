@@ -1,5 +1,10 @@
 # Data Lake
 
+P14-I10 is completed for the approved PostgreSQL-only session scope. See the
+[November 24 closure](../reference/019-i10-review-20261111.md#november-24-owner-verified-completion).
+Dated delivery checkpoints retain their original evidence. TD-018 and TD-020
+continue to govern deferred runtime activation.
+
 November 18: [TD-020](../technical-debt/020-session-runtime-operations.md) defers
 continuous fleet-wide rollout/recovery qualification and 12-hour reconciliation
 activation for session-based use. Per-affected-partition proof/byte validation and
@@ -26,8 +31,8 @@ Current I10 opt-in: [immutable backend versions and frozen merge bases](../refer
 preserve logical paths and row-scoped identity. Versioned workers read back their PUT
 version and approved readers never use mutable fallback. Existing files require a
 fenced physical pin; runtime never enables versioning or deletes retained versions.
-Current force refreshes provider EOD and recalculates downstream; default prefers
-covered EOD from the accepted base. The November 5 wording below is historical.
+Use `REFRESH` to fetch provider EOD again and recalculate downstream, or
+`PREFER_EXISTING` to prefer covered EOD from the accepted base. The November 5 wording below is historical.
 
 Indicators backfill (2026-11-05) preserves existing paths and merge keys. Force
 checks exact EOD day rows, reuses them when present, and recalculates Indicators;
@@ -74,7 +79,8 @@ Snapshot publication validates encoded/read-back bytes before the canonical writ
 existing conflicting snapshot bytes fail closed. Version reads recheck identity,
 bytes/checksum/length/schema/lineage. All conforming same-version writers publish
 identical bytes; no S3 Object Lock/WORM or external-writer exclusion is claimed.
-Existing READY/manifests remain authoritative until coordinated reader cutover.
+At this historical checkpoint, JSON remained authoritative. The November 16
+PostgreSQL-only amendment superseded that reader behavior.
 This API creates no READY/latest pointer and no recovery journal, automatic repair
 or GC. Lost ACK can leave an orphan and a reported failure. Additional durable
 worker recovery is explicitly deferred by the owner. Sector/intraday publication
@@ -93,7 +99,8 @@ I10 remains planned/pending; no default activation, retained-environment deploym
 PostgreSQL readiness or P12 writer is implemented by this closure. Earlier dated
 handoffs below record their historical status and do not override this result.
 
-Planned P14-I10 replaces MinIO JSON readiness with Platform-owned PostgreSQL registrations after verified reader cutover. Parquet data/paths/analytical ownership stay unchanged. Producers publish metadata arrays after validated writes; exact coverage and byte/version checks remain required. SYNC_METADATA becomes 12-hour reconciliation; legacy readiness remains active until migration, and database fencing alone does not protect mutable MinIO objects.
+See [ADR-008](../adr/008-postgres-output-readiness.md) for current PostgreSQL
+readiness, validated bytes and the deferred reconciliation schedule.
 See [I10 scope and acceptance](../plans/030-static-graph-dispatch-planner.md#p14-i10--output-metadata-registration-and-execution-watchdog).
 
 Sector Transition as-of correction (locally verified; activation remains separately gated): outcomes work day
@@ -195,47 +202,32 @@ flowchart TD
 
 ## Global Dataset Metadata
 
-The sole canonical discovery object is:
-
-```text
-_metadata/metadata.json
-```
-
-It contains versioned dataset definitions, typed and ordered partition-key
-definitions, and every validated logical partition. Each partition records its
-trusted internal path, deterministic `dataVersion`, schema identity, row/object/byte
-statistics, timestamp range, source execution, and exact upstream lineage. Internal
-paths are never returned to browsers or accepted in commands.
+Platform PostgreSQL is the active discovery and readiness authority under
+[ADR-008](../adr/008-postgres-output-readiness.md). Discovery exposes logical
+datasets and partitions with approved versions, schema, statistics and coverage
+from registered evidence. Work readiness uses exact work identity, attempt,
+registered row scope and frozen input lineage. Physical Parquet coordinates stay
+server-side.
 
 ### Publication Semantics
 
-The registry also includes `symbol-features` (timeframe/exchange/code) and
-`sector-features` (timeframe/sector_level/sector_code), using the existing trusted
-`features/symbol/` and `features/sector/` paths. Both publish exact `coverageDates`
-for dispatch admission. Their existing Parquet schema has no authoritative input
-version columns: metadata records empty lineage rather than fabricating it.
-This is discovery/date evidence, not scoped I10 enrollment or approval for
-PostgreSQL cutover of these datasets.
+Producers write and validate Parquet. Platform commits eligible PostgreSQL READY
+after validating completion and declared output evidence. Failed, unpromoted or
+missing work does not advance the accepted pointer. Versioned reads check the
+exact object coordinate and scoped rows. Active SYNC_METADATA validates
+registered PostgreSQL outputs against exact Parquet bytes.
 
-Active SYNC_METADATA now reconciles registered PostgreSQL outputs and exact Parquet
-bytes without publishing discovery JSON. Unregistered datasets remain unavailable.
-Intraday JSON READY pointers are excluded from active Signals confirmation until
-intraday has a supported PostgreSQL registration contract; confirmation reports
-MISSING_POSTGRES_INTRADAY_PROOF rather than reading legacy publication artifacts.
+Symbol and sector feature discovery uses the trusted logical paths and exact
+coverage dates where registered. Older feature files without authoritative input
+version columns cannot establish exact upstream lineage.
 
-Historical JSON publication (retired): dataset producers wrote and validated
-Parquet only. Analyzer's legacy SYNC_METADATA writer supported three logical modes:
+### Historical JSON publication
 
-- no target: rebuild every registered dataset;
-- dataset target: replace that complete dataset section;
-- dataset plus complete partition: upsert or remove exactly that partition.
-
-The worker resolves physical objects only through the trusted registry, reads exact
-persisted bytes, validates dataset invariants and derived lineage, builds the whole
-candidate in memory, serializes it deterministically, writes `metadata.json` once,
-and validates a read-back. Invalid candidates perform no write. A process-wide guard
-rejects overlapping worker operations; Platform also prevents concurrent scheduled
-or manual metadata executions.
+The retired discovery registry used the single object `_metadata/metadata.json`
+and supported full, dataset and exact-partition rebuilds. [Plan 017](../plans/017-global-dataset-metadata-refactor.md)
+records that design. Legacy Intraday JSON READY artifacts do not supply
+PostgreSQL proof for Signals confirmation, which reports
+`MISSING_POSTGRES_INTRADAY_PROOF` when proof is absent.
 
 ### Data Versioning
 
@@ -247,24 +239,14 @@ version columns so synchronization never invents lineage.
 
 ### Consumer Resolution
 
-Platform and Query Service load the single document and resolve logical identities:
-
-```python
-document = await metadata_reader.read()
-partition = document.resolve(
-    "eod", {"exchange": "hose", "code": "hpg"}
-)
-if partition is not None:
-    data_version = partition.dataVersion
-```
-
-Consumers do not list data prefixes to infer readiness. Query Service maps internal
-models to browser-safe DTOs containing logical partition values, dynamic key
-definitions, versions, schema, statistics, freshness, and lineage. Bucket names,
-credentials, endpoints, prefixes, and object paths remain server-side.
-
-See [Global Dataset Metadata Refactor](../plans/017-global-dataset-metadata-refactor.md)
-for the canonical contract and acceptance criteria.
+Platform checks PostgreSQL readiness for admission. Workers use the authenticated
+private work lookup for exact approved inputs. Query Service uses the private
+catalog and work proofs to validate accepted bytes and select registered rows
+before querying. Missing proof, unavailable readiness API or a byte/version
+mismatch fails or waits at the relevant boundary. Console receives logical
+identities and browser-safe metadata. See the
+[PostgreSQL-only reader contract](../reference/020-i10-postgres-only-cutover.md)
+and [READY-to-Query flow](../flows/007-p14-end-to-end.md#ready-to-query-service-and-console).
 
 ## Datasets
 
@@ -294,7 +276,7 @@ Previously missing rows cannot be reconstructed from a partial provider response
 | Config key      | `eod`                                                                                                                                       |
 | Path            | `eod/{exchange}/{code}.parquet`                                                                                                             |
 | Producer        | Ingestor                                                                                                                                    |
-| Consumer        | Analyzer indicator, signal, and sector-wave jobs; Indicator jobs resolve the exact `exchange`/`code` READY manifest and consume its `path`. |
+| Consumer        | Analyzer indicator, signal, and sector-wave jobs; Enrolled workers resolve exact-date EOD work, attempt/version and scoped rows through PostgreSQL proofs. |
 | Schema/key      | One symbol per file, keyed by trading date/timeframe data columns.                                                                          |
 | Update strategy | Merge incremental provider rows with existing Parquet and deduplicate by date.                                                              |
 | Ownership       | Ingestor owns EOD Parquet files.                                                                                                            |
@@ -468,18 +450,18 @@ All implemented analytical producers share the contract in
 `py_common.storage.date_contracts`; producer-local dtype inference is not an
 authoritative schema contract.
 
-| Meaning                  | Semantic columns                                                                                              | Arrow/Parquet           | DuckDB and manifest                |
+| Meaning                  | Semantic columns                                                                                              | Arrow/Parquet           | DuckDB and readiness metadata                |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------- | ----------------------- | ---------------------------------- |
 | Business or trading date | `date`, `signal_date`, `evaluation_date`, `target_date`, `resolved_date`, `generated_from_date`               | `date32`                | `DATE`                             |
 | Event instant            | `generated_at`, `calculated_at`, `updated_at`, `last_recalculated_at`, `actual_updated_at`, `*_calculated_at` | `timestamp[us, tz=UTC]` | `TIMESTAMPTZ` / `TIMESTAMP_US_UTC` |
 
 The shared decoder normalizes legacy strings and timestamp-backed business dates
-before Analyzer joins. Query Service uses READY manifest columns to cast legacy
+before Analyzer joins. Query Service uses readiness schema metadata to cast legacy
 physical values into the same DuckDB types. Field names remain semantic.
 
 Existing READY objects are migrated only through a versioned sibling rewrite.
-The candidate is read back before an immutable manifest and then READY are
-published. Failure leaves the previous READY object and pointer valid; wildcard
+For PostgreSQL-backed work, read back and validate the candidate bytes before
+committing eligible READY. Failure leaves the previous READY object and pointer valid; wildcard
 and multi-object partitions require a dataset-owner-specific rewrite. See
 [Normalize Parquet Date Contracts](../plans/004-parquet-date-normalization-increment.md).
 

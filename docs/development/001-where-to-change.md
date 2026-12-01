@@ -1,17 +1,21 @@
 # Where to Change
 
-Current session-based I10 scope (November 18): [TD-020](../technical-debt/020-session-runtime-operations.md)
-defers fleet-wide continuous rollout/recovery and 12-hour schedule activation.
-Affected-scope write safety, proofs/bytes and bounded recovery remain mandatory;
-the [remaining-partition checklist](../reference/020-i10-postgres-only-cutover.md#remaining-56-partitions--bounded-work-checklist)
-describes work as new backfill scopes are selected. Earlier broader operational
-blocker wording is superseded by this decision.
+P14-I10 is completed for the approved PostgreSQL-only session scope. See the
+[November 24 closure](../reference/019-i10-review-20261111.md#november-24-owner-verified-completion).
+Dated delivery checkpoints retain their original evidence. TD-018 and TD-020
+continue to govern deferred runtime activation.
+
+[TD-020](../technical-debt/020-session-runtime-operations.md) governs operation by
+session. Use the [approved readiness contract](../reference/020-i10-postgres-only-cutover.md)
+for affected-scope proof/byte validation, write safety and bounded recovery.
+The earlier 56-partition checklist predates the
+[November 20 physical baseline verification](../reference/020-i10-postgres-only-cutover.md#november-20-full-physical-baseline-maintenance).
 
 Current I10 authority amendment (November 16): [PostgreSQL-only defaults, V27 JPA
 schema and retained evidence](../reference/020-i10-postgres-only-cutover.md).
 Start at SchedulerConfig/OutputReadinessProvider, shared Python settings/readers
-and V27. Active readers do not use legacy JSON; full-inventory rollout and the
-remaining I10 gates are still open. Earlier manifest-default notes are historical.
+and V27. Active readers require PostgreSQL evidence. TD-020 governs deferred
+continuous rollout and scheduled reconciliation.
 
 Owner scoped-data amendment (2026-11-03): READY covers exact registered work rows
 already present in canonical Parquet, not the whole file. Additive workScope and
@@ -70,7 +74,7 @@ Use this guide after reading [System overview](../architecture/001-system-overvi
 | Sector Wave model                    | [`apps/analyzer/app/sector_wave`](../../apps/analyzer/app/sector_wave)                                                                                                     | [Sector wave flow](../flows/004-sector-wave.md), [`features/symbol`](../data/002-data-lake.md#symbol-features), [`features/sector`](../data/002-data-lake.md#sector-features)                                                                                                                                       |
 | Sector Transition research           | [`apps/analyzer/app/sector_transition`](../../apps/analyzer/app/sector_transition)                                                                                         | [Sector wave deferred research](../flows/004-sector-wave.md#deferred-research-sector-transition-and-recommendation), [`topic-sector-transition-analyze`](../data/001-kafka-contracts.md#topic-sector-transition-analyze), [`sector-transition-predictions`](../data/002-data-lake.md#sector-transition-predictions) |
 | Scheduler or job orchestration       | [`apps/core/src/main/java/com/omni/platform/modules/scheduler`](../../apps/core/src/main/java/com/omni/platform/modules/scheduler)                                         | [Job execution flow](../flows/001-job-execution.md), [`JobProducerRegistry`](../../apps/core/src/main/java/com/omni/platform/modules/scheduler/producers/JobProducerRegistry.java), [Database](../data/003-database.md)                                                                                             |
-| Dependency dispatch policy           | [`apps/core/src/main/java/com/omni/platform/modules/scheduler/dependencies`](../../apps/core/src/main/java/com/omni/platform/modules/scheduler/dependencies)               | Scheduler outbox candidate/claim code, manifest guard, exact run/work identity, metadata barrier, [job flow](../flows/001-job-execution.md)                                                                                                                                                                         |
+| Dependency dispatch policy           | [`apps/core/src/main/java/com/omni/platform/modules/scheduler/dependencies`](../../apps/core/src/main/java/com/omni/platform/modules/scheduler/dependencies)               | Scheduler outbox candidate/claim code, PostgreSQL readiness guard, exact run/work identity, metadata barrier, [job flow](../flows/001-job-execution.md)                                                                                                                                                                         |
 | Static topology or dispatch planning | [`apps/core/src/main/java/com/omni/platform/modules/scheduler`](../../apps/core/src/main/java/com/omni/platform/modules/scheduler)                                         | [Plan 030](../plans/030-static-graph-dispatch-planner.md), job-definition seeds, scheduler-outbox snapshot/candidate repositories, existing dependency registry/guard, claim/fencing tests. Keep topology/planning separate from input readiness.                                                                   |
 | Kafka topic or payload contract      | Producer + consumer + [`libs/py-common/py_common/messaging`](../../libs/py-common/py_common/messaging) + [`configs/shared/topics.yaml`](../../configs/shared/topics.yaml)  | [Kafka contracts](../data/001-kafka-contracts.md), status metadata preservation, tests on both sides                                                                                                                                                                                                                |
 | Notification policy                  | [`apps/core/src/main/java/com/omni/platform/modules/scheduler/notifications`](../../apps/core/src/main/java/com/omni/platform/modules/scheduler/notifications)             | [Job execution flow](../flows/001-job-execution.md), notification templates, job service tests, policy registry tests                                                                                                                                                                                               |
@@ -118,7 +122,7 @@ flowchart TD
 4. Add the seed identity/producer configuration in `JobDefinitionConfig` and its typed definition-level predecessor declaration in `StaticDefinitionDependencies`. `StaticJobTopologyProvider` exposes that declaration through the existing process-local topology API. Multiple definitions can map to one `JobType` node; preserve strategy-specific predecessor sets. Retain matching seed `dependsOnJobs` JSON for the catalog compatibility reader and parity tests until its documented removal gate passes; parity/startup already have local executed evidence in Plan 030. JSON is not the active topology authority.
 5. Add producer and registry tests, worker consumer tests for the Kafka payload, and topology tests for new or changed edges/mappings.
 6. Update [Job execution flow](../flows/001-job-execution.md) and [Kafka contracts](../data/001-kafka-contracts.md) when payload semantics change.
-7. Keep dataset readiness decisions in Platform's dependency registry and scheduler-outbox dispatch; `dependsOnJobs` topology does not replace `dependsOnDatasets`, manifests, or exact-version checks.
+7. Keep dataset readiness decisions in Platform's dependency registry and scheduler-outbox dispatch; `dependsOnJobs` topology does not replace `dependsOnDatasets`, PostgreSQL proofs, or exact-version checks.
 8. Do not add a producer-local graph, persisted graph table, or infer readiness from topology position.
 
 ## Safe-write mechanics

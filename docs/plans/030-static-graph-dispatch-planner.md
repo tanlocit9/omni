@@ -354,14 +354,13 @@ cross-service impact, limits and owner-local handoff are in the linked review.
 
 ## P14-I10 — Output metadata registration and execution watchdog
 
-Status: **in_progress**, depends on P14-I9. Registration/completion/watchdog source is present;
-worker registration and READY/readers now have opt-in source; full verification
-and rollout remain open. Additional durable worker recovery is owner-deferred.
-See the current handoff above, including the November 3 paired-contract review;
-the acceptance criteria below use the current owner amendments above, including
-the November 11 watchdog deferral to TD-018.
-I8/I9 have local acceptance completion recorded above. I10.a/b/c are internal checkpoints, not
-additional registry IDs. P12 writer/concurrency remains deferred.
+Status: **completed** for the approved PostgreSQL-only session scope, after
+P14-I9. See the [November 24 closure](../reference/019-i10-review-20261111.md#november-24-owner-verified-completion).
+I10.a/b/c are internal checkpoints. The descriptions below retain the delivery
+sequence and original criteria, as amended by the approved session scope.
+TD-018 and TD-020 retain the watchdog and continuous-operation deferrals.
+Durable worker recovery and P12 writer/concurrency remain deferred.
+
 Architecture decision: [ADR-008](../adr/008-postgres-output-readiness.md).
 
 ### Goal

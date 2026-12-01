@@ -34,9 +34,10 @@ historical context.
 
 ## Current graph and I10 flow
 
-This is the implemented opt-in graph/I10 path, not evidence that production flags
-or PostgreSQL reader cutover are active. I1-I9 below refer to P14 increments;
-I10.a/b/c are internal checkpoints of P14-I10, which remains in_progress.
+The approved PostgreSQL-only session scope of P14-I10 is completed. I10.a/b/c
+are internal checkpoints. The diagrams describe the graph and completion path.
+See the [November 24 closure](../reference/019-i10-review-20261111.md#november-24-owner-verified-completion)
+for verification and the applicable runtime deferrals.
 
 ```mermaid
 flowchart TD
@@ -48,16 +49,10 @@ flowchart TD
     waiting --> admission
     admission -->|"Đủ"| dispatch["I4: lock/claim rồi publish Kafka command"]
     dispatch --> worker["I8 + I10.a: worker đọc approvedInputs, tính và ghi/validate output"]
-    worker --> registration["I10.a: gửi registration, chờ Kafka ACK"]
-    registration --> status["Worker gửi SUCCESS"]
-    registration --> completion["I10.a: Platform lưu và đối chiếu cả hai luồng"]
-    status --> completion
-    completion --> ready["I10.b: commit READY theo atomicWorkId + row scope + version"]
+    worker --> completion["I10.a: gửi một completion gồm status và bằng chứng output"]
+    completion --> ready["I10.b: Platform commit SUCCESS và READY đủ điều kiện"]
     ready -.->|"Cho downstream"| admission
-    dispatch -.-> watchdog["I10.c: quá hạn published mà chưa hoàn thành"]
-    watchdog --> timeout["FAILED; ownership UNCERTAIN; chặn late READY"]
     ready -.-> diagnostics["I5 + I10.c: diagnostics và work lookup"]
-    timeout -.-> diagnostics
 ```
 
 1. Identity is the existing hash of jobType, workType, workKey, businessDate and
@@ -69,7 +64,7 @@ flowchart TD
    a READY file partition. Missing proof defers pending dispatch without rebinding.
 3. Workers validate approved input rows/schema/date/version before calculation,
    preflight registration scope/identity/input/wire limits before replacing canonical
-   bytes, then validate read-back before publishing registration. Broker ACK is transport evidence;
+   bytes, then validate read-back before publishing completion evidence. Broker ACK is transport evidence;
    it is not Platform commit or READY. Write/ACK/validation failure follows ERROR
    and does not grant new READY; prior validated evidence is not silently replaced.
    Scope is date for EOD/indicators and symbol_key + signal_date + non-null
@@ -125,8 +120,12 @@ See [read contract](../../database/diagnostics/p14/v2/README.md).
 Reserved identity/trace path: atomicWorkId flows unchanged from expansion through worker/writer/registration to output-version provenance. Future queryId-scoped snapshots link the actual versions read back to all producing work/attempts, with separate query trace context and links to producer context. No tracing code, collection or query persistence migration is implemented.
 See [identity and query tracing reservation](../plans/030-static-graph-dispatch-planner.md#end-to-end-work-identity-and-reserved-query-tracing).
 
-Planned P14-I10: worker writes/validates outputs -> acknowledges metadata registration array on a new topic -> publishes terminal status. Platform independently consumes both streams and completes SUCCESS only after required registrations commit (or explicit valid-empty). Add a 2-minute watchdog for a 30-minute published deadline and 12-hour metadata reconciliation. Existing runtime is unchanged.
-See [I10 scope and acceptance](../plans/030-static-graph-dispatch-planner.md#p14-i10--output-metadata-registration-and-execution-watchdog).
+For newly declared P14-I10 work, the worker validates Parquet and publishes one
+completion with status and output evidence. Platform commits registration, status
+and eligible READY together. Older commands retain the registration/status
+correlation described in the [compatibility contract](../reference/018-i10-worker-completion.md).
+Automatic watchdog expiry and the 12-hour reconciliation schedule remain deferred
+under TD-018 and TD-020.
 
 I9 entry correction: every active scheduled non-retired non-signal preset remains
 independently eligible. A narrow descendant graph cannot suppress its broader
@@ -291,7 +290,7 @@ Completed P14-I3 persists a target-driven JobRun and its required scoped ancesto
 
 The current definition-scoped outbox projection and first-dispatchable planner remain inactive scaffolding. P14-I2 static handoff and P14-I3 gated JobRun preparation are completed after the 2026-10-24 acceptance reconciliation, using the fresh source-bound 357-test/coverage/build gate rather than historical backlog-only evidence. P14-I4 is now completed with integrated snapshot/quota/scoped-query and final TD-014 safety proof; I5 is locally completed and I6 is completed and I7 is locally completed; I5 owns consolidated performance evidence and I6 the Plan 029 graph read-model handoff. The planner is integrated, but new JobRun preparation remains disabled; no retained rollout or production query-load pass is claimed. Snapshot-count comparison is observability only, not dispatch admission or completion evidence.
 
-The static topology does not change the dependency authority shown below: every future selected candidate still passes through `DependencyRegistry` and `DependencyGuard`, which alone evaluate required input readiness and exact versions. Typed definition-level predecessor declarations describe logical orchestration topology; retained seed `dependsOnJobs` is catalog compatibility/parity metadata pending consumer removal. I3.a parity and startup have local executed evidence in Plan 030; whole-increment status remains owned by the registry. `dependsOnDatasets` and manifests describe data readiness. Graph position is never READY evidence. The existing atomic claim, lease/fencing token, WAITING/BLOCKED handling and publish retry identity remain required. I4 owns JobRun-aware admission and safe fallback; persisted topology, provider-policy expansion and advanced fairness are deferred.
+The static topology does not change the dependency authority shown below: every future selected candidate still passes through `DependencyRegistry` and `DependencyGuard`, which alone evaluate required input readiness and exact versions. Typed definition-level predecessor declarations describe logical orchestration topology; retained seed `dependsOnJobs` is catalog compatibility/parity metadata pending consumer removal. I3.a parity and startup have local executed evidence in Plan 030; whole-increment status remains owned by the registry. `dependsOnDatasets` and PostgreSQL work proofs govern data readiness. Graph position is never READY evidence. The existing atomic claim, lease/fencing token, WAITING/BLOCKED handling and publish retry identity remain required. I4 owns JobRun-aware admission and safe fallback; persisted topology, provider-policy expansion and advanced fairness are deferred.
 
 ## Flow
 
@@ -316,7 +315,7 @@ sequenceDiagram
   Producer->>DB: Atomically create execution(s), PENDING outbox, advance nextRun, release claim
   DB-->>Scheduler: Commit stable execution/message identities
   Scheduler->>DB: Load bounded FIFO candidates (JobRun-scoped selection belongs to I4)
-  Scheduler->>Scheduler: Evaluate manifests and exact run/work barriers through DependencyRegistry
+  Scheduler->>Scheduler: Evaluate PostgreSQL work proofs and exact run/work barriers through DependencyRegistry
   Scheduler->>DB: Atomically claim READY candidate with lease/fence
   Scheduler->>Kafka: Publish serialized outbox payload(s)
   Scheduler->>DB: Mark exact outbox claim published or retryable
@@ -394,8 +393,10 @@ legacy JSON. Missing PostgreSQL evidence does not trigger a legacy scan. The
 12-hour schedule remains a separate operational gate. The JSON rebuild flow below
 records the retired implementation for historical fixtures only.
 
-Platform publishes an optional logical target to `topic-sync-metadata`; Analyzer
-validates it against the shared dataset registry and is the sole writer of
+### Historical JSON rebuild
+
+Platform published an optional logical target to `topic-sync-metadata`; Analyzer
+validated it against the shared dataset registry and was the sole writer of
 `_metadata/metadata.json`. An absent target requests a full rebuild, a dataset-only
 target replaces one complete section, and a dataset plus complete partition performs
 one exact upsert or removal. Unknown keys, partial identities, and all physical
@@ -473,7 +474,7 @@ Claim candidates use the Phase 0 due semantics: active jobs where `nextRun <= no
 
 Seeded job definitions retain catalog compatibility/traceability metadata in [`JobDefinitionConfig.java`](../../apps/core/src/main/java/com/omni/platform/modules/scheduler/constants/JobDefinitionConfig.java). Active topology uses typed definition-level predecessors behind the existing provider/API; parity, resolver and startup tests have local executed evidence in Plan 030. JSON removal still requires migrating its remaining catalog reader. Plan 028 is REVIEW REQUIRED / ON HOLD and must reuse this topology and the accepted JobRun boundary; no replacement persisted dependency graph is approved.
 
-Scheduled work first commits stable execution and PENDING outbox identities; retained internal MANUAL preparation follows the same boundary but is not an exposed operator feature. Dataset dependencies declared as `ENFORCED` are then checked at the scheduler-outbox dispatch boundary. READY manifests and exact `dataVersion` lineage remain authoritative; execution state is scoped to the exact run/work item and the metadata workflow uses a complete-run barrier where supported. WAITING remains PENDING without consuming delivery attempts, while terminal incompatibility produces `BLOCKED`, not a worker `FAILED` result. `DOCUMENTATION_ONLY` dependencies remain advisory. Static topology and dataset readiness are related but non-interchangeable contracts.
+Scheduled work first commits stable execution and PENDING outbox identities; retained internal MANUAL preparation follows the same boundary but is not an exposed operator feature. Dataset dependencies declared as `ENFORCED` are then checked at the scheduler-outbox dispatch boundary. PostgreSQL READY proofs and exact `dataVersion` lineage are authoritative; execution state is scoped to the exact run/work item and the metadata workflow uses a complete-run barrier where supported. WAITING remains PENDING without consuming delivery attempts, while terminal incompatibility produces `BLOCKED`, not a worker `FAILED` result. `DOCUMENTATION_ONLY` dependencies remain advisory. Static topology and dataset readiness are related but non-interchangeable contracts.
 
 ```mermaid
 flowchart TD

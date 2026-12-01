@@ -1,5 +1,10 @@
 # Omni Console
 
+P14-I10 is completed for the approved PostgreSQL-only session scope. See the
+[November 24 closure](../../docs/reference/019-i10-review-20261111.md#november-24-owner-verified-completion).
+Dated delivery checkpoints retain their original evidence. TD-018 and TD-020
+continue to govern deferred runtime activation.
+
 [PostgreSQL-only readiness defaults](../../docs/reference/020-i10-postgres-only-cutover.md)
 retire active legacy JSON discovery. Console keeps existing Query/Platform read
 APIs; catalog availability now follows registered PostgreSQL evidence. Missing
@@ -12,16 +17,22 @@ For ranged goals, **Date range** groups the start/end inputs in one box. Enter
 Invalid calendar dates, reversed ranges, future Vietnam dates and ranges longer
 than 366 days are rejected before submission.
 
-Open **Work Operations → New backfill**. The **Goal** selector loads active
-canonical targets from `GET /api/v1/jobs/backfills/goals`:
+Open **Work Operations** to view the local Backfill Calendar prototype after
+completing the [PostgreSQL snapshot setup](../../database/diagnostics/backfill-calendar/README.md).
+Use **New backfill** to open the form directly. Calendar selections also open
+that form with a proposed scope for confirmation. The form's **Goal** selector loads active canonical targets from
+`GET /api/v1/jobs/backfills/goals`. Indicators is first and selected by default
+when available, followed by Signals and Symbols.
 
-- `SYNC_SYMBOLS`: select **Exchange** (`HOSE`, `HNX` or `UPCOM`). Sector/date
-  fields are hidden; Platform accepts today's Vietnam snapshot only.
 - `SYNC_INDICATORS` and `SYNC_SIGNALS`: select the sector level/codes and date
   range, then choose the data policy. Sector level defaults to **2 (Recommended)**.
   Sector codes is a dropdown with multi-select checkboxes, showing code and name
-  from Platform. Changing level clears the previous sector selection.
+  from Platform. Click outside or press Escape to close the menu. Changing level
+  clears the previous sector selection.
+- `SYNC_SYMBOLS`: select **Exchange** (`HOSE`, `HNX` or `UPCOM`). Platform accepts
+  today's Vietnam snapshot.
 - Select a **Target definition** when the goal has multiple eligible definitions.
+  Presets appear in alphabetical order by display name.
 
 The **Data policy** selector offers `PREFER_EXISTING` (default) and `REFRESH`.
 It controls EOD cache/provider behavior. Symbols always fetches its current

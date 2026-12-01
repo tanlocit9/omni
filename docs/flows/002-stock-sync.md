@@ -1,22 +1,19 @@
 # Stock Sync Flow
 
-## I10 opt-in output publication
+## I10 output publication
 
-For enrolled EOD attempts, the Ingestor prepares day-scoped registration evidence
-and validates its limits before writing canonical Parquet. It validates read-back,
-then awaits registration Kafka ACK before SUCCESS. Whole-file snapshots are not an
-enrollment prerequisite. Platform correlates registration/status and commits READY
-last; preflight rejection leaves canonical bytes unchanged. A later write/read-back
-or ACK failure grants no new READY and does not guarantee old mutable bytes remain
-valid. Missing exact-date EOD never means no-trade. Manifest authority remains the
-default until coordinated cutover. See the [current end-to-end flow and tickets](007-p14-end-to-end.md)
-and [source/compatibility handoff](../reference/007-p14-i10-work-identity.md).
+For enrolled EOD attempts, Ingestor checks day-scoped output evidence before
+writing Parquet, then validates read-back. Newly declared work sends one Kafka
+completion with terminal status and output evidence. Older commands retain
+registration followed by terminal status. Platform commits eligible PostgreSQL
+READY last. Preflight rejection leaves canonical bytes unchanged. A later
+write/read-back or ACK failure grants no new READY. Missing exact-date EOD never
+means no-trade. See the [end-to-end flow](007-p14-end-to-end.md) and
+[completion contract](../reference/018-i10-worker-completion.md).
 
-Current local acceptance (2026-11-01): **P14-I8 and P14-I9 completed**.
+Historical local acceptance (2026-11-01): **P14-I8 and P14-I9 completed**.
 See [source-bound checks, coverage and rollout rehearsal](../../database/diagnostics/p14/v2/i8-i9-closure-20261101.md).
-I10 remains planned/pending; no default activation, retained-environment deployment,
-PostgreSQL readiness or P12 writer is implemented by this closure. Earlier dated
-handoffs below record their historical status and do not override this result.
+This November 1 checkpoint predates the [P14-I10 session-scope completion](../reference/019-i10-review-20261111.md#november-24-owner-verified-completion).
 
 Symbols classification repair: provider sector lookup failure preserves previous
 classification and reports the existing partial warning; it does not replace stale

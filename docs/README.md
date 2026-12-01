@@ -45,8 +45,8 @@ run verification, migrate data or activate a schedule/deployment.
 Session-based I10 operations (November 18): [TD-020](technical-debt/020-session-runtime-operations.md)
 defers continuous rollout/recovery qualification and 12-hour reconciliation
 activation. Affected-scope proof/byte and write-safety checks remain mandatory;
-see the [56-partition checklist](reference/020-i10-postgres-only-cutover.md#remaining-56-partitions--bounded-work-checklist).
-Older broader operational-blocker notes are superseded. I10 remains in_progress.
+see the [current session scope](technical-debt/020-session-runtime-operations.md).
+The 56-partition checklist predates the [November 20 physical baseline verification](reference/020-i10-postgres-only-cutover.md#november-20-full-physical-baseline-maintenance).
 
 Current I10 authority: [020 - PostgreSQL-only defaults, JPA schema and legacy retirement](reference/020-i10-postgres-only-cutover.md).
 The owner retired JSON/shadow comparison; exact PostgreSQL proofs, byte validation
@@ -182,7 +182,7 @@ semantics are documented in [CI Quality Gate](development/004-ci-quality-gate.md
 18. [Realtime tick foundation](flows/006-realtime-tick-foundation.md) — strict contract plus finite archive/rebuild/bars/reconciliation; VCI provider discovery and live runtime are deferred and owner-gated; historical blocked states remain.
 19. [Concurrent workers and writer batching](plans/027-concurrent-workers-and-writer-batching.md) — deferred Phase 12 design; owner reactivation and the Phase 13 measurement gate are required.
 20. [Operator Trust Console](plans/029-operator-trust-console.md) — owner-approved Phase 13 plan for truthful Job Operations, manual EOD Data Health, and the fixed Job Operations → Data Health → Market Review order.
-21. [Static Graph & DispatchPlanner](plans/030-static-graph-dispatch-planner.md) — Milestone 1 epic: I1 topology, I2 static handoff, I3 JobRun preparation, I4 guarded admission, consolidated I5 diagnostics/read handoff and I7 legacy cleanup; locally completed I8 unified expansion and I9 graph/shared-work/definition consolidation; pending I10 metadata registration/watchdog; former I6 is superseded into I5.
+21. [Static Graph & DispatchPlanner](plans/030-static-graph-dispatch-planner.md) — Milestone 1 epic: I1 topology, I2 static handoff, I3 JobRun preparation, I4 guarded admission, consolidated I5 diagnostics/read handoff and I7 legacy cleanup; locally completed I8 unified expansion and I9 graph/shared-work/definition consolidation; I10 completed for the approved PostgreSQL-only session scope; former I6 is superseded into I5.
 
 ## Planning Map
 
@@ -214,7 +214,7 @@ Compatibility indexes and superseded plans remain only as navigation aids and mu
 - [Polyglot Correlation and Structured Logging](plans/024-polyglot-correlation-structured-logging.md) — deferred Phase 11 design; historical dependencies are retained, owner reactivation is required.
 - [Concurrent Workers and Writer Batching](plans/027-concurrent-workers-and-writer-batching.md) — deferred Phase 12 detail; capacity work requires measured baseline and owner reactivation.
 - [Operator Trust Console](plans/029-operator-trust-console.md) — Phase 13 UI owner; JobRun-specific graph presentation consumes P14-I5 evidence and read-model handoff.
-- [Static Graph & DispatchPlanner](plans/030-static-graph-dispatch-planner.md) — P14-I1 topology, I2 static contract, I3 durable JobRun preparation, I4 guarded outbox admission, consolidated I5 diagnostics/read handoff and I7 legacy cleanup, followed by locally completed I8 expansion and I9 graph/shared-work/definition consolidation, then pending I10 metadata registration/watchdog.
+- [Static Graph & DispatchPlanner](plans/030-static-graph-dispatch-planner.md) — P14-I1 topology, I2 static contract, I3 durable JobRun preparation, I4 guarded outbox admission, consolidated I5 diagnostics/read handoff and I7 legacy cleanup, followed by locally completed I8 expansion and I9 graph/shared-work/definition consolidation, with I10 completed for the approved PostgreSQL-only session scope.
 
 ### Proposed, Historical, and Compatibility Plans
 
@@ -250,7 +250,7 @@ Compatibility indexes and superseded plans remain only as navigation aids and mu
 | System boundaries         | [architecture/001-system-overview.md](architecture/001-system-overview.md)                       | `apps/` and `libs/`                        |
 | Developer navigation      | [development/001-where-to-change.md](development/001-where-to-change.md)                         | Current project layout                     |
 | Kafka topics/contracts    | [data/001-kafka-contracts.md](data/001-kafka-contracts.md)                                       | topic config + `libs/contracts/proto`      |
-| Parquet datasets/paths    | [data/002-data-lake.md](data/002-data-lake.md)                                                   | `configs/shared/s3-paths.yaml` + manifests |
+| Parquet datasets/paths    | [data/002-data-lake.md](data/002-data-lake.md)                                                   | `configs/shared/s3-paths.yaml` + PostgreSQL proofs |
 | Database domains          | [data/003-database.md](data/003-database.md)                                                     | `database/migrations`                      |
 | Architecture decisions    | [ADR registry](adr/README.md)                                                                    | Numbered accepted ADR files                |
 | Implementation-plan rules | [governance/001-implementation-plan-standard.md](governance/001-implementation-plan-standard.md) | Repository planning policy                 |

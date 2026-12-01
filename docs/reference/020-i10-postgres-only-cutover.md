@@ -88,7 +88,7 @@ blockers are superseded by this amendment.
 
 Per-backfill affected-scope proof/byte validation, pinning where needed, matched
 reader/writer configuration, ownership, READY-last and bounded recovery remain
-required. The [56-partition checklist](#remaining-56-partitions--bounded-work-checklist)
+required. The [56-partition checklist](#remaining-56-partitions---bounded-work-checklist)
 describes the remaining physical work; it need not precede already verified MBB
 backfill. No schedule, startup catch-up, broader pin or runtime change is made.
 I10 remains in_progress; this amendment does not certify the remaining inventory

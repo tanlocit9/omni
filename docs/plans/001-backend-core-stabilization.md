@@ -226,7 +226,7 @@ agent rule is required.
 8. In Phase 4, verify produced datasets publish valid READY manifests and dependent jobs reject stale/missing manifests.
 
 P1-I4 local evidence is recorded canonically in the
-[Phase 1 roadmap increment](001-backend-core-stabilization.md#increment-p1-i4--worktypeworkkey-hard-cutover-and-notification-event-ownership)
+[P1-I4 migration evidence](../deployment/001-p1-i4-hard-cutover.md#pre-deployment-migration-evidence)
 and the root [`ReleaseNotes.md`](../../ReleaseNotes.md). Historical evidence must not
 be used to override the current status in the canonical increment registry; it remains
 `verification_pending` until the final pushed head has successful exact-head CI and

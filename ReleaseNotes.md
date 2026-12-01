@@ -184,7 +184,7 @@ Affected-scope pinning, exact PostgreSQL proofs/bytes, matched services, ownersh
 READY-last and bounded recovery remain required. The schedule stays disabled;
 no automatic startup catch-up or new trigger is introduced.
 
-The [56-partition checklist](docs/reference/020-i10-postgres-only-cutover.md#remaining-56-partitions--bounded-work-checklist)
+The [56-partition checklist](docs/reference/020-i10-postgres-only-cutover.md#remaining-56-partitions---bounded-work-checklist)
 separates batch inventory, drain/backup, validation, fenced pinning and per-scope
 reader/backfill acceptance. It authorizes no additional data mutation. I10 remains
 in_progress. Documentation-only update; no tests, format, migration, deployment,

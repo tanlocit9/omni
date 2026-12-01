@@ -1,5 +1,10 @@
 # JobRun Admission Rollout and Rollback
 
+P14-I10 is completed for the approved PostgreSQL-only session scope. See the
+[November 24 closure](../reference/019-i10-review-20261111.md#november-24-owner-verified-completion).
+Dated delivery checkpoints retain their original evidence. TD-018 and TD-020
+continue to govern deferred runtime activation.
+
 November 20 retained maintenance: [all 2,748 physical baselines verified](../reference/020-i10-postgres-only-cutover.md#november-20-full-physical-baseline-maintenance).
 The earlier remaining-56 inventory is historical; logical proofs and canonical
 bytes were preserved. The finite baseline host exited without business dispatch.
@@ -163,7 +168,10 @@ are unavailable (503), not empty healthy output. No scheduler/graph/consolidatio
 activation or I10 readiness cutover is part of this change. See
 [bounded read-only API and pending local gates](../../database/diagnostics/p14/v2/README.md).
 
-Planned P14-I10 requires additive schema/topic provisioning, paired worker/Platform deployment, metadata backfill and shadow comparison before coordinated PostgreSQL reader cutover. Keep legacy readiness authoritative until all affected gates pass. Retain exact-byte safety and resolve stale writer ownership; do not roll back to stale JSON after DB-only registrations. Watchdog defaults: scan 2 minutes, timeout 30 minutes from publication; reconciliation 12 hours. No rollout is performed here.
+Use the [PostgreSQL-only reader contract](../reference/020-i10-postgres-only-cutover.md)
+for matched service startup, exact-byte validation and write ownership. Missing
+proof waits or fails at the relevant boundary. TD-018 and TD-020 govern deferred
+watchdog expiry and 12-hour reconciliation.
 See [I10 scope and acceptance](../plans/030-static-graph-dispatch-planner.md#p14-i10--output-metadata-registration-and-execution-watchdog).
 
 Sector Transition outcomes correction — 2026-10-30: Sector Transition outcomes change evaluationDate semantics to as-of day D while saved prediction origins remain T. Deploy matching Analyzer workers after draining old consumers; no message field, migration or activation flag changes. Frozen prediction/outcome rows cannot be safely handed back to the former upsert implementation. No retained rollout or verification ran.

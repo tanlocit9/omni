@@ -1,5 +1,10 @@
 # Platform / Core Service
 
+P14-I10 is completed for the approved PostgreSQL-only session scope. See the
+[November 24 closure](../../docs/reference/019-i10-review-20261111.md#november-24-owner-verified-completion).
+Dated delivery checkpoints retain their original evidence. TD-018 and TD-020
+continue to govern deferred runtime activation.
+
 ## Current operation - November 19
 
 Platform owns bounded goal discovery/creation, graph admission, independent atomic
@@ -18,12 +23,12 @@ requirements. `dataPolicy` is PREFER_EXISTING by default or REFRESH; new HTTP
 requests reject rerun/force. Compatible live attempts share across requests;
 promotion to REFRESH requires never-dispatched EOD without frozen inputs/bases.
 Sealed intent and upstream bindings remain immutable; terminal attempts are new.
+The local Calendar prototype adds [two read-only operator endpoints](../../docs/reference/009-indicators-backfill.md#backfill-calendar-prototype).
 
 Admission defaults to PostgreSQL-only readiness without JSON fallback. V27 supplies
 the existing Modulith JPA publication registry. Proofs cover exact work rows, not
 whole Parquet files. Physical version safety and per-scope recovery still apply.
-I10 remains in_progress: full shared-component coverage and current worker E2E
-remain open. TD-020 defers continuous fleet qualification and 12-hour activation;
+TD-020 defers continuous fleet qualification and 12-hour activation;
 TD-018 separately defers watchdog expiry during owner observation.
 
 Start with the [Console/API walkthrough](../omni-console/README.md),

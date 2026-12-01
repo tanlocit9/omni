@@ -1,5 +1,10 @@
 # Kafka Contracts
 
+P14-I10 is completed for the approved PostgreSQL-only session scope. See the
+[November 24 closure](../reference/019-i10-review-20261111.md#november-24-owner-verified-completion).
+Dated delivery checkpoints retain their original evidence. TD-018 and TD-020
+continue to govern deferred runtime activation.
+
 November 16 [PostgreSQL-only reader default](../reference/020-i10-postgres-only-cutover.md)
 retires active legacy JSON authority without changing completion/status messages,
 topics, protobuf fields or logical dataset references. Worker enrollment and
@@ -122,7 +127,7 @@ Kafka is the asynchronous contract boundary between Platform, Ingestor, and Anal
 
 Canonical versioned schemas live under [`libs/contracts/proto`](../../libs/contracts/proto). Java and Python outputs under `libs/contracts/gen` are ignored, disposable build artifacts generated through the `contracts` Nx project. Contract tests generate them automatically, deterministic checks compare independent clean generations, and future consumer build/package targets must depend on `contracts:generate` before compiling these types.
 
-The initial `omni.contracts.common.v1` and `omni.contracts.job.v1` schemas define `DatasetRef`, `DatasetOutput`, `ExecutionStatus`, `JobCommand`, and `JobStatusEvent`. Dataset references are logical and do not expose bucket names or physical object paths. Persisted dataset manifests remain JSON.
+The initial `omni.contracts.common.v1` and `omni.contracts.job.v1` schemas define `DatasetRef`, `DatasetOutput`, `ExecutionStatus`, `JobCommand`, and `JobStatusEvent`. Dataset references are logical and do not expose bucket names or physical object paths. Persisted legacy JSON formats are independent of these wire schemas. Active readiness uses Platform PostgreSQL proofs under [ADR-008](../adr/008-postgres-output-readiness.md).
 
 This foundation does not change the active wire format. Existing producer/consumer pairs continue using their documented JSON payloads. Superseded P2-I3 dual-read migration is not an implicit prerequisite for newly reactivated Phase 10; a Proto3 route must be independently justified by current repository evidence and owner-approved scope.
 

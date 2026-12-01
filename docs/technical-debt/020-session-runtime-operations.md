@@ -35,7 +35,7 @@ and periodic activation below remain deferred and have not passed by implication
   READY-last. API/proof/bytes failure remains fail-closed without JSON fallback.
 - Existing files touched by strict VERSIONED reads/writes need their verified
   physical baseline or an already accepted version. Review the
-  [56-partition checklist](../reference/020-i10-postgres-only-cutover.md#remaining-56-partitions--bounded-work-checklist).
+  [56-partition checklist](../reference/020-i10-postgres-only-cutover.md#remaining-56-partitions---bounded-work-checklist).
   Deferring fleet qualification does not waive output ownership or stale-writer safety.
 - Drain/stop owned workers cleanly and preserve backups, registrations, heads,
   history and all referenced versions. Per-scope accepted-byte recovery evidence

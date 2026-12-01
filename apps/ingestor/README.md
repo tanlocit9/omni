@@ -1,5 +1,10 @@
 # Ingestor Service
 
+P14-I10 is completed for the approved PostgreSQL-only session scope. See the
+[November 24 closure](../../docs/reference/019-i10-review-20261111.md#november-24-owner-verified-completion).
+Dated delivery checkpoints retain their original evidence. TD-018 and TD-020
+continue to govern deferred runtime activation.
+
 ## Current operation - November 19
 
 Run `nx run ingestor:sync`, then `nx run ingestor:serve -- --port 8001` from the

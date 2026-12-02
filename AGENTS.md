@@ -96,6 +96,24 @@ Canonical repository-wide agent policy. Keep architecture and business details i
   path/link inspection are not executed test evidence. Owner attestation remains
   a separate explicit confirmation and is never inferred from permission to test.
 
+## Required task closeout
+
+Primary agents and delegated workers must complete this loop for their own scope
+before reporting a task done. The primary agent also owns the integrated result.
+
+1. Review the final diff against the task and run the applicable required checks
+   after the last edit. Use declared Nx targets where available.
+2. Fix failures introduced by the task or within its authorized scope, then rerun
+   the failed checks and any affected checks against the final changes. Never
+   skip, suppress or weaken checks to get a pass.
+3. Record commands and results. If required checks fail, cannot run, or are
+   explicitly reserved for the owner, report verification pending and the reason;
+   do not expand scope to repair unrelated failures. If hosted CI is required,
+   verify it on the final PR head before reporting completion.
+
+Respect explicit verification limits and existing increment and coverage gates.
+This policy does not change CI configuration or branch protection.
+
 ## Blast-radius and coverage verification
 
 - Verify behavior against the cross-service impact assessment above. Map every

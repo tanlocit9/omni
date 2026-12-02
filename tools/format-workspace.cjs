@@ -30,7 +30,10 @@ function run(command, args, options = {}) {
   return result.stdout;
 }
 
-function gitFiles(all = true, git = (args) => run('git', args, { stdio: 'pipe' })) {
+function gitFiles(
+  all = true,
+  git = (args) => run('git', args, { stdio: 'pipe' })
+) {
   const lists = all
     ? [git(['ls-files', '--cached', '-z'])]
     : [

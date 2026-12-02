@@ -105,9 +105,9 @@ flowchart TD
 | P14-I7          | Legacy outbox cleanup and compatibility retirement.                                                   | Completed; publication delivers accepted stored membership.                |
 | P14-I8          | Unified atomic work expansion and dated worker semantics.                                             | Completed; no second expansion during publication or replay.               |
 | P14-I9          | Graph expansion, eligible shared attempts and definition consolidation.                               | Completed; freeze exact upstream attempts and preserve scheduled coverage. |
-| P14-I10 (I10.a) | Enrollment before dispatch, scoped worker publication, registration inbox and completion correlation. | Completed in the approved session scope.                         |
-| P14-I10 (I10.b) | Work/row READY, frozen input admission, readers, backfill and reconciliation.                         | PostgreSQL-only readers; TD-020 governs session operations.   |
-| P14-I10 (I10.c) | Published-deadline watchdog and completion diagnostics.                                               | Diagnostics available; automatic expiry deferred under TD-018.                                  |
+| P14-I10 (I10.a) | Enrollment before dispatch, scoped worker publication, registration inbox and completion correlation. | Completed in the approved session scope.                                   |
+| P14-I10 (I10.b) | Work/row READY, frozen input admission, readers, backfill and reconciliation.                         | PostgreSQL-only readers; TD-020 governs session operations.                |
+| P14-I10 (I10.c) | Published-deadline watchdog and completion diagnostics.                                               | Diagnostics available; automatic expiry deferred under TD-018.             |
 | P12-I4          | Future independent dataset writer and compatible batching.                                            | Pending and owner-gated; use the writer TODOs below when reactivated.      |
 
 ## Preparation and frozen input admission

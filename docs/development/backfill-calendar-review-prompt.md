@@ -22,14 +22,14 @@ MVP đề xuất dùng tập symbol active thuộc sector **tại thời điểm
 
 Nhãn lịch ghi rõ **Coverage theo danh mục hiện tại**. Mã chuyển ngành hoặc inactive có thể làm màu ngày cũ thay đổi ngay cả khi không có lượt sync mới. Lịch sử membership theo ngày cần nguồn dữ liệu có hiệu lực theo thời điểm. `listedDate`, membership của một request và snapshot danh mục hiện tại chỉ chứng minh từng phần. Nếu cần chứng nhận coverage theo danh mục lịch sử, đưa thành quyết định riêng sau khi xác minh nguồn dữ liệu.
 
-| Hiển thị | Điều kiện cho goal, ngày và tập mã đã chọn |
-| --- | --- |
-| Xám | Có tập mã kỳ vọng nhưng chưa có mã nào có bằng chứng `READY` đúng scope. |
-| Xanh lá nhạt | Đủ `READY` và mọi EOD attempt đã chốt cho đúng ngày đều dùng `PREFER_EXISTING`. Nhãn cho biết policy có thể dùng EOD đã lưu và có thể fetch khi thiếu. |
-| Xanh lá đậm | Đủ `READY` và mọi EOD attempt đã chốt cho đúng ngày đều dùng `REFRESH`. |
-| `Partial` | Mới đủ một phần, ví dụ `18/20 ready`. Chi tiết vẫn cho biết số lượng theo policy. |
-| `Mixed` hoặc `Policy unknown` | Coverage đã đủ nhưng có nhiều policy, hoặc còn ít nhất một lineage thiếu policy. Chi tiết hiện số lượng từng loại. |
-| Ngoài phạm vi | Cuối tuần, ngày tương lai hoặc bộ lọc có tập mã kỳ vọng rỗng. |
+| Hiển thị                      | Điều kiện cho goal, ngày và tập mã đã chọn                                                                                                             |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Xám                           | Có tập mã kỳ vọng nhưng chưa có mã nào có bằng chứng `READY` đúng scope.                                                                               |
+| Xanh lá nhạt                  | Đủ `READY` và mọi EOD attempt đã chốt cho đúng ngày đều dùng `PREFER_EXISTING`. Nhãn cho biết policy có thể dùng EOD đã lưu và có thể fetch khi thiếu. |
+| Xanh lá đậm                   | Đủ `READY` và mọi EOD attempt đã chốt cho đúng ngày đều dùng `REFRESH`.                                                                                |
+| `Partial`                     | Mới đủ một phần, ví dụ `18/20 ready`. Chi tiết vẫn cho biết số lượng theo policy.                                                                      |
+| `Mixed` hoặc `Policy unknown` | Coverage đã đủ nhưng có nhiều policy, hoặc còn ít nhất một lineage thiếu policy. Chi tiết hiện số lượng từng loại.                                     |
+| Ngoài phạm vi                 | Cuối tuần, ngày tương lai hoặc bộ lọc có tập mã kỳ vọng rỗng.                                                                                          |
 
 Loading và lỗi API có trạng thái riêng. Ngày trong tuần thiếu proof vẫn là thiếu coverage, kể cả khi có thể là ngày nghỉ lễ. Chỉ dùng trạng thái không giao dịch nếu có bằng chứng lịch giao dịch phù hợp với phạm vi được duyệt. Màu đi cùng nhãn và số lượng để người dùng đọc được trạng thái khi khó phân biệt màu.
 
@@ -43,13 +43,13 @@ Giữ coverage và tiến độ attempt là hai thông tin độc lập. Ví d�
 
 Tách **job đang chờ**, **bước đang chờ** và **service phụ trách bước đó** khỏi kết luận về nguyên nhân gốc. Gán service theo topology và bằng chứng hiện có. Với một dependency, hiển thị cả job đang bị chặn và upstream đang chặn nó. Theo các edge đã chốt và gộp theo `atomicAttemptId` để một upstream chia sẻ chỉ được tính một lần trong tổng số blocker. Số target bị ảnh hưởng là một chỉ số riêng.
 
-| Bước quan sát được | Service / job type và giới hạn bằng chứng |
-| --- | --- |
-| Chờ upstream hoặc upstream fail | Platform thấy dependency. Ví dụ `Analyzer / SYNC_SIGNALS` chờ `Analyzer / SYNC_INDICATORS`, lần tiếp tới `Ingestor / SYNC_STOCK_PRICE` nếu graph còn đủ. |
-| Chờ dispatch, retry, outbox blocked | Platform scheduler/outbox, kèm job type của attempt. Chỉ hiện lý do cụ thể khi có reason được ghi nhận. |
-| Publish rồi, chưa thấy worker receipt | Chặng Kafka → worker dự kiến (`Ingestor` hoặc `Analyzer`). Chưa quy trách nhiệm cho Kafka hay worker chỉ từ hai mốc này. |
-| Có worker receipt, chưa có completion commit | Biết service đã nhận job. Chưa biết đang chờ provider/Parquet, handler còn chạy hay completion đang chờ Platform consume. |
-| Completion hoặc READY gặp lỗi | Hiển thị reason có bằng chứng theo đúng attempt, gồm completion rejection nếu có. Tách kết quả terminal, proof lịch sử và proof đang có hiệu lực. |
+| Bước quan sát được                           | Service / job type và giới hạn bằng chứng                                                                                                                |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Chờ upstream hoặc upstream fail              | Platform thấy dependency. Ví dụ `Analyzer / SYNC_SIGNALS` chờ `Analyzer / SYNC_INDICATORS`, lần tiếp tới `Ingestor / SYNC_STOCK_PRICE` nếu graph còn đủ. |
+| Chờ dispatch, retry, outbox blocked          | Platform scheduler/outbox, kèm job type của attempt. Chỉ hiện lý do cụ thể khi có reason được ghi nhận.                                                  |
+| Publish rồi, chưa thấy worker receipt        | Chặng Kafka → worker dự kiến (`Ingestor` hoặc `Analyzer`). Chưa quy trách nhiệm cho Kafka hay worker chỉ từ hai mốc này.                                 |
+| Có worker receipt, chưa có completion commit | Biết service đã nhận job. Chưa biết đang chờ provider/Parquet, handler còn chạy hay completion đang chờ Platform consume.                                |
+| Completion hoặc READY gặp lỗi                | Hiển thị reason có bằng chứng theo đúng attempt, gồm completion rejection nếu có. Tách kết quả terminal, proof lịch sử và proof đang có hiệu lực.        |
 
 ### Grafana có thể thử ngay đến đâu
 
@@ -95,6 +95,7 @@ View thường chạy truy vấn khi được đọc. Nó giúp chuẩn hóa cá
    MVP tô màu theo **mọi EOD attempt đã chốt cho đúng ngày đang xem**. Với Signals, kiểm tra cả nhánh EOD trực tiếp lẫn nhánh qua Indicators nếu được khai báo, rồi gộp theo attempt. EOD lookback có thể tham gia phép tính, nhưng màu không chứng nhận policy của các hàng trước ngày đó. Với cùng một symbol, nếu các nhánh EOD có policy khác nhau thì tính là `mixed`, nếu còn nhánh thiếu bằng chứng thì tính là `unknown`. Response ngày có count `mixed` riêng để tổng các nhóm khớp `ready`.
 
    Đọc effective policy EOD theo payload được publish của đúng execution, áp dụng `dispatchDataPolicy` hợp lệ của parent theo cách Platform dựng lại envelope lúc dispatch. `backfillPolicy.dataPolicy` trong execution metadata có thể dùng để đối chiếu khi có. Chỉ dùng dữ liệu legacy khi mapping đã được chứng minh khớp hành vi worker tương ứng; nếu thiếu bằng chứng hoặc có mâu thuẫn ngoài promotion hợp lệ thì trả `unknown`. Mặc định dùng lúc tìm attempt có thể chia sẻ không dùng để tô màu lịch sử. Chi tiết hiển thị requested policy và effective policy khi liên kết chính xác request với attempt. Refresh fail giữ màu theo proof hiện hành và hiện trạng thái refresh ở chi tiết.
+
 4. **Thêm lịch, badge Running và blocker trong Console.** Điều hướng tháng, bộ lọc goal/sector, chú giải và chi tiết ngày. Đổi filter nhanh cần giữ kết quả đúng với bộ lọc hiện tại. Tóm tắt theo ngày có số attempt `Running` trong phạm vi đã chọn, gộp theo `atomicAttemptId` kể cả upstream chia sẻ và gắn với các target của đúng ngày. Nối chi tiết ngày tới các attempt và upstream đã chốt, trả blocker có bằng chứng cùng thời điểm quan sát. Dùng lại cơ chế refresh của Work Operations nếu phù hợp.
 5. **Thử Grafana local.** Chạy các panel PostgreSQL trên fixture có blocker thuộc nhiều stage, so sánh số lượng/tuổi với Work Operations và đo chi phí query. Nếu còn mơ hồ ở chặng worker/completion, ghi rõ mốc thiếu trước khi đề xuất instrumentation mới.
 

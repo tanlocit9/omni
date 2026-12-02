@@ -244,16 +244,16 @@ Compatibility indexes and superseded plans remain only as navigation aids and mu
 
 ## Canonical Documents
 
-| Topic                     | Canonical document                                                                               | Source of truth                            |
-| ------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------ |
-| Documentation inventory   | [Numbered documentation registry](INDEX.md)                                                      | Markdown files under `docs/`               |
-| System boundaries         | [architecture/001-system-overview.md](architecture/001-system-overview.md)                       | `apps/` and `libs/`                        |
-| Developer navigation      | [development/001-where-to-change.md](development/001-where-to-change.md)                         | Current project layout                     |
-| Kafka topics/contracts    | [data/001-kafka-contracts.md](data/001-kafka-contracts.md)                                       | topic config + `libs/contracts/proto`      |
+| Topic                     | Canonical document                                                                               | Source of truth                                    |
+| ------------------------- | ------------------------------------------------------------------------------------------------ | -------------------------------------------------- |
+| Documentation inventory   | [Numbered documentation registry](INDEX.md)                                                      | Markdown files under `docs/`                       |
+| System boundaries         | [architecture/001-system-overview.md](architecture/001-system-overview.md)                       | `apps/` and `libs/`                                |
+| Developer navigation      | [development/001-where-to-change.md](development/001-where-to-change.md)                         | Current project layout                             |
+| Kafka topics/contracts    | [data/001-kafka-contracts.md](data/001-kafka-contracts.md)                                       | topic config + `libs/contracts/proto`              |
 | Parquet datasets/paths    | [data/002-data-lake.md](data/002-data-lake.md)                                                   | `configs/shared/s3-paths.yaml` + PostgreSQL proofs |
-| Database domains          | [data/003-database.md](data/003-database.md)                                                     | `database/migrations`                      |
-| Architecture decisions    | [ADR registry](adr/README.md)                                                                    | Numbered accepted ADR files                |
-| Implementation-plan rules | [governance/001-implementation-plan-standard.md](governance/001-implementation-plan-standard.md) | Repository planning policy                 |
+| Database domains          | [data/003-database.md](data/003-database.md)                                                     | `database/migrations`                              |
+| Architecture decisions    | [ADR registry](adr/README.md)                                                                    | Numbered accepted ADR files                        |
+| Implementation-plan rules | [governance/001-implementation-plan-standard.md](governance/001-implementation-plan-standard.md) | Repository planning policy                         |
 
 ## Documentation Rules
 

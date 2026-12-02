@@ -271,15 +271,15 @@ Previously missing rows cannot be reconstructed from a partial provider response
 
 ### eod
 
-| Field           | Value                                                                                                                                       |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Config key      | `eod`                                                                                                                                       |
-| Path            | `eod/{exchange}/{code}.parquet`                                                                                                             |
-| Producer        | Ingestor                                                                                                                                    |
+| Field           | Value                                                                                                                                                      |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Config key      | `eod`                                                                                                                                                      |
+| Path            | `eod/{exchange}/{code}.parquet`                                                                                                                            |
+| Producer        | Ingestor                                                                                                                                                   |
 | Consumer        | Analyzer indicator, signal, and sector-wave jobs; Enrolled workers resolve exact-date EOD work, attempt/version and scoped rows through PostgreSQL proofs. |
-| Schema/key      | One symbol per file, keyed by trading date/timeframe data columns.                                                                          |
-| Update strategy | Merge incremental provider rows with existing Parquet and deduplicate by date.                                                              |
-| Ownership       | Ingestor owns EOD Parquet files.                                                                                                            |
+| Schema/key      | One symbol per file, keyed by trading date/timeframe data columns.                                                                                         |
+| Update strategy | Merge incremental provider rows with existing Parquet and deduplicate by date.                                                                             |
+| Ownership       | Ingestor owns EOD Parquet files.                                                                                                                           |
 
 ### intraday-trades
 
@@ -450,7 +450,7 @@ All implemented analytical producers share the contract in
 `py_common.storage.date_contracts`; producer-local dtype inference is not an
 authoritative schema contract.
 
-| Meaning                  | Semantic columns                                                                                              | Arrow/Parquet           | DuckDB and readiness metadata                |
+| Meaning                  | Semantic columns                                                                                              | Arrow/Parquet           | DuckDB and readiness metadata      |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------- | ----------------------- | ---------------------------------- |
 | Business or trading date | `date`, `signal_date`, `evaluation_date`, `target_date`, `resolved_date`, `generated_from_date`               | `date32`                | `DATE`                             |
 | Event instant            | `generated_at`, `calculated_at`, `updated_at`, `last_recalculated_at`, `actual_updated_at`, `*_calculated_at` | `timestamp[us, tz=UTC]` | `TIMESTAMPTZ` / `TIMESTAMP_US_UTC` |

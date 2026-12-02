@@ -1338,7 +1338,8 @@ tbody tr:focus-within {
 .sector-picker-options label:has(input:checked) {
   @apply bg-console-accent-soft text-console-accent;
 }
-.sector-picker-options label:has(input:not(:disabled)):is(:hover, :focus-within) {
+.sector-picker-options
+  label:has(input:not(:disabled)):is(:hover, :focus-within) {
   @apply bg-console-inset;
 }
 .sector-picker-options label:has(input:disabled) {

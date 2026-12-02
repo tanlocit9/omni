@@ -39,14 +39,16 @@ def test_running_receipt_has_no_completion_and_preserves_work_identity(encoding)
 
 
 @pytest.mark.parametrize(
-    "payload", ["not-json", "[]", {}, {"jobDefinitionId": 123, "executionId": "invalid"}]
+    "payload",
+    ["not-json", "[]", {}, {"jobDefinitionId": 123, "executionId": "invalid"}],
 )
 def test_malformed_commands_do_not_get_fabricated_running_receipts(payload):
     assert running_status(payload) is None
 
 
 @pytest.mark.parametrize(
-    "field", ["jobDefinitionId", "executionId", "parentExecutionId", "workType", "workKey"]
+    "field",
+    ["jobDefinitionId", "executionId", "parentExecutionId", "workType", "workKey"],
 )
 def test_invalid_identity_does_not_get_receipt(field):
     raw = command()

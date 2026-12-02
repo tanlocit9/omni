@@ -39,7 +39,8 @@ class SignalOutcomeEvaluator:
         )
         bound_inputs = (
             "outputCompletion" in message.metadata
-            or getattr(self._settings, "output_readiness_mode", "manifest") == "postgres"
+            or getattr(self._settings, "output_readiness_mode", "manifest")
+            == "postgres"
         )
         document = None
         history_loader = None
@@ -47,7 +48,9 @@ class SignalOutcomeEvaluator:
         if bound_inputs:
             if self._metadata_reader is None:
                 raise ValueError("PostgreSQL input reader unavailable")
-            document = await read_input_document(self._metadata_reader, message.metadata)
+            document = await read_input_document(
+                self._metadata_reader, message.metadata
+            )
             signals = document.resolve(
                 "signals",
                 {
@@ -67,7 +70,9 @@ class SignalOutcomeEvaluator:
             scopes = (
                 [proof["workScope"] for proof in signals.workProofs]
                 if getattr(signals, "workProofs", None)
-                else [signals.workScope] if getattr(signals, "workScope", None) else []
+                else [signals.workScope]
+                if getattr(signals, "workScope", None)
+                else []
             )
             if scopes:
                 eligible_rows = frozenset(

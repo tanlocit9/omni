@@ -48,8 +48,11 @@ async def test_worker_receipt_precedes_handler_and_never_commits_on_start_failur
     from py_common.messaging import JobStatus
 
     raw = {
-        "jobDefinitionId": str(uuid4()), "executionId": str(uuid4()),
-        "parentExecutionId": str(uuid4()), "workType": "SYMBOL", "workKey": "HOSE-HPG",
+        "jobDefinitionId": str(uuid4()),
+        "executionId": str(uuid4()),
+        "parentExecutionId": str(uuid4()),
+        "workType": "SYMBOL",
+        "workKey": "HOSE-HPG",
     }
     service = Service()
     service._consumer = Consumer([record(json.dumps(raw))])

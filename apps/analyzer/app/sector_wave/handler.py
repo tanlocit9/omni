@@ -1,14 +1,14 @@
 from __future__ import annotations
 
 import logging
-from typing import Any
 from types import SimpleNamespace
+from typing import Any
 
 import pandas as pd
-from py_common.storage.atomic_work import cutoff_frame, day_rows, write_day
-from py_common.storage.parquet import ParquetStorage
 from py_common.messaging.approved_inputs import approved_manifest_version
+from py_common.storage.atomic_work import cutoff_frame, day_rows, write_day
 from py_common.storage.output_readiness import read_input_document
+from py_common.storage.parquet import ParquetStorage
 
 from app.sector_wave.calculations import (
     SECTOR_FEATURES_SCHEMA,
@@ -58,8 +58,11 @@ class SectorWaveJobHandler:
         )
         document = await self._input_document(message.metadata)
         eod_frame = await self._read_input(
-            "eod", {"exchange": exchange.lower(), "code": code.lower()},
-            eod_path, message.metadata, document,
+            "eod",
+            {"exchange": exchange.lower(), "code": code.lower()},
+            eod_path,
+            message.metadata,
+            document,
         )
         eod_frame = cutoff_frame(eod_frame, message.business_date, require_day=True)
         result = calculate_symbol_features(
@@ -78,7 +81,10 @@ class SectorWaveJobHandler:
         document = await self._input_document(message.metadata)
         if "approvedInputs" in message.metadata:
             members = [
-                SimpleNamespace(exchange=binding["partition"]["exchange"].upper(), code=binding["partition"]["code"].upper())
+                SimpleNamespace(
+                    exchange=binding["partition"]["exchange"].upper(),
+                    code=binding["partition"]["code"].upper(),
+                )
                 for binding in message.metadata["approvedInputs"]
                 if binding["dataset"] == "symbol-features"
                 and binding["partition"]["timeframe"] == message.timeframe
@@ -97,8 +103,16 @@ class SectorWaveJobHandler:
                 member.code,
             )
             frame = await self._read_input(
-                "symbol-features", {"exchange": member.exchange.lower(), "code": member.code.lower(), "timeframe": message.timeframe},
-                path, message.metadata, document, optional=True,
+                "symbol-features",
+                {
+                    "exchange": member.exchange.lower(),
+                    "code": member.code.lower(),
+                    "timeframe": message.timeframe,
+                },
+                path,
+                message.metadata,
+                document,
+                optional=True,
             )
             if frame is not None and not frame.empty:
                 symbol_frames.append(cutoff_frame(frame, message.business_date))
@@ -141,8 +155,16 @@ class SectorWaveJobHandler:
                 sector_code,
             )
             frame = await self._read_input(
-                "sector-features", {"timeframe": message.timeframe, "sector_level": str(message.sector_level), "sector_code": sector_code.lower()},
-                path, message.metadata, document, optional=True,
+                "sector-features",
+                {
+                    "timeframe": message.timeframe,
+                    "sector_level": str(message.sector_level),
+                    "sector_code": sector_code.lower(),
+                },
+                path,
+                message.metadata,
+                document,
+                optional=True,
             )
             if frame is not None and not frame.empty:
                 sector_frames.append(cutoff_frame(frame, message.business_date))
@@ -169,22 +191,35 @@ class SectorWaveJobHandler:
         return len(day_rows(result, message.business_date))
 
     async def _input_document(self, metadata):
-        if "approvedInputs" in metadata or getattr(self._settings, "output_readiness_mode", "manifest") == "postgres":
+        if (
+            "approvedInputs" in metadata
+            or getattr(self._settings, "output_readiness_mode", "manifest")
+            == "postgres"
+        ):
             if self._metadata_reader is None:
                 raise ValueError("Bound input metadata reader unavailable")
             return await read_input_document(self._metadata_reader, metadata)
         return None
 
-    async def _read_input(self, dataset, partition, path, metadata, document, *, optional=False):
+    async def _read_input(
+        self, dataset, partition, path, metadata, document, *, optional=False
+    ):
         if document is not None:
             manifest = document.resolve(dataset, partition)
             if manifest is None or manifest.path != path:
-                raise ValueError("Required input partition is not READY at the canonical path")
+                raise ValueError(
+                    "Required input partition is not READY at the canonical path"
+                )
             expected = (
-                approved_manifest_version(metadata, dataset, partition, manifest, required=True)
-                if "approvedInputs" in metadata else manifest.dataVersion
+                approved_manifest_version(
+                    metadata, dataset, partition, manifest, required=True
+                )
+                if "approvedInputs" in metadata
+                else manifest.dataVersion
             )
-            return await self._parquet_storage.read_bound_dataframe(dataset, manifest, expected)
+            return await self._parquet_storage.read_bound_dataframe(
+                dataset, manifest, expected
+            )
         if optional:
             return await self._parquet_storage.read_optional_dataframe(path)
         return await self._parquet_storage.read_dataframe(path)

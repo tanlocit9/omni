@@ -28,7 +28,9 @@ def fixture():
 
 
 @pytest.mark.parametrize("day", [date(2026, 11, 7), date(2026, 11, 8)])
-def test_metadata_current_snapshot_can_run_on_weekends_without_enabling_market_work(day):
+def test_metadata_current_snapshot_can_run_on_weekends_without_enabling_market_work(
+    day,
+):
     from py_common.messaging.atomic_work import AtomicWorkEnvelope
 
     class Snapshot(AtomicWorkEnvelope):
@@ -192,7 +194,9 @@ async def test_day_write_merges_timestamp_results_with_parquet_calendar_dates(
     assert written["value"].tolist() == [1, 20, 3]
     assert written["input_version"].tolist() == ["old", "approved", "future"]
     assert pd.to_datetime(written[column]).dt.date.tolist() == [
-        date(2026, 10, 28), date(2026, 10, 29), date(2026, 10, 30)
+        date(2026, 10, 28),
+        date(2026, 10, 29),
+        date(2026, 10, 30),
     ]
     pd.testing.assert_frame_equal(history, original)
     storage.write_dataframe.assert_awaited_once()

@@ -31,5 +31,5 @@ def running_status(payload: str | bytes | dict) -> JobStatusMessage | None:
             meta_json={"workerStarted": True},
         )
         return carry_work_status(status, raw)
-    except (ValueError, TypeError, KeyError):
+    except ValueError, TypeError, KeyError:
         return None

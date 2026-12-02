@@ -1832,8 +1832,11 @@ async def test_outcome_loader_uses_frozen_work_readiness_and_cutoff(case):
     )
     document = SimpleNamespace(
         resolve=lambda dataset, _partition: (
-            None if case == "missing-partition"
-            else signal_proof if dataset == "signals" else proof
+            None
+            if case == "missing-partition"
+            else signal_proof
+            if dataset == "signals"
+            else proof
         )
     )
     reader = (

@@ -43,6 +43,7 @@ async def main():
         settings.output_readiness_mode = "postgres"
         settings.output_readiness_api_url = config["outputReadinessUrl"]
         from pydantic import SecretStr
+
         settings.output_readiness_api_token = SecretStr(config["outputReadinessToken"])
     adapter = MinioStorageAdapter(create_minio_client(settings.minio))
     await adapter.validate()

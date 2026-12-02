@@ -126,25 +126,55 @@ async def test_sector_handlers_keep_atomic_days_and_skip_unavailable_members(
     if bound:
         version = "sha256:" + "a" * 64
         if unit == "SYMBOL":
-            dataset, partition, path, frame = "eod", {"exchange": "hose", "code": "hpg"}, "eod", eod
+            dataset, partition, path, frame = (
+                "eod",
+                {"exchange": "hose", "code": "hpg"},
+                "eod",
+                eod,
+            )
         elif unit == "SECTOR":
-            dataset, partition, path, frame = "symbol-features", {"exchange": "hose", "code": "hpg", "timeframe": "1d"}, "symbol/HOSE/HPG", symbol
+            dataset, partition, path, frame = (
+                "symbol-features",
+                {"exchange": "hose", "code": "hpg", "timeframe": "1d"},
+                "symbol/HOSE/HPG",
+                symbol,
+            )
         else:
-            dataset, partition, path, frame = "sector-features", {"sector_code": "banks", "sector_level": "2", "timeframe": "1d"}, "sector/BANKS", sector
+            dataset, partition, path, frame = (
+                "sector-features",
+                {"sector_code": "banks", "sector_level": "2", "timeframe": "1d"},
+                "sector/BANKS",
+                sector,
+            )
             raw["sectorCodes"] = ["BANKS"]
             if atomic:
                 raw["parameters"] = {**parameters, "sectorCodes": ["BANKS"]}
-                raw["atomicWorkId"] = atomic_work_id(job_type, unit, key, day, raw["parameters"])
+                raw["atomicWorkId"] = atomic_work_id(
+                    job_type, unit, key, day, raw["parameters"]
+                )
         proof = SimpleNamespace(path=path, dataVersion=version)
-        document = SimpleNamespace(resolve=lambda requested, values: proof if requested == dataset and values == partition else None)
+        document = SimpleNamespace(
+            resolve=lambda requested, values: (
+                proof if requested == dataset and values == partition else None
+            )
+        )
         reader = SimpleNamespace(read=AsyncMock(return_value=document))
-        raw["metadata"] = {"approvedInputs": [{"dataset": dataset, "partition": partition, "dataVersion": version}]}
+        raw["metadata"] = {
+            "approvedInputs": [
+                {"dataset": dataset, "partition": partition, "dataVersion": version}
+            ]
+        }
         storage.read_bound_dataframe.return_value = frame
         if bound == "changed-version":
             from py_common.storage.exceptions import ManifestInvalidError
-            storage.read_bound_dataframe.side_effect = ManifestInvalidError("Parquet bytes differ from approved input version")
+
+            storage.read_bound_dataframe.side_effect = ManifestInvalidError(
+                "Parquet bytes differ from approved input version"
+            )
             with pytest.raises(ManifestInvalidError, match="approved input version"):
-                await getattr(SectorWaveJobHandler(settings, storage, reader), method)(raw)
+                await getattr(SectorWaveJobHandler(settings, storage, reader), method)(
+                    raw
+                )
             storage.write_dataframe.assert_not_awaited()
             return
     count = await getattr(SectorWaveJobHandler(settings, storage, reader), method)(raw)

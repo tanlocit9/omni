@@ -1,5 +1,7 @@
 # Omni
 
+For the single-host Docker stack, see [Portable Docker deployment](docs/plans/007-portable-docker-deployment.md#track-b-single-host-docker).
+
 Omni is a financial intelligence and Vietnamese stock-market analytics platform.
 This Nx monorepo combines a Java/Spring Boot control plane, Python ingestion and
 analytics workers, a private Query Service and a React Console. PostgreSQL owns
@@ -117,17 +119,18 @@ npx nx run query-service:serve -- --port 8002
 npx nx run omni-console:serve -- --port 5173
 ```
 
-Choose either host processes or the corresponding Docker services for the same
-ports. The current Docker application composition contains Platform, Analyzer
-and Ingestor; it does not include Query Service or Console:
+The root Compose file runs Platform, Analyzer, Ingestor, Query Service, Console
+and monitoring in the existing `omni` project. Follow the
+[Track B adoption steps](docs/plans/007-portable-docker-deployment.md#track-b-single-host-docker)
+to attach the app containers to existing data. Use the infrastructure-only
+Compose file when developing applications as host processes.
 
 ```bash
 npx nx run omni:docker-dev
 ```
 
-`omni:init` synchronizes submodules and starts the default Compose stack; it is
-not an infrastructure-only prerequisite for `omni:dev`. Query Service's durable
-SQLite queue requires a persistent volume when deployed; see its service guide.
+`omni:init` synchronizes submodules and starts the default Compose stack.
+Local Query Service uses the same SQLite directory in either run mode.
 
 ## Goals and backfills
 

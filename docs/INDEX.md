@@ -140,7 +140,7 @@ Roadmap references include the [cross-phase rules](plans/roadmap/cross-phase-rul
 | plans/004 | [Parquet Date Normalization](plans/004-parquet-date-normalization-increment.md)                       | Increment record                           | Group B / Phase 3                         |
 | plans/005 | [Job Dependency Guard](plans/005-job-dependency-guard.md)                                             | Consolidated implementation plan           | Group B / Phase 4                         |
 | plans/006 | [Job Dependency Guard Progress](plans/006-job-dependency-guard-progress.md)                           | Historical progress record                 | Group B / Phase 4                         |
-| plans/007 | [Portable Docker Deployment](plans/007-portable-docker-deployment.md)                                 | Deferred technical debt                    | Group C / Phase 5                         |
+| plans/007 | [Portable Docker Deployment](plans/007-portable-docker-deployment.md)                                 | Track B implementation and historical design | Group C / Phase 5                         |
 | plans/008 | [Omni Metadata and Console Execution](plans/008-omni-metadata-console-dashboard-execution-plan.md)    | Deferred technical-debt record             | Group C / Phase 6                         |
 | plans/009 | [Dataset-Component Market Dashboard](plans/009-dataset-component-market-dashboard.md)                 | Deferred technical debt                    | Group C / Phase 6                         |
 | plans/010 | [Telegram Multi-Channel](plans/010-telegram-multi-channel.md)                                         | Supporting implementation plan             | Group C / Phase 8                         |

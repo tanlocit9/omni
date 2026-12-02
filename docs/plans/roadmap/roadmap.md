@@ -50,7 +50,7 @@ flowchart TD
     P1 --> P3["P3 Data contracts — date normalization complete"]
     P3 --> P4["P4 Dependency guard — foundation complete; P4-I3 superseded"]
     P4 --> P14["P14 Static Graph and DispatchPlanner — I1–I5 and I7–I10 complete; I6 superseded"]
-    P4 --> P5["P5 Deployment — superseded/deferred"]
+    P4 --> P5["P5 Deployment — Track B verification pending"]
     P5 --> P6["P6 Console expansion — superseded/deferred"]
     P4 --> P7["P7 Job operations ✅"]
     P1 --> P8["P8 Notifications — verification/in progress"]

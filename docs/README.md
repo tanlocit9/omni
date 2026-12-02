@@ -203,7 +203,7 @@ Compatibility indexes and superseded plans remain only as navigation aids and mu
 - [Parquet Date Normalization](plans/004-parquet-date-normalization-increment.md) — Phase 3 increment record.
 - [Job Dependency Guard](plans/005-job-dependency-guard.md) — Phase 4 detail, including the former detailed plan.
 - [Job Dependency Guard Progress](plans/006-job-dependency-guard-progress.md) — Phase 4 historical progress record.
-- [Portable Docker Deployment](plans/007-portable-docker-deployment.md) — deferred Phase 5 deployment debt.
+- [Portable Docker Deployment](plans/007-portable-docker-deployment.md#track-b-single-host-docker) — Track B single-host stack and operation instructions.
 - [Omni Metadata and Console Execution Plan](plans/008-omni-metadata-console-dashboard-execution-plan.md) — deferred Phase 6 execution record.
 - [Dataset-Component Market Dashboard](plans/009-dataset-component-market-dashboard.md) — deferred Phase 6 dashboard debt.
 - [Telegram Multi-Channel](plans/010-telegram-multi-channel.md) — Phase 8 routing detail.

@@ -1,5 +1,41 @@
 # Omni Release Notes
 
+## 2026-12-02 - Add container resources and group lag to Omni Local
+
+The local dashboard adds Docker CPU and memory by Compose service and running
+container, plus Kafka committed-offset backlog summed by consumer group.
+The approved Telegraf collector reads the Docker Stats API and exposes metrics
+inside the existing Omni network.
+
+## 2026-12-02 - Use the existing Omni Compose project
+
+The root Compose entrypoint combines the application images and local monitoring
+with the existing `omni` infrastructure. Platform defaults to Flyway and job
+definition seeding disabled for retained adoption. Query Service uses the
+existing local SQLite directory. The earlier isolated Compose runs remain
+historical verification. See [Track B adoption](docs/plans/007-portable-docker-deployment.md#track-b-single-host-docker).
+
+## 2026-12-02 - Enable local metrics in the portable stack
+
+Portable Compose starts Grafana, Prometheus and Kafka Exporter by default.
+Grafana is bound to loopback and provisions the Omni Local dashboard for Kafka
+consumer lag and Platform HTTP/JVM metrics. The core services start independently
+of the monitoring services. See [Local monitoring](docs/plans/007-portable-docker-deployment.md#local-monitoring).
+
+## 2026-12-01 - Package the Track B single-host Docker stack
+
+P5-I4 adds a standalone Compose stack for Platform, Analyzer, Ingestor, Query
+Service, Console, PostgreSQL, Kafka and MinIO. Runtime images package the shared
+configuration and migrations and avoid source bind mounts. Console exposes the
+two HTTP APIs through loopback, and the four stateful components use
+project-scoped volumes. MinIO builds from a fixed upstream source release.
+Compose configuration, six image builds, service health, Console API routes,
+and state preservation after container recreation passed in an isolated local
+project. The separate Platform integration run passed 14 tests with the
+Track B MinIO image. P5-I4 remains verification pending for a bounded
+sync-to-READY and data query through Compose.
+See [Track B](docs/plans/007-portable-docker-deployment.md#track-b-single-host-docker).
+
 ## 2026-11-24 - Group backfill dates in day/month/year format
 
 The Console backfill form groups From/To dates in one Date range box. Text entry

@@ -28,7 +28,7 @@ This is prioritization debt, not a claim that the work has no long-term value. E
 | ------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Proto3 migration                | P2-I2, P2-I3               | Generated adapters, cross-language migration, dual-read operation, and cutover do not add immediate MVP user value while the current daily/EOD boundary remains usable.                                                                                                                                                               |
 | Advanced manifests and metadata | P3-I1, P3-I2, P3-I3, P3-I5 | Generalized manifest infrastructure, migration, and reconciliation are post-MVP platform hardening. P3-I4 remains completed because its date-contract correction already protects the active EOD pipeline.                                                                                                                            |
-| Portable deployment hardening   | P5-I1, P5-I2, P5-I3        | Image hardening, cloud/storage profiles, backup rehearsal, and immutable publication are deferred until an MVP deployment target is selected.                                                                                                                                                                                         |
+| Portable deployment hardening   | P5-I1, P5-I2, P5-I3        | Superseded increments. P5-I4 covers Track B. Track C, backup rehearsal and immutable publication remain deferred. |
 | Console and query polish        | P6-I1, P6-I2, P6-I3, P6-I4 | Arbitrary SQL expansion, Saved Queries, broad Explorer polish, customizable layouts, and broad market-dashboard growth remain deferred. The bounded Phase 13 Job Operations, manual EOD Data Health, and small fixed Market Review slice is no longer debt. Existing source is retained for reuse without reactivating P6 scheduling. |
 | Notification follow-ups         | Outside P8-I5              | P8-I5 now owns durable enqueue, distributed idempotency, bounded retries/backoff/jitter, `Retry-After`, `DEAD`, pagination, metrics, and operator status visibility. Audited manual replay of `DEAD`, broader notification-provider expansion, and optional operational tooling beyond status/count visibility remain deferred.       |
 | Intraday EOD follow-ups         | P9-I2, P9-I3, P9-I5        | P9-I1 is reactivated and remains `verification_pending`; later bars/features and VCI health visibility remain deferred or superseded. P9-I5 requires explicit owner reactivation before scheduling.                                                                                                                                   |
@@ -363,6 +363,16 @@ This track does not require production images, a registry, R2, Cloudflare, backu
 
 ### Track B — Full Docker Stack
 
+The owner selected Track B on 2026-12-01 and selected the existing `omni`
+project for the application containers and monitoring on 2026-12-02.
+The Compose implementation and operation instructions are in
+[P5-I4](../plans/007-portable-docker-deployment.md#track-b-single-host-docker).
+The gaps and deferred items below describe the original development-stack
+baseline. The portable entrypoint is assessed against the acceptance criteria
+in this section. The portable stack starts local Grafana, Prometheus and Kafka
+Exporter and a Docker Stats collector by default. These observations will
+inform the writer decision.
+
 Target boundary:
 
 ```text
@@ -375,6 +385,7 @@ Docker Compose on one host
   -> PostgreSQL
   -> Kafka
   -> MinIO for local/home-lab storage
+  -> Grafana + Prometheus + Kafka Exporter + Telegraf for local metrics
   -> optional Fluent Bit + VictoriaLogs profile
 ```
 

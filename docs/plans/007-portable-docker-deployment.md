@@ -1,6 +1,146 @@
 # Portable Docker Deployment Implementation Plan
 
-Status: Deferred technical debt for the current MVP. This plan must not block the existing daily/EOD pipeline; reactivate it only when a concrete deployment target requires these guarantees. See [`docs/technical-debt/004-post-mvp-roadmap-work.md`](../technical-debt/004-post-mvp-roadmap-work.md).
+## Track B single-host Docker
+
+P5-I4 packages Platform, Analyzer, Ingestor, Query Service, Console and monitoring
+in the existing local project `omni`. The [root Compose entrypoint](../../docker-compose.yaml)
+includes the existing [infrastructure](../../docker-compose.infra.yaml) and the
+[application services](../../docker-compose.services.yaml). [TD-004](../technical-debt/004-post-mvp-roadmap-work.md#track-b--full-docker-stack)
+owns the single-host acceptance criteria.
+
+For an existing installation, keep the private `OUTPUT_READINESS_API_TOKEN` in
+your local configuration and use the already-running PostgreSQL, Kafka and MinIO
+containers. Add the services in order so each group can pass health checks.
+These commands skip infrastructure dependencies during adoption.
+
+```powershell
+docker compose -p omni build platform analyzer ingestor query-service console
+docker compose -p omni up -d --no-deps --wait platform
+docker compose -p omni up -d --no-deps --wait analyzer ingestor query-service
+docker compose -p omni up -d --no-deps --wait console grafana prometheus kafka-exporter container-metrics
+```
+
+Open `http://127.0.0.1:5173`. Console serves Platform and Query Service on the same
+origin and injects the trusted local operator identity. `OMNI_CONSOLE_PORT`
+overrides the loopback port. The containerized Query Service uses the existing
+SQLite data directory at `apps/query-service/data`. `OMNI_QUERY_DATA_DIR` can point
+to a different directory containing `query-service.sqlite3`. Stop a host
+Query Service before switching the SQLite directory to the container.
+
+Platform defaults to Flyway and job definition seeding disabled for adoption.
+`OMNI_FLYWAY_ENABLED` and `OMNI_SEED_JOBS` are explicit options for a fresh or
+separately approved setup. Startup against an existing database requires the
+current schema. Inspect it before adding the services.
+
+```powershell
+docker compose -p omni ps --all
+docker compose -p omni logs --tail 100
+docker compose -p omni stop
+```
+
+Use `stop` to retain the existing Kafka broker container. Its configured log
+directory lives in the container writable layer. The PostgreSQL and MinIO
+named volumes retain their original lifecycle. Existing host development
+commands can still use the infrastructure-only Compose file.
+
+### Local monitoring
+
+Compose starts Grafana, Prometheus, Kafka Exporter and the Telegraf
+`container-metrics` collector by default. Open Grafana at
+`http://127.0.0.1:3000` and select **Omni Local**. The initial user is `admin`.
+Set `OMNI_GRAFANA_PASSWORD` before creating the Grafana volume to
+choose the initial password. The local fallback is `admin`.
+`OMNI_GRAFANA_PORT` overrides the loopback port.
+
+Prometheus, Kafka Exporter and the container collector use the Docker network.
+Prometheus keeps up to seven days of samples with a 1 GB retention target.
+The dashboard shows total Kafka consumer lag by group and a breakdown by group
+and topic. Group lag requires committed offsets. Docker CPU and memory panels
+sum usage across each service's replicas and show totals for the whole stack.
+CPU at 100% represents one logical core. Platform HTTP and JVM panels cover
+the application separately. Per-job throughput and Python worker stage duration
+require separate instrumentation.
+
+The owner approved the local collector's Docker socket access. Telegraf reads
+Docker Stats, exports only CPU and memory metrics for project `omni`, and
+publishes no host port. Docker socket access carries engine privileges.
+
+The monitoring services can stop and start independently of the apps.
+
+```powershell
+docker compose -p omni stop grafana prometheus kafka-exporter container-metrics
+docker compose -p omni up -d --no-deps --wait grafana prometheus kafka-exporter container-metrics
+```
+
+The 2026-12-02 local monitoring smoke verified both scrape targets, Platform
+JVM metrics and Kafka lag of two records for an isolated fixture group. Both
+Console API routes still responded after all three monitoring services were
+scaled to zero. Check evidence is recorded under `P5-I4-monitoring`.
+
+The live `P5-I4-container-monitoring` check passed on 2026-12-02. All five
+new panel queries returned data from the existing stack, including resource
+metrics for 13 running containers and lag for 13 consumer groups. The running
+Grafana instance provisioned all five panels.
+
+## Contract Impact
+
+Track B keeps the existing Kafka/protobuf, service API, JSON manifest, path-builder
+and dataset ownership contracts. Platform owns PostgreSQL-backed readiness. The
+deployment configuration adds a private readiness token, service DNS aliases,
+existing infrastructure and SQLite storage, two monitoring volumes, and
+same-origin Console proxy routes.
+
+## Repository Guidance Updates
+
+The root README and documentation index link to the portable entrypoint.
+The service and ownership guides retain their developer workflows and
+business boundaries. The deployment configuration lives in the root Compose files, the Dockerfiles
+and `configs/monitoring`.
+Use observed bottlenecks to inform the deferred writer decision.
+
+## Verification
+
+P5-I4 checks the effective Compose configuration and builds all application
+images and MinIO. The disposable Compose smoke verifies service health, Console
+and same-origin Platform/Query routes, and retained data across container
+recreation for PostgreSQL, Kafka, MinIO and Query SQLite. A basic sync must
+exercise the application writing and reading a bounded dataset with the
+applicable PostgreSQL readiness proof. Record check outcomes through
+`tools/check_result.py` under increment `P5-I4`.
+
+The existing `platform:test-integration` target accepts
+`OMNI_INTEGRATION_MINIO_IMAGE` for a locally built image. Its provider fixture
+exercises the application pipeline with isolated infrastructure. The Compose
+smoke and the integration scenario provide separate evidence.
+
+On 2026-12-01, effective Compose validation and all six image builds passed.
+The isolated `omni-track-b-smoke` project started from disposable volumes.
+All five applications became healthy. Console, Platform job definitions and
+the Query dataset catalog returned HTTP 200 through the loopback Console port.
+After `down` and `up --wait`, the routes passed again and fixture state remained
+in PostgreSQL, Kafka, MinIO and Query SQLite. The Compose smoke used an empty
+job catalog and did not execute a data sync.
+
+The separate `platform:test-integration` run passed 14 tests with the same
+MinIO image built for Track B, including the fixture-backed sync and I10 READY
+scenario. The P5-I4 recorded checks are PASS 4/4. The fixture test uses the host
+Java/Python test harness with disposable infrastructure. P5-I4 remains
+`verification_pending` for a bounded sync-to-READY and data query through the
+portable Compose entrypoint.
+
+On 2026-12-02, the retained adoption check `P5-I4-existing-stack` passed.
+PostgreSQL, Kafka, MinIO and pgAdmin kept their container identities and start
+times. PostgreSQL still reported Flyway V27, 68 definitions, zero active schedules
+and zero PENDING or RUNNING executions. Query Service opened the existing SQLite
+database and Console listed five datasets from the current catalog. The direct
+catalog read took 44.4 seconds. Grafana was healthy and both Prometheus targets
+were up. This adoption check exercised the read paths.
+
+## Historical deployment proposal
+
+The following design belongs to the superseded P5-I1–P5-I3. Use TD-004 for
+the current deployment scope, and [ADR-008](../adr/008-postgres-output-readiness.md)
+for PostgreSQL readiness and versioned Parquet recovery.
 
 ## Goal
 

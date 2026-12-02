@@ -137,7 +137,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: 'env,health,metrics,prometheus'
+        include: 'env,health,metrics'
   endpoint:
     env:
       show-values: 'always'

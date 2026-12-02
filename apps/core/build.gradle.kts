@@ -111,6 +111,7 @@ dependencies {
     implementation("org.postgresql:postgresql")
     runtimeOnly("com.h2database:h2")
     runtimeOnly("org.springframework.modulith:spring-modulith-actuator")
+    runtimeOnly("io.micrometer:micrometer-registry-prometheus")
     annotationProcessor("org.springframework.boot:spring-boot-configuration-processor")
     annotationProcessor("org.projectlombok:lombok")
     testImplementation("org.springframework.boot:spring-boot-starter-data-jpa-test")

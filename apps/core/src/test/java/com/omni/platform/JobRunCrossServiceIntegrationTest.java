@@ -160,8 +160,11 @@ class JobRunCrossServiceIntegrationTest {
         database.start();
         String access = "test-" + UUID.randomUUID().toString().substring(0, 8);
         String secret = UUID.randomUUID().toString();
+        String minioImage =
+                System.getenv().getOrDefault(
+                        "OMNI_INTEGRATION_MINIO_IMAGE", "quay.io/minio/minio:latest");
         minio =
-                new GenericContainer<>(DockerImageName.parse("quay.io/minio/minio:latest"))
+                new GenericContainer<>(DockerImageName.parse(minioImage))
                         .withExposedPorts(9000)
                         .withEnv("MINIO_ROOT_USER", access)
                         .withEnv("MINIO_ROOT_PASSWORD", secret)

@@ -1,0 +1,16 @@
+.git
+**/.env
+**/.env.*
+**/.venv
+**/node_modules
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+**/.gradle
+**/build
+**/dist
+**/coverage
+**/reports
+.agent
+.nx
+externals

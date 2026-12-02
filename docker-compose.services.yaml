@@ -1,94 +1,157 @@
+x-python-environment: &python-environment
+  APP_ENV: ${APP_ENV:-development}
+  APP_SCHEDULER_ZONE: ${APP_SCHEDULER_ZONE:-Asia/Ho_Chi_Minh}
+  KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+  S3_ENDPOINT_URL: http://minio:9000
+  AWS_ACCESS_KEY_ID: ${MINIO_ACCESS_KEY:-minioadmin}
+  AWS_SECRET_ACCESS_KEY: ${MINIO_SECRET_KEY:-minioadmin}
+  AWS_DEFAULT_REGION: us-east-1
+  S3_BUCKET_NAME: ${MINIO_BUCKET:-stock-data}
+  MINIO_ENDPOINT: http://minio:9000
+  MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
+  MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin}
+  MINIO_BUCKET: ${MINIO_BUCKET:-stock-data}
+  OUTPUT_READINESS_MODE: ${OUTPUT_READINESS_MODE:-postgres}
+  OUTPUT_SNAPSHOTS_ENABLED: ${OUTPUT_SNAPSHOTS_ENABLED:-false}
+  OUTPUT_READINESS_API_URL: http://platform:8080/api/v1/jobs/output-readiness
+  OUTPUT_READINESS_API_TOKEN: ${OUTPUT_READINESS_API_TOKEN:?Set OUTPUT_READINESS_API_TOKEN}
+
+x-python-service: &python-service
+  restart: unless-stopped
+  stop_grace_period: 45s
+  mem_limit: 2g
+  healthcheck:
+    test: [CMD, python, -c, "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+    interval: 5s
+    timeout: 5s
+    retries: 12
+    start_period: 15s
+
+x-worker-dependencies: &worker-dependencies
+  platform:
+    condition: service_healthy
+  kafka:
+    condition: service_healthy
+  minio-init:
+    condition: service_completed_successfully
+
 services:
   platform:
+    env_file:
+      - path: .env
+        required: false
     build:
       context: .
       dockerfile: apps/core/Dockerfile
-    container_name: omni-platform
-    restart: always
+    restart: unless-stopped
+    mem_limit: 1g
+    stop_grace_period: 45s
     depends_on:
       postgres:
         condition: service_healthy
       kafka:
-        condition: service_started
-      minio:
         condition: service_healthy
-    ports:
-      - '8080:8080'
-    env_file:
-      - .env
-      - apps/core/.env
+      minio-init:
+        condition: service_completed_successfully
     environment:
-      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
-      SPRING_DATASOURCE_URL: ${SPRING_DATASOURCE_URL:-jdbc:postgresql://postgres:5432/omni}
-      SPRING_DATASOURCE_USERNAME: ${SPRING_DATASOURCE_USERNAME:-postgres}
-      SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD:-postgres}
-      SPRING_KAFKA_BOOTSTRAP_SERVERS: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:-kafka:29092}
-      ANALYZER_BASE_URL: ${ANALYZER_BASE_URL:-http://analyzer:8000}
-      MINIO_ENDPOINT: ${MINIO_ENDPOINT:-http://minio:9000}
+      SPRING_PROFILES_ACTIVE: container
+      SPRING_FLYWAY_ENABLED: ${OMNI_FLYWAY_ENABLED:-false}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-omni}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-postgres}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      SERVER_SHUTDOWN: graceful
+      MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: health
+      ANALYZER_BASE_URL: http://analyzer:8000
+      MINIO_ENDPOINT: http://minio:9000
       MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
       MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin}
       MINIO_BUCKET: ${MINIO_BUCKET:-stock-data}
       SYSTEM_OPERATOR_UUID: ${SYSTEM_OPERATOR_UUID:-b252fe62-80f3-4df9-9734-5dc549705a25}
-      APP_SCHEDULER_MANUAL_TRIGGER_ALLOW_LIST: ${APP_SCHEDULER_MANUAL_TRIGGER_ALLOW_LIST:-}
-    volumes:
-      - ./apps/core/src:/app/src:ro
+      APP_SEED_JOB_DEFINITIONS_ENABLED: ${OMNI_SEED_JOBS:-false}
+      OUTPUT_READINESS_API_TOKEN: ${OUTPUT_READINESS_API_TOKEN:?Set OUTPUT_READINESS_API_TOKEN}
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:8080/actuator/health]
+      interval: 5s
+      timeout: 5s
+      retries: 18
+      start_period: 20s
 
   analyzer:
+    <<: *python-service
+    env_file:
+      - path: ./apps/analyzer/.env
+        required: false
     build:
       context: .
-      dockerfile: apps/analyzer/Dockerfile
-    container_name: omni-analyzer
-    restart: always
-    depends_on:
-      kafka:
-        condition: service_started
-      postgres:
-        condition: service_healthy
-      minio:
-        condition: service_healthy
-    ports:
-      - '8000:8000'
-    env_file:
-      - .env
-      - apps/analyzer/.env
+      dockerfile: configs/docker/python.Dockerfile
+      args:
+        SERVICE: analyzer
+        PROJECT: analyzer
+    depends_on: *worker-dependencies
     environment:
-      DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://postgres:postgres@postgres:5432/omni}
-      S3_ENDPOINT_URL: ${S3_ENDPOINT_URL:-http://minio:9000}
-      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-minioadmin}
-      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-minioadmin}
-      S3_BUCKET_NAME: ${S3_BUCKET_NAME:-stock-data}
-      KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:-kafka:29092}
-      MINIO_ENDPOINT: ${MINIO_ENDPOINT:-http://minio:9000}
-      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
-      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin}
-      MINIO_BUCKET: ${MINIO_BUCKET:-stock-data}
-      METADATA_KAFKA_ENABLED: ${METADATA_KAFKA_ENABLED:-true}
-    volumes:
-      - ./apps/analyzer/app:/app/app:ro
+      <<: *python-environment
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-omni}
+      OUTPUT_READINESS_RECONCILE_TOKEN: ${OUTPUT_READINESS_RECONCILE_TOKEN:-}
 
   ingestor:
+    <<: *python-service
+    env_file:
+      - path: ./apps/ingestor/.env
+        required: false
     build:
       context: .
-      dockerfile: apps/ingestor/Dockerfile
-    container_name: omni-ingestor
-    restart: always
-    depends_on:
-      kafka:
-        condition: service_started
-      minio:
-        condition: service_healthy
+      dockerfile: configs/docker/python.Dockerfile
+      args:
+        SERVICE: ingestor
+        PROJECT: ingestor
+    depends_on: *worker-dependencies
+    environment: *python-environment
+
+  query-service:
+    <<: *python-service
     env_file:
-      - .env
-      - apps/ingestor/.env
+      - path: ./apps/query-service/.env
+        required: false
+    build:
+      context: .
+      dockerfile: configs/docker/python.Dockerfile
+      args:
+        SERVICE: query-service
+        PROJECT: omni-query-service
+    depends_on:
+      platform:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
     environment:
-      KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:-kafka:29092}
-      S3_ENDPOINT_URL: ${S3_ENDPOINT_URL:-http://minio:9000}
-      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-minioadmin}
-      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-minioadmin}
-      S3_BUCKET_NAME: ${S3_BUCKET_NAME:-stock-data}
-      MINIO_ENDPOINT: ${MINIO_ENDPOINT:-http://minio:9000}
-      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
-      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin}
-      MINIO_BUCKET: ${MINIO_BUCKET:-stock-data}
+      <<: *python-environment
+      QUERY_DB_PATH: /var/lib/omni-query/query-service.sqlite3
     volumes:
-      - ./apps/ingestor/app:/app/app:ro
+      - ${OMNI_QUERY_DATA_DIR:-./apps/query-service/data}:/var/lib/omni-query
+    healthcheck:
+      test: [CMD, python, -c, "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/openapi.json', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
+  console:
+    build:
+      context: .
+      dockerfile: apps/omni-console/Dockerfile
+    depends_on:
+      platform:
+        condition: service_healthy
+      query-service:
+        condition: service_healthy
+    restart: unless-stopped
+    environment:
+      SYSTEM_OPERATOR_UUID: ${SYSTEM_OPERATOR_UUID:-b252fe62-80f3-4df9-9734-5dc549705a25}
+    ports:
+      - "127.0.0.1:${OMNI_CONSOLE_PORT:-5173}:8080"
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:8080/]
+      interval: 5s
+      timeout: 3s
+      retries: 12

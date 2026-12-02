@@ -1,35 +1,16 @@
-# Multi-stage build for Java Spring Boot application
-FROM gradle:8-jdk21 AS builder
+FROM eclipse-temurin:21-jdk@sha256:928e6025be4491872ec701d072bf7a0699a91555b7a346b02b54f3729d832bea AS build
+WORKDIR /workspace/apps/core
+COPY apps/core/build.gradle.kts apps/core/settings.gradle.kts apps/core/gradlew ./
+COPY apps/core/gradle ./gradle
+COPY apps/core/src ./src
+RUN sh ./gradlew --no-daemon bootJar
 
-WORKDIR /build
-
-# Copy gradle files for dependency caching
-COPY apps/core/build.gradle apps/core/settings.gradle /build/
-COPY apps/core/gradle /build/gradle
-
-# Download dependencies (cached layer)
-RUN gradle dependencies --no-daemon || true
-
-# Copy source code
-COPY apps/core/src /build/src
-
-# Build the application
-RUN gradle bootJar --no-daemon
-
-# Runtime stage
-FROM eclipse-temurin:21-jre-alpine
-
-WORKDIR /app
-
-# Create non-root user
-RUN addgroup -S spring && adduser -S spring -G spring
+FROM eclipse-temurin:21-jre-alpine@sha256:5d7689f47d670aca766b9503a70bccc2d73b4eb9221ae8f714ae958313c4ce70
+RUN addgroup -S spring && adduser -S -G spring spring
+WORKDIR /workspace/apps/core
+COPY --from=build /workspace/apps/core/build/libs/*.jar /app/application.jar
+COPY configs/shared /workspace/configs/shared
+COPY database/migrations /workspace/database/migrations
 USER spring:spring
-
-# Copy the built JAR from builder stage
-COPY --from=builder /build/build/libs/*.jar /app/application.jar
-
 EXPOSE 8080
-
-# Run the Spring Boot application
 ENTRYPOINT ["java", "-jar", "/app/application.jar"]
-CMD ["--spring.profiles.active=dev"]

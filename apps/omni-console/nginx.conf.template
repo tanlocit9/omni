@@ -1,0 +1,28 @@
+server {
+    listen 8080;
+    root /usr/share/nginx/html;
+    resolver 127.0.0.11 valid=5s ipv6=off;
+
+    location /api/platform/api/ {
+        set $platform http://platform:8080;
+        rewrite ^/api/platform(/api/.*)$ $1 break;
+        proxy_set_header X-Omni-User "${SYSTEM_OPERATOR_UUID}";
+        proxy_set_header Authorization "";
+        proxy_pass $platform;
+    }
+
+    location /api/query/v1/ {
+        set $query http://query-service:8000;
+        rewrite ^/api/query(/v1/.*)$ $1 break;
+        proxy_set_header X-Omni-User "${SYSTEM_OPERATOR_UUID}";
+        proxy_pass $query;
+    }
+
+    location /api/ {
+        return 404;
+    }
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}

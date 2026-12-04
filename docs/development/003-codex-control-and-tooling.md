@@ -106,12 +106,14 @@ test evidence and test permission is not owner attestation.
 
 ## Shared Repository Skills
 
-Canonical repository skills live in [`.agents/skills`](../../.agents/skills), so
-Codex, Claude, Zoo/Roo and other coding agents use the same maintained instructions.
-Editor-specific rules may link to those entrypoints but must not keep separate
-workflow copies under `.roo/skills` or `.claude/skills`. `.agent` remains ignored generated/local state;
-it is not a skill directory. Existing skill names and explicit invocation boundaries
-are preserved.
+Canonical repository skills live in [`.agents/skills`](../../.agents/skills).
+Roo Code 3.54.0 discovers these skills directly when Omni is opened as the
+workspace root. Add or update shared skills in that directory so Roo Code and
+Codex read the same `SKILL.md` files. Keep editor-specific guidance in its rule
+files. A same-name project skill under `.roo/skills` or `.roo/skills-<mode>`
+can override the shared skill in Roo Code, so keep shared workflows in the
+canonical directory. See the [Roo Code skills documentation](https://roocodeinc.github.io/Roo-Code/features/skills/).
+`.agent` remains ignored generated/local state.
 
 The 2026-10-24 migration reconciled both Zoo skills: `manual-verification-handoff`
 was byte-identical to its shared copy; `update-implementation-plans` already had
@@ -129,7 +131,7 @@ consistency or increment acceptance verification. The migrated entrypoints use
 lowercase hyphenated names and `SKILL.md`, discover available graph tools, respect
 the repository verification gate and avoid rigid tool-call/output quotas.
 `CLAUDE.md` points to the shared directory; the old skill copies are removed while
-other Claude configuration is retained. There are now 12 shared skill entrypoints.
+other Claude configuration is retained. This migration brought the shared total to 12.
 
 This documentation/skill-location change affects agent workflow only. Platform,
 Analyzer, Ingestor, Query Service, Console, contracts/libraries, persistence,

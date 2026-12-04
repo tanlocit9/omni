@@ -270,7 +270,7 @@ JobRun planner activation/rollback and lease/configuration safety are described 
 - Every implementation plan follows `governance/001-implementation-plan-standard.md`.
 - Register every non-ADR content document under `docs/` in `INDEX.md`; keep architecture decisions in `adr/README.md`.
 - Restart numbering at `001` in each subject folder, match registry entries to their `NNN-` filename prefixes, and never reuse assigned numbers within a folder.
-- Architecture/contract/workflow changes must review `AGENTS.md`, `CLAUDE.md` and `.roo/rules/` so coding-agent guidance does not drift from the codebase.
+- Architecture/contract/workflow changes must review `AGENTS.md`, `CLAUDE.md` and the relevant shared skills so coding-agent guidance stays aligned with the codebase.
 
 ## Technical-debt priority and review
 

@@ -5,17 +5,43 @@ import { DatasetExplorer } from './components/DatasetExplorer';
 import { JobsPanel } from './components/JobsPanel';
 import { SqlConsole } from './components/SqlConsole';
 import { DashboardPage } from './dashboard/DashboardPage';
-import { WorkOperations } from './operations/WorkOperations';
+import { WorkOperations, type WorkView } from './operations/WorkOperations';
 
-type View = 'explorer' | 'sql' | 'jobs' | 'dashboard' | 'work';
+type View = 'explorer' | 'sql' | 'jobs' | 'dashboard' | WorkView;
 
-const navigation: { id: View; label: string }[] = [
-  { id: 'dashboard', label: 'Market Dashboard' },
-  { id: 'jobs', label: 'Jobs' },
-  { id: 'work', label: 'Work Operations' },
-  { id: 'explorer', label: 'Dataset Explorer' },
-  { id: 'sql', label: 'SQL Console' },
+function isWorkView(view: View): view is WorkView {
+  return (
+    view === 'work' ||
+    view === 'backfill' ||
+    view === 'requests' ||
+    view === 'diagnostics'
+  );
+}
+
+const navigationGroups: {
+  label: string;
+  items: { id: View; label: string }[];
+}[] = [
+  {
+    label: 'Operations',
+    items: [
+      { id: 'requests', label: 'Requests' },
+      { id: 'backfill', label: 'Backfill' },
+      { id: 'jobs', label: 'Job Definitions' },
+      { id: 'diagnostics', label: 'Diagnostics' },
+      { id: 'work', label: 'Work Operations' },
+    ],
+  },
+  {
+    label: 'Data',
+    items: [
+      { id: 'explorer', label: 'Dataset Explorer' },
+      { id: 'sql', label: 'SQL Console' },
+    ],
+  },
+  { label: 'Market', items: [{ id: 'dashboard', label: 'Market Review' }] },
 ];
+const navigation = navigationGroups.flatMap((group) => group.items);
 
 function readRoute(): { view: View; requestId: string | null } {
   const params = new URLSearchParams(window.location.search);
@@ -84,19 +110,26 @@ export function App() {
           PRIVATE
         </div>
       </header>
-      <nav
-        aria-label="Console sections"
-        className="flex flex-wrap gap-1 border-0 border-b border-solid border-console-line bg-console-panel px-(--page-gutter) py-2"
-      >
-        {navigation.map((item) => (
-          <button
-            key={item.id}
-            className={view === item.id ? 'active' : ''}
-            aria-current={view === item.id ? 'page' : undefined}
-            onClick={() => navigate(item.id)}
+      <nav aria-label="Console sections" className="console-navigation">
+        {navigationGroups.map((group) => (
+          <div
+            className="console-navigation-group"
+            key={group.label}
+            role="group"
+            aria-label={group.label}
           >
-            {item.label}
-          </button>
+            <p aria-hidden="true">{group.label}</p>
+            {group.items.map((item) => (
+              <button
+                key={item.id}
+                className={view === item.id ? 'active' : ''}
+                aria-current={view === item.id ? 'page' : undefined}
+                onClick={() => navigate(item.id)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
         ))}
       </nav>
       <div className="console-content mx-auto w-full min-w-0 max-w-[1720px] px-(--page-gutter) pt-6 pb-10 [@media(max-width:760px)]:pt-4 [@media(max-width:760px)]:pb-7.5">
@@ -108,10 +141,13 @@ export function App() {
         )}
         {view === 'sql' && <SqlConsole manifest={manifest} />}
         {view === 'jobs' && <JobsPanel onOpenWork={() => navigate('work')} />}
-        {view === 'work' && (
+        {isWorkView(view) && (
           <WorkOperations
+            view={view}
             requestId={requestId}
-            onRequestChange={(id) => navigate('work', id)}
+            onRequestChange={(id) =>
+              navigate(view === 'work' ? 'work' : 'requests', id)
+            }
           />
         )}
         {view === 'dashboard' && <DashboardPage />}

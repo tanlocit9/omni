@@ -95,14 +95,23 @@ summary:focus-visible {
   border-radius: 50%;
 }
 
-.app-shell > nav > button {
+.console-navigation {
+  @apply flex flex-wrap gap-x-4 gap-y-2 border-0 border-b border-solid border-console-line bg-console-panel px-(--page-gutter) py-2;
+}
+.console-navigation-group {
+  @apply flex flex-wrap items-center gap-1;
+}
+.console-navigation-group > p {
+  @apply m-0 px-2 text-xs font-semibold uppercase tracking-wide text-console-muted;
+}
+.console-navigation-group > button {
   @apply min-h-10 rounded-[7px] border border-solid border-transparent bg-transparent px-3.5 text-[13px] font-semibold text-console-muted;
 }
-.app-shell > nav > button:hover {
+.console-navigation-group > button:hover {
   color: #e8eeeb;
   background: var(--panel-2);
 }
-.app-shell > nav > button.active {
+.console-navigation-group > button.active {
   color: var(--accent);
   border-color: #325745;
   background: var(--accent-soft);
@@ -139,7 +148,11 @@ summary:focus-visible {
     align-items: stretch;
     padding-inline: 0.7rem;
   }
-  .app-shell > nav > button {
+  .console-navigation-group {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .console-navigation-group > button {
     text-align: start;
   }
   .app-shell > .console-content {
@@ -1037,7 +1050,7 @@ tbody tr:focus-within {
 }
 
 @media (max-width: 760px) {
-  .app-shell > nav > button {
+  .console-navigation-group > button {
     padding-inline: 10px;
   }
   .dashboard-hero {
@@ -1076,10 +1089,10 @@ tbody tr:focus-within {
 }
 
 .work-operations {
-  @apply grid gap-4.5;
+  @apply grid min-w-0 gap-3.5 md:gap-4.5;
 }
 .work-panel {
-  @apply min-w-0 p-5;
+  @apply min-w-0 p-3.5 md:p-5;
 }
 .work-panel h3 {
   margin-top: 0;
@@ -1248,6 +1261,16 @@ tbody tr:focus-within {
   background: var(--accent);
   border-color: var(--accent);
   font-weight: 700;
+}
+.request-identity {
+  @apply grid gap-3 rounded-md bg-console-inset p-3 sm:grid-cols-3;
+}
+.request-identity dt {
+  @apply text-xs text-console-muted;
+}
+.request-identity dd {
+  @apply m-0 mt-1;
+  overflow-wrap: anywhere;
 }
 .work-panel code {
   overflow-wrap: anywhere;

@@ -126,6 +126,7 @@ export function CalendarGrid({
               className="calendar-day calendar-date"
               data-day={date}
               data-coverage={status}
+              data-inspected={selected === date || undefined}
               aria-pressed={
                 picked
                   ? picked.includes(date)
@@ -207,8 +208,8 @@ export function CalendarGrid({
             />
           ) : activeRange ? (
             <>
-              <span>
-                {activeRange.from} – {activeRange.to}
+              <span role="status">
+                Selected range: {activeRange.from} – {activeRange.to}
               </span>
               <button
                 type="button"

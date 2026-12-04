@@ -125,6 +125,41 @@ describe('App', () => {
     expect(new URLSearchParams(window.location.search).get('keep')).toBe('yes');
   });
 
+  it('opens a request-only deep link even when the catalog is empty', async () => {
+    window.history.replaceState(null, '', '/?requestId=%20request-linked%20');
+    render(<App />);
+
+    expect(
+      await screen.findByRole('heading', { name: 'Request detail' })
+    ).toBeInTheDocument();
+    expect(screen.getByText('request-linked')).toBeInTheDocument();
+  });
+
+  it('prioritizes an explicit non-work view over an incidental request ID', async () => {
+    window.history.replaceState(
+      null,
+      '',
+      '/?view=explorer&requestId=request-other'
+    );
+    render(<App />);
+
+    expect(
+      await screen.findByText('No metadata partition found.')
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: 'Request detail' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('falls back to Explorer only when navigation is implicit', async () => {
+    render(<App />);
+
+    expect(
+      await screen.findByText('No metadata partition found.')
+    ).toBeInTheDocument();
+    expect(new URLSearchParams(window.location.search).has('view')).toBe(false);
+  });
+
   it('follows browser history route changes and persists manual navigation', async () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Work Operations' }));
@@ -142,17 +177,17 @@ describe('App', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('history-request')).toBeInTheDocument();
   });
-  it('opens on the fixed Market Dashboard', () => {
+  it('opens on Market Review before implicit catalog fallback', () => {
     render(<App />);
 
     expect(
       screen.getByRole('heading', { name: 'Omni Console' })
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: 'Market Dashboard' })
+      screen.getByRole('heading', { name: 'Market Review' })
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Market Dashboard' })
+      screen.getByRole('button', { name: 'Market Review' })
     ).toHaveAttribute('aria-current', 'page');
     expect(screen.getByText('Market breadth')).toBeInTheDocument();
     expect(screen.getByText('Data freshness')).toBeInTheDocument();
@@ -161,10 +196,34 @@ describe('App', () => {
     expect(screen.getByText('Signal history')).toBeInTheDocument();
   });
 
+  it.each(['requests', 'backfill', 'diagnostics'])(
+    'does not mount unrelated operations views for %s',
+    (view) => {
+      const fetch = vi.mocked(globalThis.fetch);
+      fetch.mockClear();
+      window.history.replaceState(null, '', `/?view=${view}`);
+      render(<App />);
+
+      expect(
+        screen.queryByRole('region', { name: 'Backfill calendar' }) !== null
+      ).toBe(view === 'backfill');
+      const urls = fetch.mock.calls.map(([input]) => String(input));
+      expect(urls.some((url) => url.includes('/atomic-work/snapshot'))).toBe(
+        view === 'diagnostics'
+      );
+      expect(urls.some((url) => url.includes('/atomic-work/requests'))).toBe(
+        view === 'requests'
+      );
+      expect(
+        urls.some((url) => url.includes('/atomic-work/published-unfinished'))
+      ).toBe(view === 'diagnostics');
+    }
+  );
+
   it.each([
     ['Dataset Explorer', 'Datasets'],
     ['SQL Console', 'SQL Console'],
-    ['Jobs', 'Job catalog'],
+    ['Job Definitions', 'Job catalog'],
     ['Work Operations', 'Work Operations'],
   ])('keeps %s reachable', (buttonName, expectedHeading) => {
     render(<App />);
@@ -192,14 +251,17 @@ describe('App', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('returns to the Market Dashboard after using an operator tool', () => {
+  it('returns to Market Review using the original dashboard route ID', () => {
     render(<App />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Dataset Explorer' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Market Dashboard' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Market Review' }));
 
+    expect(new URLSearchParams(window.location.search).get('view')).toBe(
+      'dashboard'
+    );
     expect(
-      screen.getByRole('heading', { name: 'Market Dashboard' })
+      screen.getByRole('heading', { name: 'Market Review' })
     ).toBeInTheDocument();
   });
 });

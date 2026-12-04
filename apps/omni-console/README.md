@@ -117,10 +117,32 @@ For session-based use, continuous fleet rollout/recovery qualification and 12-ho
 reconciliation activation are deferred under
 [TD-020](../../docs/technical-debt/020-session-runtime-operations.md). Manual request
 inspection, authoritative proofs and affected-scope write safety remain required.
-Current views are Market Dashboard, Jobs, Work Operations, Dataset Explorer
-and SQL Console. Manual EOD Data Health scanning is planned under P13-I3; no
-current scan view/API is implied by this guide. The UI source/tests do not
-establish a live browser/backend rollout.
+
+### Current navigation
+
+- **Operations:** **Requests** shows the bounded request list, selected request
+  detail, and attempt evidence. **Backfill** offers the calendar and request form;
+  acceptance opens the exact request in **Requests**, without loading the
+  Diagnostics snapshot. **Job Definitions** remains a read-only catalog, and
+  **Diagnostics** shows the bounded snapshot and published-unfinished inventory.
+  **Work Operations** still combines Backfill, Requests and Diagnostics for
+  existing bookmarks.
+- **Data:** **Dataset Explorer** and **SQL Console** retain their existing routes
+  and version-pinned handoff.
+- **Market:** **Market Review** retains the existing widgets and remains the
+  default, with the existing empty-catalog fallback for implicit navigation only.
+
+New request links can use `?view=requests&requestId=<UUID>`. Existing
+`?view=work&requestId=<UUID>` and request-only links still open the combined view.
+`?view=jobs` and `?view=dashboard` remain valid despite the label changes.
+Backfill admission, request state, member settlement, exact-attempt READY proof,
+and publication are separate evidence. A bounded list is not a global count.
+
+The refactor does not deliver Phase 13 stage/Overview metrics or change the
+startup view. P13-I3 Data Health, browser definition/execution graphs, and generic
+manual triggers remain unavailable. No API, configuration, or deployment changes
+are required for the navigation refactor. UI source/tests do not establish a live
+browser/backend rollout.
 
 ### Styling
 
@@ -252,10 +274,11 @@ queries, and Platform-owned job operations.
 
 ## Planned Phase 13 order
 
-Current source still opens on the fixed Market Dashboard. Owner-approved
-[Plan 029](../../docs/plans/029-operator-trust-console.md) plans to replace that
-product order with **Job Operations → Data Health → small Market Review** after the
-owning increments are implemented and verified. The shell depends on P13-I2, not P13-I3; Data Health is explicitly unavailable until its API ships.
+Current source still opens on the existing Market Review widgets by default.
+Owner-approved [Plan 029](../../docs/plans/029-operator-trust-console.md) plans to
+replace that product order with **Job Operations → Data Health → small Market
+Review** after the owning increments are implemented and verified. The shell
+requires P13-I2, not P13-I3; Data Health remains unavailable until its API ships.
 
 Job Operations will show truthful stage counts, daily jobs/minute as the primary
 throughput unit, jobs/hour, jobs/day, duration percentiles, scheduler-outbox lag,

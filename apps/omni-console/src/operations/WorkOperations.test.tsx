@@ -136,6 +136,29 @@ describe('Work Operations', () => {
       ).not.toBeInTheDocument();
     }
   );
+  it('hands the accepted ID and refresh token to Requests without loading diagnostics', () => {
+    const onRequestChange = vi.fn();
+    const { rerender } = render(
+      <WorkOperations view="backfill" onRequestChange={onRequestChange} />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'New backfill' }));
+    const form = screen.getByRole('button', {
+      name: 'Submit backfill fixture',
+    });
+    fireEvent.click(form);
+    expect(onRequestChange).toHaveBeenCalledWith('accepted-request');
+
+    rerender(<WorkOperations view="requests" requestId="accepted-request" />);
+    expect(
+      screen.getByText('Selected request: accepted-request')
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('request-refresh')).toHaveTextContent(
+      '1:accepted-request'
+    );
+    expect(getAtomicSnapshot).not.toHaveBeenCalled();
+    expect(getPublishedUnfinished).not.toHaveBeenCalled();
+  });
+
   it('refreshes requests and the diagnostic window after acceptance', async () => {
     render(<WorkOperations />);
     await screen.findByText('No attempts in this sample match the filters.');

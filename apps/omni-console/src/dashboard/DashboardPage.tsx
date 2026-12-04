@@ -21,7 +21,7 @@ export function DashboardPage() {
       <section className="dashboard-hero">
         <div>
           <p className="eyebrow">Market intelligence</p>
-          <h2 id="dashboard-title">Market Dashboard</h2>
+          <h2 id="dashboard-title">Market Review</h2>
           <p className="dashboard-intro">
             A fixed, dataset-owned view of market context. Widgets appear as
             their bounded Query Service contracts are delivered.

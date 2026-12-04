@@ -92,11 +92,6 @@ function DetailContent({ requestId, onClose, onInspectWork }: Props) {
         </div>
       </div>
       <code>{requestId}</code>
-      <p className="muted">
-        Times are in Asia/Ho_Chi_Minh. This endpoint loads the complete member
-        and graph response. Frontend pages limit rendered rows only. Refresh is
-        manual.
-      </p>
       {!detail && !error && <p role="status">Loading request detail…</p>}
       {error && (
         <p role="alert" className="callout warning">
@@ -125,16 +120,33 @@ function DetailContent({ requestId, onClose, onInspectWork }: Props) {
               </strong>
             </div>
           </div>
-          <p>
-            Execution: <code>{detail.request.executionId}</code>
-          </p>
-          <p>
-            Target definition: <code>{detail.request.targetDefinitionId}</code>
-          </p>
-          <p>Created: {timestamp(detail.request.createdAt)}</p>
+          <dl className="request-identity">
+            <div>
+              <dt>Execution</dt>
+              <dd>
+                <code>{detail.request.executionId}</code>
+              </dd>
+            </div>
+            <div>
+              <dt>Target definition</dt>
+              <dd>
+                <code>{detail.request.targetDefinitionId}</code>
+              </dd>
+            </div>
+            <div>
+              <dt>Created</dt>
+              <dd>{timestamp(detail.request.createdAt)}</dd>
+            </div>
+          </dl>
           <p className="muted">
             Request closure, member settlement and output READY are separate
             observations.
+          </p>
+          <h4>Members and attempt evidence</h4>
+          <p className="muted">
+            Times are in Asia/Ho_Chi_Minh. This endpoint loads the complete
+            member and graph response. Frontend pages limit rendered rows only.
+            Refresh is manual.
           </p>
           <div className="work-toolbar">
             <label>

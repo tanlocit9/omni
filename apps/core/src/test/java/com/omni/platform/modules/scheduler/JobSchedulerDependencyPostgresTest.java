@@ -7,13 +7,14 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.DayOfWeek;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
@@ -178,8 +179,9 @@ class JobSchedulerDependencyPostgresTest {
                                     .contains("DEPENDENCY_WAITING");
                         });
 
-        manifestReader.put(hpgRef, readyManifest(hpgRef, "sha256:eod-hpg"));
-        manifestReader.put(vnmRef, readyManifest(vnmRef, "sha256:eod-vnm"));
+        LocalDate day = configuredDay(job);
+        manifestReader.put(hpgRef, readyManifest(hpgRef, "sha256:eod-hpg"), Set.of(day));
+        manifestReader.put(vnmRef, readyManifest(vnmRef, "sha256:eod-vnm"), Set.of(day));
         makeOutboxRetryDue();
 
         outboxDispatcher.dispatchBatch(Instant.now());
@@ -226,9 +228,10 @@ class JobSchedulerDependencyPostgresTest {
         DatasetRef readyRef = DatasetRef.of("eod", Map.of("exchange", "hose", "code", "vnm"));
         saveSymbol("HPG", "HOSE");
         saveSymbol("VNM", "HOSE");
-        saveDueIndicatorsJob();
+        JobDefinition job = saveDueIndicatorsJob();
         scheduler.scan();
-        manifestReader.put(readyRef, readyManifest(readyRef, "sha256:eod-vnm"));
+        manifestReader.put(
+                readyRef, readyManifest(readyRef, "sha256:eod-vnm"), Set.of(configuredDay(job)));
 
         assertThat(outboxService.findCandidates(Instant.now().plusSeconds(1), 10))
                 .hasSize(2)
@@ -428,7 +431,7 @@ class JobSchedulerDependencyPostgresTest {
         var intent = outboxRepository.findAll().getFirst();
         UUID intentId = intent.getId();
         String frozenPayload = intent.getPayload();
-        LocalDate day = LocalDate.parse(config.get("dateFrom").toString());
+        LocalDate day = configuredDay(job);
         DatasetRef input = switch (type) {
             case PRECOMPUTE_SECTOR_FEATURES -> DatasetRef.of("symbol-features",
                     Map.of("exchange", "hose", "code", "hpg", "timeframe", "1d"));
@@ -438,22 +441,21 @@ class JobSchedulerDependencyPostgresTest {
         };
         // Unrelated READY data must not satisfy the missing partition.
         DatasetRef unrelated = DatasetRef.of("eod", Map.of("exchange", "hose", "code", "vnm"));
-        manifestReader.put(unrelated, readyManifest(unrelated, "sha256:unrelated"));
+        manifestReader.put(unrelated, readyManifest(unrelated, "sha256:unrelated"), Set.of(day));
         outboxDispatcher.dispatchBatch(Instant.now());
         assertThat(outboxRepository.findById(intentId).orElseThrow().getStatus())
                 .isEqualTo(SchedulerOutboxMessage.Status.PENDING);
         assertThat(outboxRepository.findById(intentId).orElseThrow().getAttempts()).isZero();
         verify(kafkaPublisher, times(0)).publishSerializedAndWait(anyString(), anyString(), anyString(), any());
         // READY at an older day is insufficient, even if a later timestamp exists elsewhere.
-        manifestReader.put(input, readyManifest(input, "sha256:old"));
-        manifestReader.coverage.put(input, java.util.Set.of(day.minusDays(1), day.plusDays(1)));
+        manifestReader.put(
+                input, readyManifest(input, "sha256:old"), Set.of(day.minusDays(1), day.plusDays(1)));
         makeOutboxRetryDue();
         outboxDispatcher.dispatchBatch(Instant.now());
         assertThat(outboxRepository.findById(intentId).orElseThrow().getStatus())
                 .isEqualTo(SchedulerOutboxMessage.Status.PENDING);
         verify(kafkaPublisher, times(0)).publishSerializedAndWait(anyString(), anyString(), anyString(), any());
-        manifestReader.put(input, readyManifest(input, "sha256:current"));
-        manifestReader.coverage.put(input, java.util.Set.of(day));
+        manifestReader.put(input, readyManifest(input, "sha256:current"), Set.of(day));
         makeOutboxRetryDue();
         outboxDispatcher.dispatchBatch(Instant.now());
         var published = outboxRepository.findById(intentId).orElseThrow();
@@ -489,6 +491,10 @@ class JobSchedulerDependencyPostgresTest {
             day = day.minusDays(1);
         job.setConfigJson(Map.of("dateFrom", day.toString(), "dateTo", day.toString()));
         return jobRepository.saveAndFlush(job);
+    }
+
+    private static LocalDate configuredDay(JobDefinition job) {
+        return LocalDate.parse(job.getConfigJson().get("dateFrom").toString());
     }
 
     void makeOutboxRetryDue() {
@@ -549,15 +555,14 @@ class JobSchedulerDependencyPostgresTest {
     static final class InMemoryManifestReader implements ManifestReader {
 
         private final Map<DatasetRef, DatasetManifest> manifests = new ConcurrentHashMap<>();
-        private final Map<DatasetRef, java.util.Set<java.time.LocalDate>> coverage =
-                new ConcurrentHashMap<>();
+        private final Map<DatasetRef, Set<LocalDate>> coverage = new ConcurrentHashMap<>();
 
         @Override
-        public boolean coversDate(DatasetRef ref, String version, java.time.LocalDate day) {
+        public boolean coversDate(DatasetRef ref, String version, LocalDate day) {
             var manifest = manifests.get(ref);
             return manifest != null
                     && manifest.dataVersion().equals(version)
-                    && coverage.getOrDefault(ref, java.util.Set.of()).contains(day);
+                    && coverage.getOrDefault(ref, Set.of()).contains(day);
         }
 
         @Override
@@ -565,14 +570,9 @@ class JobSchedulerDependencyPostgresTest {
             return Optional.ofNullable(manifests.get(datasetRef));
         }
 
-        void put(DatasetRef ref, DatasetManifest manifest) {
+        void put(DatasetRef ref, DatasetManifest manifest, Set<LocalDate> coveredDays) {
             manifests.put(ref, manifest);
-            coverage.put(
-                    ref,
-                    java.util.Set.of(
-                            java.time.LocalDate.now(
-                                    com.omni.platform.modules.scheduler.expansion.WorkExpansion
-                                            .ZONE)));
+            coverage.put(ref, coveredDays);
         }
 
         void clear() {

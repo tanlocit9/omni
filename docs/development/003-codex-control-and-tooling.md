@@ -78,6 +78,16 @@ or an API key is missing, continue locally and report the fallback. A configured
 profile alone does not prove a successful invocation. This documentation update
 does not verify host setup or worker execution.
 
+### Read-only parallel review via 9Router
+
+Use the [`omni-parallel-review`](../../.agents/skills/omni-parallel-review/SKILL.md)
+skill to send two explicitly approved, bounded review prompts to user-selected
+routes concurrently. Codex prepares the excerpts and validates the reports.
+The helper defaults to a network-free dry run and only sends to a local
+gateway when explicitly enabled. It does not run coding agents, grant them
+repository access, or replace the `cheap_worker` flow. Payloads can still reach
+the selected upstream providers; keep credentials and route settings local.
+
 ## Worktree Inspection Boundary
 
 Follow [AGENTS.md](../../AGENTS.md#worktree-inspection-boundary) when coordinating

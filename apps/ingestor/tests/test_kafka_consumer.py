@@ -4,6 +4,7 @@ from unittest.mock import AsyncMock, Mock
 
 import pytest
 from aiokafka import TopicPartition
+from py_common.config import ConsumerGroup
 
 from app.kafka_consumer import consume_loop
 from app.messaging.consumer import IngestorKafkaRoutingService
@@ -193,18 +194,26 @@ async def test_startup_retains_first_batch_and_retries_client_start_failure(
     monkeypatch,
 ):
     service = IngestorKafkaRoutingService(kafka_settings())
-    failed, consumer, producer = Consumer([]), Consumer([]), AsyncMock()
+    first, failed, symbols, prices = (Consumer([]) for _ in range(4))
+    producer = AsyncMock()
     failed.start.side_effect = RuntimeError("broker unavailable")
     factory = "app.messaging.consumer.KafkaClientFactory."
-    monkeypatch.setattr(
-        factory + "create_consumer", Mock(side_effect=[failed, consumer])
-    )
+    create_consumer = Mock(side_effect=[first, failed, symbols, prices])
+    monkeypatch.setattr(factory + "create_consumer", create_consumer)
     monkeypatch.setattr(factory + "create_producer", Mock(return_value=producer))
-    actual_consumer, actual_producer = await service._start_kafka_clients()
-    assert actual_consumer is consumer and actual_producer is producer
-    failed.stop.assert_awaited_once()
-    consumer.getmany.assert_not_awaited()
-    failed.getmany.assert_not_awaited()
+    actual_consumers, actual_producer = await service._start_kafka_clients()
+    assert actual_consumers == [symbols, prices] and actual_producer is producer
+    assert [call.args[1] for call in create_consumer.call_args_list] == [
+        ["topic-sync-symbols"],
+        ["topic-sync-stock-prices", "topic-sync-intraday-eod"],
+    ] * 2
+    assert {call.kwargs["group_id"] for call in create_consumer.call_args_list} == {
+        ConsumerGroup.INGESTOR.for_topic("sync-jobs")
+    }
+    for abandoned in (first, failed):
+        abandoned.stop.assert_awaited_once()
+    for consumer in (first, failed, symbols, prices):
+        consumer.getmany.assert_not_awaited()
 
 
 @pytest.mark.anyio
@@ -222,7 +231,7 @@ async def test_run_commits_first_record_only_after_handler_status_ack(
     consumer = Consumer([message])
     producer = AsyncMock()
     service = IngestorKafkaRoutingService(kafka_settings())
-    service._start_kafka_clients = AsyncMock(return_value=(consumer, producer))
+    service._start_kafka_clients = AsyncMock(return_value=([consumer], producer))
     service._create_storage = AsyncMock(return_value=(object(), object()))
     monkeypatch.setattr("app.messaging.consumer.get_or_create_client", Mock())
     close = AsyncMock()
@@ -264,7 +273,7 @@ async def test_run_commits_first_record_only_after_handler_status_ack(
 async def test_storage_startup_failure_also_closes_started_kafka_clients(monkeypatch):
     service = IngestorKafkaRoutingService(kafka_settings())
     consumer, producer = Consumer([]), AsyncMock()
-    service._start_kafka_clients = AsyncMock(return_value=(consumer, producer))
+    service._start_kafka_clients = AsyncMock(return_value=([consumer], producer))
     service._create_storage = AsyncMock(side_effect=RuntimeError("storage unavailable"))
     monkeypatch.setattr("app.messaging.consumer.get_or_create_client", Mock())
     monkeypatch.setattr("app.messaging.consumer.close_cached_clients", AsyncMock())
@@ -281,7 +290,7 @@ async def test_cancelled_handler_does_not_commit_and_closes_clients(monkeypatch)
         Consumer([SimpleNamespace(topic="jobs", partition=0, offset=0)]),
         AsyncMock(),
     )
-    service._start_kafka_clients = AsyncMock(return_value=(consumer, producer))
+    service._start_kafka_clients = AsyncMock(return_value=([consumer], producer))
     service._create_storage = AsyncMock(return_value=(object(), object()))
     service._route_message = AsyncMock(side_effect=asyncio.CancelledError())
     monkeypatch.setattr("app.messaging.consumer.get_or_create_client", Mock())
@@ -306,14 +315,14 @@ async def test_cancel_during_initial_kafka_connection_closes_all_owned_resources
     monkeypatch,
 ):
     service = IngestorKafkaRoutingService(kafka_settings())
-    consumer, producer = AsyncMock(), AsyncMock()
+    consumer, other, producer = AsyncMock(), AsyncMock(), AsyncMock()
     consumer.start.side_effect = asyncio.CancelledError()
     close = AsyncMock()
     monkeypatch.setattr("app.messaging.consumer.get_or_create_client", Mock())
     monkeypatch.setattr("app.messaging.consumer.close_cached_clients", close)
     monkeypatch.setattr(
         "app.messaging.consumer.KafkaClientFactory.create_consumer",
-        Mock(return_value=consumer),
+        Mock(side_effect=[consumer, other]),
     )
     monkeypatch.setattr(
         "app.messaging.consumer.KafkaClientFactory.create_producer",
@@ -322,6 +331,7 @@ async def test_cancel_during_initial_kafka_connection_closes_all_owned_resources
     with pytest.raises(asyncio.CancelledError):
         await service.run()
     assert not service.is_running
+    other.stop.assert_awaited_once()
     consumer.stop.assert_awaited_once()
     producer.stop.assert_awaited_once()
     close.assert_awaited_once()
@@ -333,12 +343,13 @@ async def test_client_construction_failure_retries_without_polling_or_leaking(
     monkeypatch, failure
 ):
     service = IngestorKafkaRoutingService(kafka_settings())
-    first, consumer, producer = Consumer([]), Consumer([]), AsyncMock()
+    first, abandoned_prices, symbols, prices = (Consumer([]) for _ in range(4))
+    producer = AsyncMock()
     factory = "app.messaging.consumer.KafkaClientFactory."
     make_consumer = Mock(
-        side_effect=[RuntimeError("construct"), consumer]
+        side_effect=[RuntimeError("construct"), symbols, prices]
         if failure == "consumer"
-        else [first, consumer]
+        else [first, abandoned_prices, symbols, prices]
     )
     make_producer = Mock(
         side_effect=[RuntimeError("construct"), producer]
@@ -347,10 +358,12 @@ async def test_client_construction_failure_retries_without_polling_or_leaking(
     )
     monkeypatch.setattr(factory + "create_consumer", make_consumer)
     monkeypatch.setattr(factory + "create_producer", make_producer)
-    assert await service._start_kafka_clients() == (consumer, producer)
+    assert await service._start_kafka_clients() == ([symbols, prices], producer)
     if failure == "producer":
         first.stop.assert_awaited_once()
-    consumer.getmany.assert_not_awaited()
+        abandoned_prices.stop.assert_awaited_once()
+    symbols.getmany.assert_not_awaited()
+    prices.getmany.assert_not_awaited()
 
 
 @pytest.mark.anyio
@@ -377,3 +390,80 @@ async def test_storage_is_validated_before_consumer_can_publish(monkeypatch):
     with pytest.raises(StorageValidationError):
         await service._create_storage()
     adapter.ensure_bucket.assert_not_awaited()
+
+
+@pytest.mark.anyio
+async def test_symbols_progress_while_price_waits_and_session_failure_cancels_symbols(
+    monkeypatch,
+):
+    from py_common.messaging import JobStatusMessage, utc_now
+
+    settings = kafka_settings()
+    symbols = Consumer(
+        [
+            SimpleNamespace(
+                topic=settings.topic_sync_symbols, partition=0, offset=offset
+            )
+            for offset in (2, 3)
+        ]
+    )
+    prices = Consumer(
+        [SimpleNamespace(topic=settings.topic_sync_stock_prices, partition=0, offset=7)]
+    )
+    producer = AsyncMock()
+    service = IngestorKafkaRoutingService(settings)
+    service._start_kafka_clients = AsyncMock(return_value=([symbols, prices], producer))
+    service._create_storage = AsyncMock(return_value=(object(), object()))
+    monkeypatch.setattr("app.messaging.consumer.get_or_create_client", Mock())
+    monkeypatch.setattr("app.messaging.consumer.close_cached_clients", AsyncMock())
+
+    price_started = asyncio.Event()
+    fail_price = asyncio.Event()
+    symbols_waiting = asyncio.Event()
+    symbols_cancelled = asyncio.Event()
+
+    async def handle(record):
+        if record.topic == settings.topic_sync_stock_prices:
+            price_started.set()
+            await fail_price.wait()
+            raise RuntimeError("price completion failed")
+        if record.offset == 3:
+            symbols_waiting.set()
+            try:
+                await asyncio.Event().wait()
+            finally:
+                symbols_cancelled.set()
+        await price_started.wait()
+        symbols.commit.assert_not_awaited()
+        return JobStatusMessage(
+            execution_id="00000000-0000-0000-0000-000000000001",
+            work_type="GLOBAL",
+            work_key="test",
+            status="SUCCESS",
+            started_at=utc_now(),
+            finished_at=utc_now(),
+        )
+
+    service._route_message = handle
+    session = asyncio.create_task(service.run())
+    try:
+        await asyncio.wait_for(symbols_waiting.wait(), timeout=5)
+        assert service.is_running
+        symbols.commit.assert_awaited_once_with(
+            {TopicPartition(settings.topic_sync_symbols, 0): 3}
+        )
+        prices.commit.assert_not_awaited()
+        fail_price.set()
+        with pytest.raises(RuntimeError, match="price completion failed"):
+            await asyncio.wait_for(session, timeout=5)
+        assert symbols_cancelled.is_set()
+        symbols.commit.assert_awaited_once()
+        prices.commit.assert_not_awaited()
+        symbols.stop.assert_awaited_once()
+        prices.stop.assert_awaited_once()
+        producer.stop.assert_awaited_once()
+        assert not service.is_running
+    finally:
+        if not session.done():
+            session.cancel()
+            await asyncio.gather(session, return_exceptions=True)

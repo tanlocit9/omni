@@ -175,7 +175,7 @@ async def test_intraday_adapter_calls_vci_provider_without_page_argument() -> No
             return expected
 
     class Quote:
-        _provider = Provider()
+        provider = Provider()
 
         def intraday(self, **kwargs):
             raise AssertionError("public vnstock facade must not be called")
@@ -191,6 +191,21 @@ async def test_intraday_adapter_calls_vci_provider_without_page_argument() -> No
     assert factory_calls == [{"symbol": "HPG", "source": "VCI"}]
     assert provider_calls == [{"page_size": 30_000}]
     pd.testing.assert_frame_equal(result, expected)
+
+
+@pytest.mark.anyio
+async def test_intraday_adapter_rejects_response_at_row_limit() -> None:
+    class Provider:
+        def intraday(self, *, page_size: int) -> pd.DataFrame:
+            return pd.DataFrame({"price": [10.0] * page_size})
+
+    class Quote:
+        provider = Provider()
+
+    adapter = VCIIntradayQuoteAdapter(lambda **kwargs: Quote())
+
+    with pytest.raises(ValueError, match="reached the 30000-row limit"):
+        await adapter.fetch_session("HPG", date(2026, 9, 9))
 
 
 @pytest.mark.anyio

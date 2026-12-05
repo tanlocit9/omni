@@ -58,7 +58,6 @@ class ImmutableDatasetPublisher:
         data_version = f"sha256:{digest}"
         version_prefix = f"{prefix}/_versions/{digest}"
         data_object = f"{version_prefix}/{leaf}"
-        version_manifest_object = f"{version_prefix}/manifest.json"
         ready_object = f"{prefix}/READY.json"
 
         await self._writable.write_bytes(
@@ -83,6 +82,11 @@ class ImmutableDatasetPublisher:
             "totalBytes": len(data),
         }
         manifest_bytes = _canonical_json(version_manifest)
+        # The same data version can carry different execution provenance.
+        manifest_digest = hashlib.sha256(manifest_bytes).hexdigest()
+        version_manifest_object = (
+            f"{version_prefix}/manifests/{manifest_digest}/manifest.json"
+        )
         await self._writable.write_bytes(
             self._bucket,
             version_manifest_object,

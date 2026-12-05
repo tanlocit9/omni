@@ -1,6 +1,15 @@
 # VCI Intraday Adapter vnstock 4.x Migration
 
-## Review — 2026-10-07
+## Provider API and row limit
+
+The adapter uses the vnstock 4.0.2 `Quote.provider` accessor and calls VCI
+`intraday(page_size=30_000)`. A response at the limit is rejected before
+normalization and publication because it may be incomplete. VCI exposes a
+cursor but no explicit session-date parameter. The normalizer still checks each
+trade against the requested trading date. Live session completeness and
+historical-session availability remain open.
+
+## Review — 2026-10-07 (historical)
 
 | Field           | Assessment                                                                                                                                            |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -36,7 +45,7 @@ TypeError: Quote.intraday() got an unexpected keyword argument 'page'
 The earlier adapter assumed public pagination/cursor behavior that vnstock 4.x no
 longer exposed through the same facade.
 
-## Current Implementation
+## Implementation at the October review
 
 Current source does not implement the previously documented single public-facade call
 with `start` and `end`. Instead it accesses the quote object's private provider and
@@ -52,7 +61,7 @@ covered shape, but it creates a different compatibility boundary:
 - provider date/session selection behavior is not explicit in the adapter call;
 - source fixtures do not establish live provider completeness or production memory use.
 
-## Current Source Assessment
+## October source assessment
 
 - **Resolved in source:** the adapter no longer sends the unsupported public `page`
   argument that caused the recorded `TypeError`.
@@ -64,7 +73,7 @@ covered shape, but it creates a different compatibility boundary:
 - **Evidence-dependent:** full-session date scoping, live HOSE/HNX/UPCOM behavior,
   provider row limits, memory use, and P9-I1 end-to-end success.
 
-## Recommended Actions
+## October follow-up list
 
 1. Prefer a supported public vnstock 4.x API when it can provide explicit session/date
    semantics and complete results; otherwise document and pin the private provider

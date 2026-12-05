@@ -33,7 +33,7 @@ class IngestorKafkaRoutingService:
 
     def __init__(self, app_settings: Settings = settings) -> None:
         self._settings = app_settings
-        self._consumer: AIOKafkaConsumer | None = None
+        self._consumers: list[AIOKafkaConsumer] = []
         self._producer: AIOKafkaProducer | None = None
         self._status_publisher: JobStatusPublisher | None = None
         self._default_client: StockClient | None = None
@@ -60,7 +60,7 @@ class IngestorKafkaRoutingService:
             self._default_client = get_or_create_client(
                 self._settings.default_stock_source
             )
-            self._consumer, self._producer = await self._start_kafka_clients()
+            self._consumers, self._producer = await self._start_kafka_clients()
             self._status_publisher = JobStatusPublisher(
                 self._producer, self._settings.sync_job_status_topic, "ingestor"
             )
@@ -70,55 +70,83 @@ class IngestorKafkaRoutingService:
             ) = await self._create_storage()
             logger.info("Ingestor waiting for Kafka messages")
             self._ready = True
-            await consume_job_records(self._consumer, self._route_message)
+            await self._consume_jobs()
         except asyncio.CancelledError:
             logger.info("Kafka consumer loop cancelled, shutting down.")
             raise
         finally:
             await self.stop()
 
+    async def _consume_jobs(self) -> None:
+        tasks = [
+            asyncio.create_task(consume_job_records(consumer, self._route_message))
+            for consumer in self._consumers
+        ]
+        try:
+            done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+            for task in done:
+                task.result()
+        finally:
+            for task in tasks:
+                task.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
+
     async def stop(self) -> None:
         self._ready = False
         try:
-            if self._consumer is not None:
-                await self._consumer.stop()
+            await self._stop_kafka_clients(self._consumers, self._producer)
         finally:
-            try:
-                if self._producer is not None:
-                    await self._producer.stop()
-            finally:
-                await close_cached_clients()
+            await close_cached_clients()
 
-    async def _start_kafka_clients(self) -> tuple[AIOKafkaConsumer, AIOKafkaProducer]:
+    @staticmethod
+    async def _stop_kafka_clients(
+        consumers: list[AIOKafkaConsumer], producer: AIOKafkaProducer | None
+    ) -> None:
+        try:
+            results = await asyncio.gather(
+                *(consumer.stop() for consumer in consumers),
+                return_exceptions=True,
+            )
+            for result in results:
+                if isinstance(result, BaseException):
+                    raise result
+        finally:
+            if producer is not None:
+                await producer.stop()
+
+    async def _start_kafka_clients(
+        self,
+    ) -> tuple[list[AIOKafkaConsumer], AIOKafkaProducer]:
+        topic_subscriptions = (
+            [self._settings.topic_sync_symbols],
+            [
+                self._settings.topic_sync_stock_prices,
+                self._settings.topic_sync_intraday_eod,
+            ],
+        )
+        group_id = ConsumerGroup.INGESTOR.for_topic("sync-jobs")
         while True:
-            consumer: AIOKafkaConsumer | None = None
+            consumers: list[AIOKafkaConsumer] = []
             producer: AIOKafkaProducer | None = None
             try:
-                consumer = KafkaClientFactory.create_consumer(
-                    self._settings.kafka,
-                    [
-                        self._settings.topic_sync_stock_prices,
-                        self._settings.topic_sync_intraday_eod,
-                        self._settings.topic_sync_symbols,
-                    ],
-                    group_id=ConsumerGroup.INGESTOR.for_topic("sync-jobs"),
-                )
+                for topics in topic_subscriptions:
+                    consumers.append(
+                        KafkaClientFactory.create_consumer(
+                            self._settings.kafka, topics, group_id=group_id
+                        )
+                    )
                 producer = KafkaClientFactory.create_producer(self._settings.kafka)
-                await consumer.start()
+                for consumer in consumers:
+                    await consumer.start()
                 await producer.start()
-                return consumer, producer
+                return consumers, producer
             except (Exception, asyncio.CancelledError) as exc:
                 logger.warning(
                     "Kafka not ready, retrying in %ds... (%s)",
                     self._settings.kafka_retry_interval_seconds,
                     exc,
                 )
-                try:
-                    if consumer is not None:
-                        await consumer.stop()
-                finally:
-                    if producer is not None:
-                        await producer.stop()
+                await self._stop_kafka_clients(consumers, producer)
                 if isinstance(exc, asyncio.CancelledError):
                     raise
                 await asyncio.sleep(self._settings.kafka_retry_interval_seconds)

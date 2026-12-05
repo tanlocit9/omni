@@ -45,6 +45,11 @@ Command consumption uses the shared
 Startup preserves queued records; failed handling/status publication leaves the
 command uncommitted. Shared supervision retries the complete cleaned-up session
 with 5–60 second backoff; `/health` returns 503 before readiness/during recovery.
+One Ingestor process runs a Symbols consumer and a price consumer concurrently.
+EOD and Intraday EOD stay in the same sequential consumer loop. Both consumers
+use the existing `omni-ingestor-sync-jobs`
+group and commit each command after terminal acknowledgment. This topology is
+scoped to a single replica.
 Poison records remain uncommitted and require explicit disposition.
 Symbol classification warnings now emit SUCCESS with logged and persisted
 `metaJson` warning/result diagnostics; actual errors remain ERROR.
@@ -104,6 +109,7 @@ See [Kafka contracts](../../docs/data/001-kafka-contracts.md).
 | ------------------------- | ----------------------------- |
 | `topic-sync-stock-prices` | Request EOD stock-price sync. |
 | `topic-sync-symbols`      | Request symbol metadata sync. |
+| `topic-sync-intraday-eod` | Request intraday EOD sync.    |
 
 ## Produces
 

@@ -215,7 +215,12 @@ async def main():
                 and state["owns_pause"]
                 and (control / "revoke-eod-worker").exists()
             ):
-                service._consumer.unsubscribe()
+                stock_consumer = next(
+                    client
+                    for client in service._consumers
+                    if settings.topic_sync_stock_prices in client.subscription()
+                )
+                stock_consumer.unsubscribe()
                 (control / "eod-worker-revoked").write_text(
                     "left group while handler remains paused"
                 )

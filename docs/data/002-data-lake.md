@@ -308,6 +308,13 @@ accepted reconciliation READY or WARNING. Active Signals startup excludes that
 resolver until intraday has PostgreSQL registration support; no symbol/date or
 legacy JSON substitution is allowed.
 
+New immutable manifests include a digest of the manifest bytes in their key.
+Equal Parquet bytes retain the same data version and data object, while
+manifests with different execution provenance have distinct object keys.
+Readers follow `READY.json.manifestPath` for both existing and new manifests.
+The mutable READY pointer remains scoped to the logical partition. Publishing
+to the same partition concurrently requires coordination at that pointer.
+
 Objects published under the earlier shared provider/exchange/date READY layout are not
 valid V2 inputs. They must be republished into symbol-level partitions; consumers do
 not infer a symbol from a shared date-level pointer and do not provide a compatibility

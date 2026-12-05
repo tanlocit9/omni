@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+
 import pytest
 
 from py_common.storage.immutable_publication import ImmutableDatasetPublisher
@@ -40,6 +42,42 @@ async def test_publishes_immutable_version_and_ready_last() -> None:
     assert ("stock-data", result.version_manifest_object) in storage.objects
     assert storage.objects[("stock-data", result.ready_object)].startswith(
         b'{"dataVersion"'
+    )
+
+
+@pytest.mark.anyio
+async def test_identical_data_preserves_previous_execution_manifest() -> None:
+    storage = MemoryStorage()
+    publisher = ImmutableDatasetPublisher(storage, storage, "stock-data")
+    partition = (
+        "intraday/trades/provider=vci/exchange=hose/trading_date=2026-09-09/symbol=hpg"
+    )
+
+    async def publish(execution_id: str):
+        return await publisher.publish(
+            partition_prefix=partition,
+            object_name="trades.parquet",
+            data=b"same-parquet",
+            manifest={"sourceExecutionId": execution_id},
+        )
+
+    first = await publish("first")
+    second = await publish("second")
+    replay = await publish("second")
+
+    assert first.data_object == second.data_object
+    assert first.data_version == second.data_version
+    assert first.version_manifest_object != second.version_manifest_object
+    assert (
+        json.loads(storage.objects[("stock-data", first.version_manifest_object)])[
+            "sourceExecutionId"
+        ]
+        == "first"
+    )
+    assert replay == second
+    assert (
+        json.loads(storage.objects[("stock-data", second.ready_object)])["manifestPath"]
+        == second.version_manifest_object
     )
 
 

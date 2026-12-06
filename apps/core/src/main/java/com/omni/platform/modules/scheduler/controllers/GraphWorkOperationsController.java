@@ -67,6 +67,11 @@ public class GraphWorkOperationsController {
         return diagnostics.unfinished(observedAt, afterId, limit);
     }
 
+    @GetMapping("/backlog")
+    public Map<String, Object> backlog() {
+        return diagnostics.backlog();
+    }
+
     @GetMapping("/work")
     public Map<String, Object> work(@RequestParam String atomicWorkId) {
         return diagnostics.work(atomicWorkId);

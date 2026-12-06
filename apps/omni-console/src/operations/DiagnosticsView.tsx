@@ -3,6 +3,7 @@ import { ApiError } from '../api';
 import { WorkProvenance } from './WorkProvenance';
 import {
   getAtomicSnapshot,
+  getExecutionBacklog,
   getPublishedUnfinished,
   type SnapshotWindow,
 } from './api';
@@ -96,6 +97,7 @@ export function DiagnosticsView({
 
   return (
     <>
+      <ExecutionBacklog refreshToken={refreshToken} />
       <section className="panel work-panel">
         <div className="panel-heading">
           <div>
@@ -350,6 +352,83 @@ export function DiagnosticsView({
         </>
       )}
     </>
+  );
+}
+
+function ExecutionBacklog({ refreshToken }: { refreshToken: number }) {
+  const [reload, setReload] = useState(0);
+  const [snapshot, setSnapshot] = useState<Awaited<
+    ReturnType<typeof getExecutionBacklog>
+  > | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const loading = !snapshot && !error;
+
+  useEffect(() => {
+    const abort = new AbortController();
+    setSnapshot(null);
+    setError(null);
+    getExecutionBacklog(abort.signal)
+      .then((result) => {
+        if (!abort.signal.aborted) setSnapshot(result);
+      })
+      .catch((reason) => {
+        if (!abort.signal.aborted) setError(errorText(reason));
+      });
+    return () => abort.abort();
+  }, [reload, refreshToken]);
+
+  const stats = snapshot
+    ? ([
+        [
+          'Unfinished executions',
+          snapshot.pendingExecutions + snapshot.runningExecutions,
+        ],
+        ['Pending executions', snapshot.pendingExecutions],
+        ['Running executions', snapshot.runningExecutions],
+        ['Pending scheduler messages', snapshot.pendingOutboxMessages],
+      ] as const)
+    : [];
+
+  return (
+    <section className="panel work-panel" aria-label="Execution backlog">
+      <div className="panel-heading">
+        <h3>Execution backlog</h3>
+        <button
+          type="button"
+          disabled={loading}
+          onClick={() => setReload((value) => value + 1)}
+        >
+          Refresh backlog
+        </button>
+      </div>
+      <p className="muted">
+        All PostgreSQL executions, including parent and child executions across
+        all dates. Scheduler messages are counted separately.
+      </p>
+      <div aria-live="polite">
+        {loading && <p>Loading execution backlog…</p>}
+        {error && (
+          <p role="alert" className="callout warning">
+            {error}
+          </p>
+        )}
+        {snapshot && (
+          <p className="work-clock">
+            Observation UTC: {new Date(snapshot.observedAt).toISOString()}
+          </p>
+        )}
+        {snapshot && (
+          <div className="stat-grid work-stats">
+            {stats.map(([label, value]) => (
+              <div key={label}>
+                <span>{label}</span>
+                <strong>{value.toLocaleString()}</strong>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
   );
 }
 

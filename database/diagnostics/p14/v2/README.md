@@ -35,6 +35,12 @@ current source binding, expanded tests, full gate and remaining acceptance limit
 For a one-shot local execution/outbox and Kafka backlog report compatible with the
 V16 tables, use [`nx run omni:jobs-backlog`](../../../../tools/jobs_backlog.md).
 It is separate from this V17/V18 atomic-request pack and performs no cleanup.
+Console Diagnostics uses the authenticated read-only
+`GET /api/v1/jobs/atomic-work/backlog` for one PostgreSQL snapshot.
+It counts all execution rows in PENDING or RUNNING across dates, including child
+executions. It reports scheduler outbox PENDING messages separately, along with
+the observation timestamp. The request window, paging, and Kafka offsets do not
+affect these counts. A database failure returns 503.
 The [I9 shared-attempt worker scenario](i9-atomic-sharing-evidence.md) separates
 atomic-request end-to-end evidence from the existing many-step JobRun workflow.
 The [I9 review repairs](i9-review-fixes-evidence.md) cover ancestor preset parameters

@@ -31,6 +31,7 @@ import com.omni.platform.modules.scheduler.runs.JobRunPreparationService;
 import com.omni.platform.modules.scheduler.services.SchedulerClaimService;
 import com.omni.platform.modules.scheduler.services.SchedulerOutboxService;
 import com.omni.platform.modules.scheduler.services.JobService;
+import com.omni.platform.modules.scheduler.work.AtomicWorkDiagnosticsService;
 import com.omni.platform.modules.scheduler.work.GraphWorkRequestService;
 import com.omni.platform.modules.scheduler.work.DefinitionConsolidationService;
 import tools.jackson.databind.json.JsonMapper;
@@ -1263,6 +1264,45 @@ class GraphWorkRequestsPostgresTest {
     }
 
     @Test
+    void backlogCountsOldAndChildExecutionsWithoutCountingTerminalWorkOrMessages() {
+        var diagnostics = context.getBean(AtomicWorkDiagnosticsService.class);
+        assertThat(diagnostics.backlog())
+                .containsEntry("pendingExecutions", 0)
+                .containsEntry("runningExecutions", 0)
+                .containsEntry("pendingOutboxMessages", 0);
+
+        UUID job = jdbc.queryForObject("SELECT id FROM job_definitions LIMIT 1", UUID.class);
+        UUID parent = UUID.randomUUID();
+        UUID child = UUID.randomUUID();
+        jdbc.update(
+                """
+                INSERT INTO job_execution_histories
+                    (id, job_id, parent_log_id, used_source, status, triggered_at)
+                VALUES (?, ?, NULL, 'VCI', 'PENDING', now() - interval '10 days'),
+                       (?, ?, ?, 'VCI', 'RUNNING', now()),
+                       (gen_random_uuid(), ?, NULL, 'VCI', 'SUCCESS', now())
+                """,
+                parent, job, child, job, parent, job);
+        jdbc.update(
+                """
+                INSERT INTO scheduler_outbox_messages
+                    (execution_id, message_index, topic, payload, status)
+                SELECT id, message_index, 'fixture',
+                       jsonb_build_object('executionId', id)::text, status
+                FROM (VALUES (?::uuid, 0, 'PENDING'),
+                             (?::uuid, 1, 'PENDING'),
+                             (?::uuid, 0, 'BLOCKED')) AS messages(id, message_index, status)
+                """,
+                parent, parent, child);
+
+        assertThat(diagnostics.backlog())
+                .containsEntry("pendingExecutions", 1)
+                .containsEntry("runningExecutions", 1)
+                .containsEntry("pendingOutboxMessages", 2)
+                .containsKey("observedAt");
+    }
+
+    @Test
     void diagnosticHttpReadsRequireAuthenticationAndKeepEmptyDistinctFromErrors() throws Exception {
         int port = context.getEnvironment().getRequiredProperty("local.server.port", Integer.class);
         String base = "http://127.0.0.1:" + port + "/api/v1/jobs/atomic-work";
@@ -1271,6 +1311,7 @@ class GraphWorkRequestsPostgresTest {
                     List.of(
                             "/snapshot",
                             "/published-unfinished",
+                            "/backlog",
                             "/work?atomicWorkId=work:" + "a".repeat(64))) {
                 var denied =
                         java.net.http.HttpRequest.newBuilder(java.net.URI.create(base + path))
@@ -1284,7 +1325,7 @@ class GraphWorkRequestsPostgresTest {
                                         .statusCode())
                         .isEqualTo(401);
             }
-            for (String path : List.of("/snapshot", "/published-unfinished")) {
+            for (String path : List.of("/snapshot", "/published-unfinished", "/backlog")) {
                 var allowed =
                         java.net.http.HttpRequest.newBuilder(java.net.URI.create(base + path))
                                 .header("X-Omni-User", "test-operator")
@@ -1294,12 +1335,14 @@ class GraphWorkRequestsPostgresTest {
                 var response =
                         client.send(allowed, java.net.http.HttpResponse.BodyHandlers.ofString());
                 assertThat(response.statusCode()).isEqualTo(200);
-                assertThat(
-                                context.getBean("jsonMapper", JsonMapper.class)
-                                        .readTree(response.body())
-                                        .get("version")
-                                        .asInt())
-                        .isEqualTo(2);
+                var body = context.getBean("jsonMapper", JsonMapper.class).readTree(response.body());
+                if (path.equals("/backlog")) {
+                    assertThat(body.get("pendingExecutions").asInt()).isZero();
+                    assertThat(body.get("runningExecutions").asInt()).isZero();
+                    assertThat(body.get("pendingOutboxMessages").asInt()).isZero();
+                } else {
+                    assertThat(body.get("version").asInt()).isEqualTo(2);
+                }
             }
             var invalid =
                     java.net.http.HttpRequest.newBuilder(

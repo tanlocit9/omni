@@ -24,6 +24,20 @@ import tools.jackson.databind.json.JsonMapper;
 @Service
 @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ, timeout = 10)
 public class AtomicWorkDiagnosticsService {
+    private static final String BACKLOG_SQL =
+            """
+            SELECT jsonb_build_object(
+                'observedAt', transaction_timestamp(),
+                'pendingExecutions', count(*) FILTER (WHERE status = 'PENDING'),
+                'runningExecutions', count(*) FILTER (WHERE status = 'RUNNING'),
+                'pendingOutboxMessages', (
+                    SELECT count(*) FROM scheduler_outbox_messages WHERE status = 'PENDING'
+                )
+            )::text
+            FROM job_execution_histories
+            WHERE status IN ('PENDING', 'RUNNING')
+            """;
+
     private final JdbcTemplate template;
     private final NamedParameterJdbcTemplate jdbc;
     private final JsonMapper json;
@@ -84,6 +98,10 @@ public class AtomicWorkDiagnosticsService {
                         cursor(afterId),
                         "row_limit",
                         limit));
+    }
+
+    public Map<String, Object> backlog() {
+        return query(BACKLOG_SQL, Map.of());
     }
 
     public Map<String, Object> work(String atomicWorkId) {

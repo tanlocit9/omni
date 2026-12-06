@@ -4,6 +4,7 @@ import {
   createBackfill,
   getBackfillGoals,
   getBackfillSectors,
+  getExecutionBacklog,
   inspectAtomicWork,
   listAtomicRequests,
 } from './api';
@@ -13,6 +14,27 @@ vi.mock('../api', () => ({ platformRequest: vi.fn() }));
 beforeEach(() => vi.resetAllMocks());
 
 describe('I10 operations API', () => {
+  it('accepts real zero counts and rejects a malformed backlog snapshot', async () => {
+    const response = {
+      observedAt: '2026-12-05T09:00:00Z',
+      pendingExecutions: 0,
+      runningExecutions: 0,
+      pendingOutboxMessages: 0,
+    };
+    const signal = new AbortController().signal;
+    vi.mocked(platformRequest)
+      .mockResolvedValueOnce(response)
+      .mockResolvedValueOnce({ ...response, pendingExecutions: null });
+    await expect(getExecutionBacklog(signal)).resolves.toEqual(response);
+    expect(platformRequest).toHaveBeenCalledWith(
+      '/api/v1/jobs/atomic-work/backlog',
+      { cache: 'no-store', signal }
+    );
+    await expect(getExecutionBacklog(signal)).rejects.toThrow(
+      'The execution backlog is unavailable.'
+    );
+  });
+
   it('loads the selected sector level and retains an empty catalog', async () => {
     const signal = new AbortController().signal;
     vi.mocked(platformRequest).mockResolvedValueOnce([

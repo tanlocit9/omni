@@ -255,6 +255,15 @@ I10 READY integration (2026-11-02): **in_progress; local checks recorded, releas
 
 Main-source reconciliation (2026-11-01, `4cc0011`): [commit/source mapping and remaining gates](../../docs/reference/003-p14-main-source-reconciliation.md). I10 remains planned/pending; I11 has no confirmed registry/plan scope on this baseline. Existing diagnostics do not implement PostgreSQL readiness, a watchdog or tracing.
 
+## Execution backlog
+
+**Diagnostics → Execution backlog** shows all PostgreSQL PENDING and RUNNING
+execution rows across dates, including parent and child executions, and a
+separate count of pending scheduler outbox messages. Refresh the panel for a
+new observation. Use [Grafana](../../configs/monitoring/grafana/dashboards/omni-local.json)
+for Kafka delivery lag and the [backlog CLI](../../tools/jobs_backlog.md) for a
+combined snapshot.
+
 ## Historical P14 Work Operations — locally verified, activation separately gated
 
 Owner selected the dashboard in Console. New **Work Operations** navigation reads

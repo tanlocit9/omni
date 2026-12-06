@@ -125,6 +125,34 @@ export interface SnapshotWindow {
   observedAt?: string;
 }
 
+interface ExecutionBacklog {
+  observedAt: string;
+  pendingExecutions: number;
+  runningExecutions: number;
+  pendingOutboxMessages: number;
+}
+
+export async function getExecutionBacklog(signal?: AbortSignal) {
+  const result = await platformRequest<ExecutionBacklog | null>(
+    '/api/v1/jobs/atomic-work/backlog',
+    { signal, cache: 'no-store' }
+  );
+  if (
+    !result ||
+    typeof result.observedAt !== 'string' ||
+    !Number.isFinite(Date.parse(result.observedAt)) ||
+    [
+      result.pendingExecutions,
+      result.runningExecutions,
+      result.pendingOutboxMessages,
+      result.pendingExecutions + result.runningExecutions,
+    ].some((count) => !Number.isSafeInteger(count) || count < 0)
+  ) {
+    throw new Error('The execution backlog is unavailable.');
+  }
+  return result;
+}
+
 export async function getAtomicSnapshot(
   window: SnapshotWindow,
   signal?: AbortSignal

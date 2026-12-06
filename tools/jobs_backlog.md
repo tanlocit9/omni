@@ -1,8 +1,9 @@
 # Local job backlog inventory
 
-Agent workflow: use the shared
-[`check-jobs-backlog` skill](../.agents/skills/check-jobs-backlog/SKILL.md)
-to collect a fresh snapshot and summarize DB, outbox and Kafka separately.
+Use this read-only command for a combined operational snapshot. In Grafana,
+use Kafka consumer lag by group/topic to see trends. In Omni Console, open
+**Diagnostics → Execution backlog** for the current PostgreSQL execution and
+scheduler outbox counts.
 
 Run once from the workspace root:
 
@@ -12,6 +13,10 @@ nx run omni:jobs-backlog --range=2h --only-problems
 nx run omni:jobs-backlog --stale-minutes=60 --limit=50 --json
 nx run omni:jobs-backlog --skip-kafka --json
 ```
+
+On Windows, use `nx.cmd` if PowerShell blocks the Nx script shim. For a local
+snapshot, use `NX_NO_CLOUD=true` and `NX_DAEMON=false` when needed. Wait for the
+command to finish before launching another inventory.
 
 Uses the existing local Docker CLI: PostgreSQL container `postgres`, database
 `omni`, user `postgres`; Kafka container `local-kafka`, internal bootstrap address
@@ -61,6 +66,19 @@ Exit 0 means requested reads succeeded (or were explicitly skipped), regardless 
 backlog; exit 2 means at least one requested source was unavailable. Inspect section
 status and unknown counters before using a report. No polling, cleanup, status
 update, offset reset, provider request or service startup is performed.
+
+Report PostgreSQL executions, scheduler outbox messages and Kafka lag
+separately, using each source's `observedAt`. An unavailable source is unknown,
+whereas an explicitly skipped source was not checked. Distinguish current
+PENDING outbox intent from BLOCKED history. PENDING can include a dependency
+wait, a lease, or a delayed retry. A count of active consumers says nothing
+about enabled job definitions. If comparing snapshots, include both observation
+times. Keep exports local and omit credentials and raw payloads.
+
+For a bounded follow-up on failures, record the time window and denominator
+(normally FAILED / (SUCCESS + FAILED)), distinguish root/child executions, and
+separate operator cancellations from processing failures. For definition
+inventory, distinguish `is_active` from `schedule_enabled`.
 
 Ownership: `tools/jobs_backlog.py`, the root `omni:jobs-backlog` target and offline
 tests in `tools/tests/test_jobs_backlog.py`. Tests run through `nx run omni:tools-test`.

@@ -115,18 +115,24 @@ beforeEach(() => {
 describe('Work Operations', () => {
   it('shows whole-history totals separately and clears them on a failed refresh', async () => {
     render(<WorkOperations view="diagnostics" />);
-    const panel = within(screen.getByRole('region', { name: 'Execution backlog' }));
+    const panel = within(
+      screen.getByRole('region', { name: 'Execution backlog' })
+    );
     const label = await panel.findByText('Unfinished executions');
     expect(label.parentElement).toHaveTextContent('5');
-    expect(panel.getByText('Pending scheduler messages').parentElement)
-      .toHaveTextContent('9');
+    expect(
+      panel.getByText('Pending scheduler messages').parentElement
+    ).toHaveTextContent('9');
 
-    vi.mocked(getExecutionBacklog).mockRejectedValueOnce(new ApiError('failure', 503));
+    vi.mocked(getExecutionBacklog).mockRejectedValueOnce(
+      new ApiError('failure', 503)
+    );
     fireEvent.click(panel.getByRole('button', { name: 'Refresh backlog' }));
     expect(await panel.findByRole('alert')).toHaveTextContent('unavailable');
     expect(panel.queryByText('Unfinished executions')).not.toBeInTheDocument();
-    expect(await screen.findByText('No attempts in this sample match the filters.'))
-      .toBeInTheDocument();
+    expect(
+      await screen.findByText('No attempts in this sample match the filters.')
+    ).toBeInTheDocument();
   });
 
   it('separates empty snapshots from unknown worker/readiness and future tracing', async () => {

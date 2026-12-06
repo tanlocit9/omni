@@ -19,11 +19,17 @@ class ComposeE2EPreflightTest(unittest.TestCase):
             with self.subTest(flags=flags, fixture_date=fixture_date):
                 result = subprocess.run(
                     [
-                        sys.executable, str(preflight.ROOT / "tools/compose_e2e_preflight.py"),
-                        *flags, "--fixture-date", fixture_date,
-                        "--image-prefix", "omni-p5-i4-e2e-build-123456789abc",
+                        sys.executable,
+                        str(preflight.ROOT / "tools/compose_e2e_preflight.py"),
+                        *flags,
+                        "--fixture-date",
+                        fixture_date,
+                        "--image-prefix",
+                        "omni-p5-i4-e2e-build-123456789abc",
                     ],
-                    capture_output=True, text=True, check=False,
+                    capture_output=True,
+                    text=True,
+                    check=False,
                 )
                 self.assertEqual(result.returncode, 2)
                 self.assertIn(message, result.stderr)
@@ -36,7 +42,11 @@ class ComposeE2EPreflightTest(unittest.TestCase):
             snapshot = root / "snapshot"
             with (
                 patch.object(preflight, "ROOT", root),
-                patch.object(preflight.subprocess, "check_output", return_value=b"pyproject.toml\0"),
+                patch.object(
+                    preflight.subprocess,
+                    "check_output",
+                    return_value=b"pyproject.toml\0",
+                ),
             ):
                 before = preflight.fixture_source_digest(os.environ, snapshot)
                 source.write_bytes(b"modified")

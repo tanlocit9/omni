@@ -21,7 +21,13 @@ x-python-service: &python-service
   stop_grace_period: 45s
   mem_limit: 2g
   healthcheck:
-    test: [CMD, python, -c, "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+    test:
+      [
+        CMD,
+        python,
+        -c,
+        "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=3)",
+      ]
     interval: 5s
     timeout: 5s
     retries: 12
@@ -72,7 +78,8 @@ services:
       APP_SEED_JOB_DEFINITIONS_ENABLED: ${OMNI_SEED_JOBS:-false}
       OUTPUT_READINESS_API_TOKEN: ${OUTPUT_READINESS_API_TOKEN:?Set OUTPUT_READINESS_API_TOKEN}
     healthcheck:
-      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:8080/actuator/health]
+      test:
+        [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:8080/actuator/health]
       interval: 5s
       timeout: 5s
       retries: 18
@@ -131,7 +138,13 @@ services:
     volumes:
       - ${OMNI_QUERY_DATA_DIR:-./apps/query-service/data}:/var/lib/omni-query
     healthcheck:
-      test: [CMD, python, -c, "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/openapi.json', timeout=3)"]
+      test:
+        [
+          CMD,
+          python,
+          -c,
+          "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/openapi.json', timeout=3)",
+        ]
       interval: 5s
       timeout: 5s
       retries: 12
@@ -150,7 +163,7 @@ services:
     environment:
       SYSTEM_OPERATOR_UUID: ${SYSTEM_OPERATOR_UUID:-b252fe62-80f3-4df9-9734-5dc549705a25}
     ports:
-      - "127.0.0.1:${OMNI_CONSOLE_PORT:-5173}:8080"
+      - '127.0.0.1:${OMNI_CONSOLE_PORT:-5173}:8080'
     healthcheck:
       test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:8080/]
       interval: 5s
@@ -160,7 +173,7 @@ services:
   kafka-exporter:
     image: danielqsj/kafka-exporter:v1.9.0@sha256:4150e46b2e9697ac30e4be8de03ec1704b4bdc7037577b83b8d35a32be298c16
     restart: unless-stopped
-    command: ["--kafka.server=kafka:29092"]
+    command: ['--kafka.server=kafka:29092']
     depends_on:
       kafka:
         condition: service_healthy
@@ -168,8 +181,8 @@ services:
   container-metrics:
     image: telegraf:1.38.2-alpine@sha256:d44cbf8018e5cf071eff37484b3cc9fb12c19c8fac58af08bc5c9d43d0699853
     restart: unless-stopped
-    entrypoint: ["/usr/bin/telegraf"]
-    user: "0:0"
+    entrypoint: ['/usr/bin/telegraf']
+    user: '0:0'
     read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
@@ -199,13 +212,12 @@ services:
       - ./configs/monitoring/grafana/dashboards:/etc/grafana/dashboards:ro
       - grafana_data:/var/lib/grafana
     ports:
-      - "127.0.0.1:${OMNI_GRAFANA_PORT:-3000}:3000"
+      - '127.0.0.1:${OMNI_GRAFANA_PORT:-3000}:3000'
     healthcheck:
       test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:3000/api/health]
       interval: 5s
       timeout: 3s
       retries: 12
-
 
 volumes:
   grafana_data:

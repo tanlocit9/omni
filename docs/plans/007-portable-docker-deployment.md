@@ -260,16 +260,16 @@ generates business-day data.
 
 ### Track B verification impact matrix (December 4 checkpoint)
 
-| Component and criterion | Source and executed evidence | Line / branch |
-| --- | --- | --- |
-| Platform admission and Kafka dispatch | Backfill controller, scheduler dispatcher and outbox service; focused Platform Nx tests and live broker records | 100/96.51%, 96.63/89.29%, 94.56/91.10% respectively |
-| Platform graph admission and READY projection | Graph work request service and output work readiness; live fixture exercised these paths, but the focused JaCoCo run did not | 0/0% in focused report; below gate |
-| Ingestor fixture symbols and EOD | Consumer and symbols/stock-price handlers; 143 tests and live disposable writes | 96.43/100%, 97.01/95.61%, 97.83/92.31% respectively |
-| Analyzer exact approved input | Indicator handler; 273 tests and live row proof | 100/100% |
-| Query storage, execution and HTTP | Storage, executor, manager, API; 59 tests and query fixture | 95/86.67%, 87.10/83.33%, 98.53/90%, 79.73/68.18% respectively; API below gate |
-| Console same-origin routes | Existing Nginx proxy; disposable HTTP admission, catalog and pinned query through Console; 155 JavaScript tests do not instrument Nginx | No proxy line/branch report |
-| Shared contracts and libraries | No schema or topic change; 553 py-common tests (Docker integration excluded); approval, publication, readiness, Parquet and work-row files | Each at least 93.06% line and 80.77% branch |
-| Persistence, configuration and operations | Existing migrations, canonical paths and I10 proofs; corrected internal broker binding, build-time extension, fixture-only environment and cleanup | Build/runtime assertions; no numeric claim for Docker or SQL |
+| Component and criterion                       | Source and executed evidence                                                                                                                       | Line / branch                                                                 |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Platform admission and Kafka dispatch         | Backfill controller, scheduler dispatcher and outbox service; focused Platform Nx tests and live broker records                                    | 100/96.51%, 96.63/89.29%, 94.56/91.10% respectively                           |
+| Platform graph admission and READY projection | Graph work request service and output work readiness; live fixture exercised these paths, but the focused JaCoCo run did not                       | 0/0% in focused report; below gate                                            |
+| Ingestor fixture symbols and EOD              | Consumer and symbols/stock-price handlers; 143 tests and live disposable writes                                                                    | 96.43/100%, 97.01/95.61%, 97.83/92.31% respectively                           |
+| Analyzer exact approved input                 | Indicator handler; 273 tests and live row proof                                                                                                    | 100/100%                                                                      |
+| Query storage, execution and HTTP             | Storage, executor, manager, API; 59 tests and query fixture                                                                                        | 95/86.67%, 87.10/83.33%, 98.53/90%, 79.73/68.18% respectively; API below gate |
+| Console same-origin routes                    | Existing Nginx proxy; disposable HTTP admission, catalog and pinned query through Console; 155 JavaScript tests do not instrument Nginx            | No proxy line/branch report                                                   |
+| Shared contracts and libraries                | No schema or topic change; 553 py-common tests (Docker integration excluded); approval, publication, readiness, Parquet and work-row files         | Each at least 93.06% line and 80.77% branch                                   |
+| Persistence, configuration and operations     | Existing migrations, canonical paths and I10 proofs; corrected internal broker binding, build-time extension, fixture-only environment and cleanup | Build/runtime assertions; no numeric claim for Docker or SQL                  |
 
 The graph did not index the Compose/Docker packaging or new harness paths in the
 impact query. The cross-service reconciliation follows the existing

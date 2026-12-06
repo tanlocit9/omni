@@ -9,6 +9,7 @@ from pathlib import Path
 
 from app.handlers import stock_prices, symbols
 from app.messaging import consumer
+
 FixtureProvider = runpy.run_path(
     "/omni-fixture-provider/tests/integration/p14_worker.py"
 )["FixtureProvider"]
@@ -36,7 +37,9 @@ def install_provider() -> None:
     control = Path("/omni-fixture-control")
     if not control.is_dir():
         raise RuntimeError("The market fixture control directory is not mounted")
-    fixture = MarketFixture(control, date.fromisoformat(os.environ["OMNI_FIXTURE_DATE"]))
+    fixture = MarketFixture(
+        control, date.fromisoformat(os.environ["OMNI_FIXTURE_DATE"])
+    )
 
     def factory(*_args, **_kwargs):
         return fixture

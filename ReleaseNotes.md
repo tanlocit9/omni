@@ -7,6 +7,28 @@ and defaults to one. Eligible VERSIONED jobs can overlap across output files.
 The worker preserves same-file order and commits offsets after terminal
 acknowledgments. [Plan 027](docs/plans/027-concurrent-workers-and-writer-batching.md#indicator-runtime-pilot).
 
+## 2026-12-05 - Reconcile Track B and operator verification
+
+The disposable Compose rerun passed sync through READY, pinned HTTP queries
+through Query Service and Console, and failure recovery using images bound to
+the build-input fingerprint. The local follow-up passed 7/7 checks and closed
+the measured Platform and Query coverage gaps. P5-I4 awaits full gate
+reconciliation and owner review. Plan 029 records the P13-I1 timing sources and
+baseline requirements. P8-I1 passed 52 focused tests with attributable coverage
+for four checked classes and still awaits wider acceptance, Telegram test-chat
+evidence and exact-head CI.
+
+## 2026-12-04 - Diagnose Track B Compose business verification
+
+An isolated P5-I4 Symbols request reached Platform through Console but stalled
+at the outbox. Platform's custom Kafka clients were using localhost. Compose now
+supplies the internal broker to both Platform Kafka configurations. The first
+Parquet query also exposed a missing DuckDB extension in the Query Service image;
+the image now installs and validates the signed extension at build time rather
+than needing runtime internet access. The retained stack was not recreated or
+reconfigured. See [Plan 007](docs/plans/007-portable-docker-deployment.md#track-b-single-host-docker)
+for local evidence and the remaining gates. P5-I4 remains verification pending.
+
 ## 2026-12-02 - Add container resources and group lag to Omni Local
 
 The local dashboard adds Docker CPU and memory by Compose service and running

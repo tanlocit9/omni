@@ -367,6 +367,11 @@ The owner selected Track B on 2026-12-01 and selected the existing `omni`
 project for the application containers and monitoring on 2026-12-02.
 The Compose implementation and operation instructions are in
 [P5-I4](../plans/007-portable-docker-deployment.md#track-b-single-host-docker).
+The isolated business run is a separate acceptance gate: healthy routes and
+host integration tests do not prove that Platform publishes to the Compose
+broker, workers commit exact READY outputs, or Console queries those outputs.
+See [Plan 007 local evidence](../plans/007-portable-docker-deployment.md#track-b-single-host-docker)
+for the broker configuration fix and verification status.
 The gaps and deferred items below describe the original development-stack
 baseline. The portable entrypoint is assessed against the acceptance criteria
 in this section. The portable stack starts local Grafana, Prometheus and Kafka

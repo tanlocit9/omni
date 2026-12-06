@@ -2,6 +2,35 @@
 
 ## Track B single-host Docker
 
+### Goal
+
+Package and verify a portable single-host stack without changing Omni business
+contracts or requiring production infrastructure to run the local fixture.
+
+### Outcome
+
+The Compose model packages the five applications and their infrastructure. The
+fixture verifies the supported business path in disposable containers; it does
+not activate schedules or qualify operation of the retained stack.
+
+### Dataset Outputs
+
+No analytical dataset output. The verification fixture exercises existing EOD
+and Indicators datasets in disposable MinIO only.
+
+### Metadata Outputs
+
+No dataset metadata output. The fixture verifies existing PostgreSQL READY
+records for exact work, attempt, version and lineage under ADR-008.
+
+### Algorithm Feature Outputs
+
+No direct algorithm feature output.
+
+### Algorithms Unlocked
+
+None. This work verifies existing indicator computation and query portability.
+
 P5-I4 packages Platform, Analyzer, Ingestor, Query Service, Console and monitoring
 in the existing local project `omni`. The [root Compose entrypoint](../../docker-compose.yaml)
 includes the existing [infrastructure](../../docker-compose.infra.yaml) and the
@@ -82,23 +111,28 @@ new panel queries returned data from the existing stack, including resource
 metrics for 13 running containers and lag for 13 consumer groups. The running
 Grafana instance provisioned all five panels.
 
-## Contract Impact
+### Contract Impact
 
-Track B keeps the existing Kafka/protobuf, service API, JSON manifest, path-builder
-and dataset ownership contracts. Platform owns PostgreSQL-backed readiness. The
+Track B does not change the Kafka/protobuf, service API, path-builder or dataset
+ownership contracts. Platform owns PostgreSQL-backed readiness; legacy JSON
+manifests are not a runtime readiness fallback. The
 deployment configuration adds a private readiness token, service DNS aliases,
 existing infrastructure and SQLite storage, two monitoring volumes, and
-same-origin Console proxy routes.
+same-origin Console proxy routes. No persisted object-storage JSON contract
+changes. No public Java or Python API changes. Compose supplies the private
+Kafka endpoint to the existing Platform clients; the offline extension is a
+Query Service build dependency, not a new runtime environment requirement.
 
-## Repository Guidance Updates
+### Repository Guidance Updates
 
 The root README and documentation index link to the portable entrypoint.
 The service and ownership guides retain their developer workflows and
 business boundaries. The deployment configuration lives in the root Compose files, the Dockerfiles
 and `configs/monitoring`.
-Use observed bottlenecks to inform the deferred writer decision.
+No repository-wide agent rule changes are required: isolation, ownership,
+publication rules and verification authority are unchanged.
 
-## Verification
+### Verification
 
 P5-I4 checks the effective Compose configuration and builds all application
 images and MinIO. The disposable Compose smoke verifies service health, Console
@@ -135,6 +169,116 @@ and zero PENDING or RUNNING executions. Query Service opened the existing SQLite
 database and Console listed five datasets from the current catalog. The direct
 catalog read took 44.4 seconds. Grafana was healthy and both Prometheus targets
 were up. This adoption check exercised the read paths.
+
+On 2026-12-04, the isolated Compose fixture reached Console-proxied Symbols
+admission against an initially empty catalog with all fixture schedules disabled.
+The first admitted request remained pending: Platform's custom Kafka clients
+used `localhost:9092` because the Compose service configured only Spring Kafka.
+[The service model](../../docker-compose.services.yaml) now also sets the custom
+client bootstrap variable to the internal broker. No changes were applied to the
+retained project.
+
+The containerized run then verified live EOD and Indicators Kafka records,
+including the frozen EOD approval, exact PostgreSQL READY lineage and the
+corresponding versioned Parquet objects. Its first data query exposed a second
+packaging defect: the Query Service image attempted to fetch DuckDB `httpfs`
+at runtime. The [Python Dockerfile](../../configs/docker/python.Dockerfile)
+now installs and loads the signed extension for the locked DuckDB version and
+build architecture when building Query Service. The rebuilt fixture image passed
+that build step. Worker images do not install the extension. No runtime egress
+was added and no retained service was rebuilt or recreated.
+
+The [preflight](../../tools/compose_e2e_preflight.py) rendered the corrected
+fixture model, inspected the stopped containers' network, ports, mounts, image
+identities and ownership, and removed the disposable resources. Retained
+container, volume and network identity snapshots also matched before and after
+the failed runtime attempt. This is resource-isolation evidence, not a retained
+data checksum or a passing business run. The active gate still requires a
+passing containerized sync/query, READY-last failure/recovery, retained-stack
+safety evidence, attributable coverage and owner review. The earlier 4/4 is
+historical evidence only.
+
+After the image rebuild, the containerized scenario passed. The stricter rerun,
+`omni-p5-i4-e2e-e38e346d649d`, verified the schema hash and returned one pinned
+Indicators row for 2026-11-20 through both direct Query Service and Console.
+The injected provider timeout left the accepted PostgreSQL proofs, object
+versions, SHA-256 values and MA20 of 170.5 unchanged. A new-key retry advanced
+the attempts and versions for the same work IDs; both routes returned updated
+lineage and MA20 of 211.45. All nine fixture containers, the private network
+and owned volumes were removed. Retained Docker metadata matched; retained
+data was not read or compared. The runtime, recovery, isolation preflight and
+retained-stack safety checks are recorded in both local gates. Both gates still
+fail attributable coverage; no owner attestation was recorded. P5-I4 remains
+`verification_pending`.
+
+On 2026-12-05, focused local checks closed the previously measured coverage gaps.
+Platform passed 321 tests, including PostgreSQL graph checks, with
+`GraphWorkRequestService` at 97.86% line / 86.61% branch coverage and
+`OutputWorkReadiness` at 97.80% / 95.24%. Query passed 69 tests, including HTTP
+catalog error handling, query results and pagination, with `api.py` at
+87.84% / 86.36%. All five checked Platform classes and four Query files met the
+80% line and branch threshold in this follow-up.
+
+The same follow-up rebuilt the five fixture application images, verified their
+source fingerprint, and passed admission, broker dispatch, exact READY and
+Parquet proof, direct and Console queries, and failure recovery in project
+`omni-p5-i4-e2e-877d820d61a8`. Cleanup removed the nine fixture containers and
+the owned network and volumes. Retained Docker metadata matched across the run.
+The scoped recorder `P5-I4-roadmap-followup` reports PASS 7/7 on the local
+worktree. The increment remains `verification_pending` for full gate
+reconciliation and owner review.
+
+#### Rebuilding the disposable fixture
+
+Use a unique fixture image prefix with a 12-digit hexadecimal suffix. For example:
+
+```text
+python tools/compose_e2e_preflight.py --build-fixture --run-fixture --fixture-date 2026-11-20 --image-prefix omni-p5-i4-e2e-build-123456789abc
+```
+
+The builder snapshots the selected Git-visible build inputs and labels all five
+application images with the snapshot's SHA-256 fingerprint. Preflight compares
+the label against current input bytes, including local edits, before creating any
+fixture containers. Rebuild after a source change. Use `--verify-created` in
+place of `--run-fixture` to inspect and remove stopped fixture containers. These
+modes are mutually exclusive. Dates must be weekdays because the fixture
+generates business-day data.
+
+### Acceptance Criteria
+
+- Render and inspect a unique disposable project before any container starts.
+  Inspect private network, owned volumes and bind mounts, image IDs, environment,
+  and absence of host ports and retained endpoints.
+- Use supported backfill admission with disabled fixture schedules. Observe real
+  outbox and Kafka dispatch, exact PostgreSQL READY identity and frozen lineage,
+  versioned MinIO Parquet and expected Query Service and Console HTTP rows.
+- Inject a fixture-provider failure before publication; prove that the previous
+  accepted output remains readable, then use a new request key to recover.
+- Verify resource cleanup and matching retained Docker metadata. Record the
+  required builds, integration checks and attributable coverage in the local
+  gate. Owner review is separate and must not be inferred from a test pass.
+
+### Track B verification impact matrix (December 4 checkpoint)
+
+| Component and criterion | Source and executed evidence | Line / branch |
+| --- | --- | --- |
+| Platform admission and Kafka dispatch | Backfill controller, scheduler dispatcher and outbox service; focused Platform Nx tests and live broker records | 100/96.51%, 96.63/89.29%, 94.56/91.10% respectively |
+| Platform graph admission and READY projection | Graph work request service and output work readiness; live fixture exercised these paths, but the focused JaCoCo run did not | 0/0% in focused report; below gate |
+| Ingestor fixture symbols and EOD | Consumer and symbols/stock-price handlers; 143 tests and live disposable writes | 96.43/100%, 97.01/95.61%, 97.83/92.31% respectively |
+| Analyzer exact approved input | Indicator handler; 273 tests and live row proof | 100/100% |
+| Query storage, execution and HTTP | Storage, executor, manager, API; 59 tests and query fixture | 95/86.67%, 87.10/83.33%, 98.53/90%, 79.73/68.18% respectively; API below gate |
+| Console same-origin routes | Existing Nginx proxy; disposable HTTP admission, catalog and pinned query through Console; 155 JavaScript tests do not instrument Nginx | No proxy line/branch report |
+| Shared contracts and libraries | No schema or topic change; 553 py-common tests (Docker integration excluded); approval, publication, readiness, Parquet and work-row files | Each at least 93.06% line and 80.77% branch |
+| Persistence, configuration and operations | Existing migrations, canonical paths and I10 proofs; corrected internal broker binding, build-time extension, fixture-only environment and cleanup | Build/runtime assertions; no numeric claim for Docker or SQL |
+
+The graph did not index the Compose/Docker packaging or new harness paths in the
+impact query. The cross-service reconciliation follows the existing
+[execution flow](../flows/001-job-execution.md), [Kafka](../data/001-kafka-contracts.md),
+[data-lake](../data/002-data-lake.md), [database](../data/003-database.md),
+[ownership](../development/001-where-to-change.md) and
+[readiness authority](../adr/008-postgres-output-readiness.md). Those contracts,
+service ownership, migration/registration rules, and deployment status remain
+unchanged; no provider or continuous-runtime qualification was attempted.
 
 ## Historical deployment proposal
 

@@ -25,5 +25,8 @@ COPY apps/${SERVICE}/main.py ./main.py
 COPY apps/${SERVICE}/app ./app
 RUN install -d -o omni -g omni /home/omni
 USER omni
+# Bind the extension to the locked DuckDB version and target architecture at build time.
+# The runtime network needs access only to the configured object store.
+RUN --mount=type=bind,source=configs/docker/install_query_httpfs.py,target=/tmp/install_query_httpfs.py if [ "${SERVICE}" = "query-service" ]; then python /tmp/install_query_httpfs.py; fi
 EXPOSE 8000
 CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]

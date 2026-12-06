@@ -44,9 +44,9 @@ export function TopMovers({ definition }: DatasetWidgetProps) {
       definition={definition}
       state={state}
       onRefresh={refresh}
-      renderReady={(data) => (
-        <>
-          <div className="mover-controls">
+      controls={
+        <div className="mover-controls">
+          {state.status === 'ready' && (
             <div
               className="mover-tabs"
               role="tablist"
@@ -58,7 +58,11 @@ export function TopMovers({ definition }: DatasetWidgetProps) {
                   id={`${definition.id}-${tab}-tab`}
                   role="tab"
                   aria-selected={activeTab === tab}
-                  aria-controls={`${definition.id}-${tab}-panel`}
+                  aria-controls={
+                    activeTab === tab
+                      ? `${definition.id}-${tab}-panel`
+                      : undefined
+                  }
                   className={activeTab === tab ? 'active' : ''}
                   onClick={() => setActiveTab(tab)}
                 >
@@ -66,47 +70,49 @@ export function TopMovers({ definition }: DatasetWidgetProps) {
                 </button>
               ))}
             </div>
-            <div className="mover-selectors">
-              <label className="mover-selector">
-                <span>Exchange</span>
-                <select
-                  value={exchange}
-                  aria-label="Exchange"
-                  onChange={(event) =>
-                    setExchange(event.target.value as Exchange)
-                  }
-                >
-                  {exchanges.map((value) => (
-                    <option value={value} key={value}>
-                      {value}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="mover-selector">
-                <span>Top</span>
-                <select
-                  value={limit}
-                  aria-label="Number of movers"
-                  onChange={(event) =>
-                    setLimit(Number(event.target.value) as MoverLimit)
-                  }
-                >
-                  {limits.map((value) => (
-                    <option value={value} key={value}>
-                      {value}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
+          )}
+          <div className="mover-selectors">
+            <label className="mover-selector">
+              <span>Exchange</span>
+              <select
+                value={exchange}
+                aria-label="Exchange"
+                onChange={(event) =>
+                  setExchange(event.target.value as Exchange)
+                }
+              >
+                {exchanges.map((value) => (
+                  <option value={value} key={value}>
+                    {value}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="mover-selector">
+              <span>Top</span>
+              <select
+                value={limit}
+                aria-label="Number of movers"
+                onChange={(event) =>
+                  setLimit(Number(event.target.value) as MoverLimit)
+                }
+              >
+                {limits.map((value) => (
+                  <option value={value} key={value}>
+                    {value}
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
-          <MoverList
-            definitionId={definition.id}
-            tab={activeTab}
-            rows={data[activeTab]}
-          />
-        </>
+        </div>
+      }
+      renderReady={(data) => (
+        <MoverList
+          definitionId={definition.id}
+          tab={activeTab}
+          rows={data[activeTab]}
+        />
       )}
     />
   );

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from math import isfinite
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Header, HTTPException, Query, Request, status
@@ -180,7 +181,16 @@ async def dashboard_market_breadth(
     for row in snapshot.rows:
         previous = row.get("previous_close")
         close = row.get("close")
-        if previous is None or close is None or previous == close:
+        if (
+            previous is None
+            or close is None
+            or not isfinite(previous)
+            or not isfinite(close)
+            or previous <= 0
+            or close <= 0
+        ):
+            continue
+        if previous == close:
             unchanged += 1
         elif close > previous:
             advancing += 1

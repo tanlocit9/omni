@@ -4,7 +4,14 @@ import type { DatasetWidgetDefinition, WidgetProvenance } from '../types';
 
 type WidgetFrameProps = PropsWithChildren<{
   definition: DatasetWidgetDefinition;
-  status: 'loading' | 'ready' | 'stale' | 'empty' | 'unavailable' | 'error';
+  status:
+    | 'loading'
+    | 'ready'
+    | 'stale'
+    | 'partial'
+    | 'empty'
+    | 'unavailable'
+    | 'error';
   description?: ReactNode;
   provenance?: WidgetProvenance;
   onRefresh?: () => void;
@@ -38,7 +45,11 @@ export function WidgetFrame({
           >
             Refresh
           </button>
-          <span className={`widget-status widget-status-${status}`}>
+          <span
+            className={`widget-status widget-status-${
+              status === 'partial' ? 'stale' : status
+            }`}
+          >
             {status}
           </span>
         </div>

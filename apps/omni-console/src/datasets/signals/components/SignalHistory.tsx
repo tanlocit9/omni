@@ -13,6 +13,7 @@ import type {
 type Exchange = 'HOSE' | 'HNX' | 'UPCOM';
 type HistoryLimit = 5 | 10 | 20;
 
+const exchanges: Exchange[] = ['HOSE', 'HNX', 'UPCOM'];
 const limits: HistoryLimit[] = [5, 10, 20];
 const strategies: SignalStrategy[] = [
   'CONFIRMED_TREND_EQUALS',
@@ -60,105 +61,110 @@ export function SignalHistory({ definition }: DatasetWidgetProps) {
     []
   );
   const { state, refresh } = useWidgetRequest(request, toState);
+  const data = state.status === 'ready' ? state.data : null;
 
   return (
     <WidgetStateView
       definition={definition}
       state={state}
       onRefresh={refresh}
+      controls={
+        <form
+          className="signal-history-controls"
+          onSubmit={(event) => {
+            event.preventDefault();
+            setSymbol(symbolInput.trim().toUpperCase());
+          }}
+        >
+          <label className="mover-selector">
+            <span>Exchange</span>
+            <select
+              aria-label="Signal history exchange"
+              value={exchange ?? ''}
+              onChange={(event) =>
+                setExchange((event.target.value || null) as Exchange | null)
+              }
+            >
+              <option value="">
+                {data ? `Automatic (${data.exchange})` : 'Automatic'}
+              </option>
+              {(data?.availableExchanges ?? exchanges).map((value) => (
+                <option key={value}>{value}</option>
+              ))}
+            </select>
+          </label>
+          <label className="mover-selector">
+            <span>Strategy</span>
+            <select
+              aria-label="Signal history strategy"
+              value={strategy}
+              onChange={(event) => {
+                setStrategy(event.target.value as SignalStrategy);
+                setExchange(null);
+              }}
+            >
+              {strategies.map((value) => (
+                <option key={value}>{value}</option>
+              ))}
+            </select>
+          </label>
+          <label className="mover-selector signal-symbol-filter">
+            <span>Symbol</span>
+            <input
+              aria-label="Signal history symbol"
+              value={symbolInput}
+              pattern="[A-Za-z0-9]*"
+              placeholder="All symbols"
+              onChange={(event) =>
+                setSymbolInput(event.target.value.toUpperCase())
+              }
+            />
+          </label>
+          <button type="submit" className="secondary">
+            Apply
+          </button>
+          <label className="mover-selector">
+            <span>Rows</span>
+            <select
+              aria-label="Number of signal history rows"
+              value={limit}
+              onChange={(event) =>
+                setLimit(Number(event.target.value) as HistoryLimit)
+              }
+            >
+              {limits.map((value) => (
+                <option key={value}>{value}</option>
+              ))}
+            </select>
+          </label>
+        </form>
+      }
       renderReady={(data) => (
-        <>
-          <form
-            className="signal-history-controls"
-            onSubmit={(event) => {
-              event.preventDefault();
-              setSymbol(symbolInput.trim().toUpperCase());
-            }}
-          >
-            <label className="mover-selector">
-              <span>Exchange</span>
-              <select
-                aria-label="Signal history exchange"
-                value={exchange ?? data.exchange}
-                onChange={(event) =>
-                  setExchange(event.target.value as Exchange)
-                }
-              >
-                {data.availableExchanges.map((value) => (
-                  <option key={value}>{value}</option>
-                ))}
-              </select>
-            </label>
-            <label className="mover-selector">
-              <span>Strategy</span>
-              <select
-                aria-label="Signal history strategy"
-                value={strategy}
-                onChange={(event) =>
-                  setStrategy(event.target.value as SignalStrategy)
-                }
-              >
-                {strategies.map((value) => (
-                  <option key={value}>{value}</option>
-                ))}
-              </select>
-            </label>
-            <label className="mover-selector signal-symbol-filter">
-              <span>Symbol</span>
-              <input
-                aria-label="Signal history symbol"
-                value={symbolInput}
-                pattern="[A-Za-z0-9]*"
-                placeholder="All symbols"
-                onChange={(event) =>
-                  setSymbolInput(event.target.value.toUpperCase())
-                }
-              />
-            </label>
-            <button type="submit" className="secondary">
-              Apply
-            </button>
-            <label className="mover-selector">
-              <span>Rows</span>
-              <select
-                aria-label="Number of signal history rows"
-                value={limit}
-                onChange={(event) =>
-                  setLimit(Number(event.target.value) as HistoryLimit)
-                }
-              >
-                {limits.map((value) => (
-                  <option key={value}>{value}</option>
-                ))}
-              </select>
-            </label>
-          </form>
-          <div className="signal-history-table-wrap">
-            <table className="signal-history-table">
-              <thead>
-                <tr>
-                  <th>Symbol</th>
-                  <th>Date</th>
-                  <th>Signal</th>
-                  <th>Score</th>
-                  <th>Reasons</th>
-                  <th>T+5</th>
-                  <th>T+10</th>
-                  <th>T+15</th>
-                  <th>T+20</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.history.map((row, index) => (
-                  <SignalHistoryTableRow
-                    row={row}
-                    key={`${row.code}-${row.signalDate}-${index}`}
-                  />
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </>
+        <div className="signal-history-table-wrap">
+          <table className="signal-history-table">
+            <thead>
+              <tr>
+                <th>Symbol</th>
+                <th>Date</th>
+                <th>Signal</th>
+                <th>Score</th>
+                <th>Reasons</th>
+                <th>T+5</th>
+                <th>T+10</th>
+                <th>T+15</th>
+                <th>T+20</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.history.map((row, index) => (
+                <SignalHistoryTableRow
+                  row={row}
+                  key={`${row.code}-${row.signalDate}-${index}`}
+                />
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     />
   );
@@ -206,7 +212,7 @@ function OutcomeCell({ value }: { value: number | null }) {
   return (
     <td className={value >= 0 ? 'positive' : 'negative'}>
       {value >= 0 ? '+' : ''}
-      {value.toFixed(2)}%
+      {(value * 100).toFixed(2)}%
     </td>
   );
 }

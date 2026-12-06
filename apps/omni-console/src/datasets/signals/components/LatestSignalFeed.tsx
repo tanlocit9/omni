@@ -45,56 +45,58 @@ export function LatestSignalFeed({ definition }: DatasetWidgetProps) {
       definition={definition}
       state={state}
       onRefresh={refresh}
+      controls={
+        <div className="mover-selectors signal-selectors">
+          <label className="mover-selector">
+            <span>Exchange</span>
+            <select
+              aria-label="Ichimoku exchange"
+              value={exchange}
+              onChange={(event) => setExchange(event.target.value as Exchange)}
+            >
+              {exchanges.map((value) => (
+                <option key={value}>{value}</option>
+              ))}
+            </select>
+          </label>
+          <label className="mover-selector">
+            <span>Show</span>
+            <select
+              aria-label="Number of Ichimoku signals"
+              value={limit}
+              onChange={(event) =>
+                setLimit(Number(event.target.value) as SignalLimit)
+              }
+            >
+              {limits.map((value) => (
+                <option key={value}>{value}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+      }
       renderReady={(data) => (
-        <>
-          <div className="mover-selectors signal-selectors">
-            <label className="mover-selector">
-              <span>Exchange</span>
-              <select
-                aria-label="Ichimoku exchange"
-                value={exchange}
-                onChange={(event) =>
-                  setExchange(event.target.value as Exchange)
-                }
-              >
-                {exchanges.map((value) => (
-                  <option key={value}>{value}</option>
-                ))}
-              </select>
-            </label>
-            <label className="mover-selector">
-              <span>Show</span>
-              <select
-                aria-label="Number of Ichimoku signals"
-                value={limit}
-                onChange={(event) =>
-                  setLimit(Number(event.target.value) as SignalLimit)
-                }
-              >
-                {limits.map((value) => (
-                  <option key={value}>{value}</option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <ol className="signal-list">
-            {data.signals.map((item) => (
-              <li key={item.code}>
-                <div>
-                  <strong>{item.code}</strong>
-                  <span className={`signal-badge ${item.signal.toLowerCase()}`}>
-                    {item.signal}
-                  </span>
-                </div>
-                <div className="signal-score">
-                  Score {item.score > 0 ? '+' : ''}
-                  {item.score}
-                </div>
-                <small>{item.reasonCodes.map(formatReason).join(' · ')}</small>
-              </li>
-            ))}
-          </ol>
-        </>
+        <ol className="signal-list">
+          {data.signals.map((item) => (
+            <li key={item.code}>
+              <div>
+                <strong>{item.code}</strong>
+                <span className={`signal-badge ${item.signal.toLowerCase()}`}>
+                  {item.signal}
+                </span>
+              </div>
+              <div className="signal-score">
+                Score {item.score > 0 ? '+' : ''}
+                {item.score}
+              </div>
+              <small>
+                Signal date{' '}
+                <time dateTime={item.signalDate}>{item.signalDate}</time>
+              </small>
+              <small>{item.reasonCodes.map(formatReason).join(' · ')}</small>
+            </li>
+          ))}
+        </ol>
       )}
     />
   );

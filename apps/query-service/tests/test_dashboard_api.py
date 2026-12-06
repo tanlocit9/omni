@@ -1,4 +1,5 @@
 from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
 import httpx
 import pytest
@@ -204,6 +205,41 @@ async def test_market_breadth_uses_one_effective_date(app: FastAPI) -> None:
         "total": 2,
     }
     assert payload["dataVersions"] == {"AAA": HASH_A, "BBB": HASH_B}
+
+
+@pytest.mark.asyncio
+async def test_market_breadth_excludes_rows_without_comparable_prices(
+    app: FastAPI,
+) -> None:
+    dashboard = app.state.dashboard_service
+    snapshot = await dashboard.eod_snapshot("HOSE")
+    snapshot.rows.extend(
+        {"close": close, "previous_close": previous}
+        for close, previous in (
+            (100.0, 100.0),
+            (110.0, None),
+            (None, 100.0),
+            (110.0, 0.0),
+            (float("nan"), 100.0),
+            (100.0, float("inf")),
+            (-1.0, 100.0),
+        )
+    )
+    dashboard.eod_snapshot = AsyncMock(return_value=snapshot)
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        response = await client.get(
+            "/v1/dashboard/market-breadth?exchange=HOSE",
+            headers={"X-Omni-User": "operator"},
+        )
+
+    assert response.status_code == 200
+    assert response.json()["metrics"] == {
+        "advancing": 1,
+        "declining": 1,
+        "unchanged": 1,
+        "total": 9,
+    }
 
 
 @pytest.mark.asyncio

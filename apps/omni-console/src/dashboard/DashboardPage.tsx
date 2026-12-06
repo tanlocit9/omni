@@ -29,7 +29,7 @@ export function DashboardPage() {
         </div>
         <div className="dashboard-scope" aria-label="Dashboard data scope">
           <span>Daily market data</span>
-          <strong>Effective date pending</strong>
+          <strong>Effective dates shown per widget</strong>
         </div>
       </section>
 

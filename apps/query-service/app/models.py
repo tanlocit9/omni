@@ -98,7 +98,9 @@ class MarketBreadthPayload(BaseModel):
     advancing: int
     declining: int
     unchanged: int
-    total: int
+    total: int = Field(
+        description="EOD rows returned, including rows without comparable prices"
+    )
 
 
 class MarketBreadthResponse(BaseModel):

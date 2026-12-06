@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { DatasetWidgetDefinition } from '../../../dashboard/types';
@@ -89,6 +95,38 @@ describe('SignalHistory', () => {
     expect(screen.getByText('TREND_MOMENTUM_V1: BULLISH')).toBeInTheDocument();
     expect(screen.getByText('ICHIMOKU_V1: NEUTRAL')).toBeInTheDocument();
   });
+
+  it.each([
+    { rate: 0.1, expected: '+10.00%' },
+    { rate: -0.1, expected: '-10.00%' },
+    { rate: 0, expected: '+0.00%' },
+    { rate: null, expected: '—' },
+  ])(
+    'displays the decimal return $rate at every horizon',
+    async ({ rate, expected }) => {
+      getSignalHistoryMock.mockResolvedValue({
+        ...response,
+        history: response.history.map((row) => ({
+          ...row,
+          actualReturnT5: rate,
+          actualReturnT10: rate,
+          actualReturnT15: rate,
+          actualReturnT20: rate,
+        })),
+      });
+
+      render(<SignalHistory definition={definition} />);
+
+      const row = await screen.findByRole('row', { name: /HPG/ });
+      const outcomes = within(row).getAllByRole('cell').slice(-4);
+      expect(outcomes.map((cell) => cell.textContent)).toEqual([
+        expected,
+        expected,
+        expected,
+        expected,
+      ]);
+    }
+  );
 
   it('requests the selected strategy and exact submitted symbol', async () => {
     render(<SignalHistory definition={definition} />);

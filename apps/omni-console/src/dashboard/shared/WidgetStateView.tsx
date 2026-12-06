@@ -8,6 +8,7 @@ type WidgetStateViewProps<T> = {
   state: WidgetState<T>;
   renderReady: (data: T) => ReactNode;
   onRefresh?: () => void;
+  controls?: ReactNode;
 };
 
 export function WidgetStateView<T>({
@@ -15,6 +16,7 @@ export function WidgetStateView<T>({
   state,
   renderReady,
   onRefresh,
+  controls,
 }: WidgetStateViewProps<T>) {
   if (state.status === 'loading') {
     return (
@@ -24,12 +26,17 @@ export function WidgetStateView<T>({
         onRefresh={onRefresh}
         refreshDisabled
       >
+        {controls}
         <div className="widget-skeleton" aria-label="Loading widget" />
       </WidgetFrame>
     );
   }
 
-  if (state.status === 'ready' || state.status === 'stale') {
+  if (
+    state.status === 'ready' ||
+    state.status === 'stale' ||
+    state.status === 'partial'
+  ) {
     return (
       <WidgetFrame
         definition={definition}
@@ -37,6 +44,7 @@ export function WidgetStateView<T>({
         provenance={state.provenance}
         onRefresh={onRefresh}
       >
+        {controls}
         {renderReady(state.data)}
       </WidgetFrame>
     );
@@ -50,6 +58,7 @@ export function WidgetStateView<T>({
       provenance={state.status === 'empty' ? state.provenance : undefined}
       onRefresh={onRefresh}
     >
+      {controls}
       {state.status === 'error' && state.retry && (
         <button className="secondary widget-retry" onClick={state.retry}>
           Retry

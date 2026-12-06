@@ -86,7 +86,7 @@ vi.stubGlobal(
               price: 110,
               score: 4,
               reasonCodes: ['PRICE_ABOVE_MA50', 'SCORE_4'],
-              actualReturnT5: 3.5,
+              actualReturnT5: 0.035,
               actualReturnT10: null,
               actualReturnT15: null,
               actualReturnT20: null,

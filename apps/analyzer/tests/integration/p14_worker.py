@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import os
 import sys
 from datetime import date, datetime
 from pathlib import Path
@@ -121,6 +122,19 @@ async def main():
 
         handler.handle = gated_handle
     indicators = IndicatorKafkaService(settings, handler)
+    if os.environ.get("OMNI_INDICATOR_BENCHMARK") == "1":
+        from p14_indicator_benchmark import consume_cohorts
+
+        async def benchmark_loop():
+            await consume_cohorts(
+                indicators, handler, Path(config["providerControlDir"])
+            )
+
+        indicators._consume_loop = benchmark_loop
+    if os.environ.get("OMNI_INDICATOR_RUNTIME_PILOT") == "1":
+        observe_runtime_indicators(
+            indicators, handler, Path(config["providerControlDir"])
+        )
     if control:
         actual_process = indicators.process_payload
 
@@ -198,6 +212,45 @@ def write_marker(path, value):
     temporary = path.with_suffix(".tmp")
     temporary.write_text(json.dumps(value))
     temporary.replace(path)
+
+
+def observe_runtime_indicators(indicators, handler, control):
+    original_loop = indicators._consume_loop
+    original_handle = handler.handle
+    pause = control / "pause-indicator-poll"
+    active = 0
+
+    async def observed_loop():
+        consumer = indicators._consumer
+        original_poll = consumer.getmany
+
+        async def gated_poll(*args, **kwargs):
+            if pause.exists():
+                (control / "indicator-poll-paused").touch()
+                while pause.exists():
+                    await asyncio.sleep(0.01)
+            return await original_poll(*args, **kwargs)
+
+        consumer.getmany = gated_poll
+        await original_loop()
+
+    async def observed_handle(payload):
+        nonlocal active
+        if not (control / "observe-indicator-runtime").exists():
+            return await original_handle(payload)
+        active += 1
+        slots = active
+        try:
+            return await original_handle(payload)
+        finally:
+            active -= 1
+            write_marker(
+                control / f"indicator-runtime-{payload['executionId']}.json",
+                {"activeAtStart": slots},
+            )
+
+    indicators._consume_loop = observed_loop
+    handler.handle = observed_handle
 
 
 if __name__ == "__main__":

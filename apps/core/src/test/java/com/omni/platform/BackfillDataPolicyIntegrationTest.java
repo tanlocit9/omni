@@ -9,9 +9,11 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.LinkedHashMap;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -45,8 +47,22 @@ class BackfillDataPolicyIntegrationTest {
     static Path control;
     static LocalDate day;
     static URI endpoint;
+    static int indicatorCohort;
 
     record Submitted(UUID requestId, UUID executionId) {}
+
+    record IndicatorSample(
+            int width,
+            LocalDate dateFrom,
+            LocalDate dateTo,
+            double eodReadyMs,
+            double goalMs,
+            JsonNode worker,
+            int readyTargets) {
+        double workerMs() {
+            return worker.path("workerMs").asDouble();
+        }
+    }
 
     @BeforeAll
     static void initialize() throws Exception {
@@ -88,6 +104,9 @@ class BackfillDataPolicyIntegrationTest {
                 control.resolve("symbol-classification.json"), "{\"sectorLv1Code\":\"BANK\"}");
         // Seed real canonical history through the worker, leaving one historical day absent.
         Files.writeString(control.resolve("omit-stock-date"), previousDay(4).toString());
+        if ("1".equals(System.getenv("OMNI_INDICATOR_BENCHMARK"))) {
+            armIndicatorCohort(1, 1, null);
+        }
         finish(submit(day, Map.of("dataPolicy", "REFRESH")), true);
         Files.delete(control.resolve("omit-stock-date"));
         assertThat(fetches()).isEqualTo(1);
@@ -358,6 +377,272 @@ class BackfillDataPolicyIntegrationTest {
                                 target.toString()));
         body.putAll(policy);
         return postBackfill(body);
+    }
+
+    @Test
+    @EnabledIfEnvironmentVariable(named = "OMNI_INDICATOR_BENCHMARK", matches = "1")
+    void benchmarksIndependentIndicatorsAndSerializesSameFileAcrossRetry() throws Exception {
+        configureIndicatorSymbols();
+        var results = new ArrayList<IndicatorSample>();
+        LocalDate cohortDay = previousDay(1);
+        // Warm all four output paths before comparing the same symbols and date.
+        assertThat(runIndicatorCohort(1, 4, cohortDay, cohortDay, "PILOT", null).readyTargets())
+                .isEqualTo(4);
+        for (int width : new int[] {1, 2, 4, 4, 2, 1}) {
+            var sample = runIndicatorCohort(width, 4, cohortDay, cohortDay, "PILOT", null);
+            var timings = sample.worker();
+            assertThat(timings.path("maxActive").asInt()).isEqualTo(width);
+            assertThat(
+                            timings.path("attempts")
+                                    .valueStream()
+                                    .map(value -> value.path("path").asText())
+                                    .distinct()
+                                    .count())
+                    .isEqualTo(4);
+            assertThat(sample.readyTargets()).isEqualTo(4);
+            results.add(sample);
+        }
+
+        LocalDate first = previousDay(2);
+        LocalDate second = previousDay(1);
+        var fault = runIndicatorCohort(4, 2, first, second, "BANK", second);
+        var faultWorker = fault.worker();
+        assertThat(faultWorker.path("maxActive").asInt()).isEqualTo(1);
+        assertThat(fault.readyTargets()).isEqualTo(1);
+        var successful =
+                faultWorker
+                        .path("attempts")
+                        .valueStream()
+                        .filter(value -> "SUCCESS".equals(value.path("status").asText()))
+                        .findFirst()
+                        .orElseThrow();
+        var retry = runIndicatorCohort(4, 1, second, second, "BANK", null);
+        var retryWorker = retry.worker();
+        var retried = retryWorker.path("attempts").valueStream().findFirst().orElseThrow();
+        assertThat(retry.readyTargets()).isEqualTo(1);
+        assertThat(retried.path("path").asText()).isEqualTo(successful.path("path").asText());
+        assertThat(retried.path("versionsByDay").path(first.toString()).asText())
+                .isEqualTo(successful.path("eodVersion").asText())
+                .isNotBlank();
+        assertThat(retried.path("versionsByDay").path(second.toString()).asText())
+                .isEqualTo(retried.path("eodVersion").asText())
+                .isNotBlank();
+        assertThat(successful.path("rowHashesByDay").has(second.toString())).isFalse();
+        assertThat(retried.path("rowHashesByDay").path(first.toString()).asText())
+                .isEqualTo(successful.path("rowHashesByDay").path(first.toString()).asText())
+                .isNotBlank();
+
+        var serial = results.stream().filter(sample -> sample.width() == 1).toList();
+        double workerBaseline =
+                serial.stream().mapToDouble(IndicatorSample::workerMs).average().orElseThrow();
+        double goalBaseline =
+                serial.stream().mapToDouble(IndicatorSample::goalMs).average().orElseThrow();
+        var summary = new LinkedHashMap<Integer, Map<String, Object>>();
+        for (int width : new int[] {1, 2, 4}) {
+            var samples = results.stream().filter(sample -> sample.width() == width).toList();
+            double workerMs =
+                    samples.stream().mapToDouble(IndicatorSample::workerMs).average().orElseThrow();
+            double goalMs =
+                    samples.stream().mapToDouble(IndicatorSample::goalMs).average().orElseThrow();
+            double eodMs =
+                    samples.stream()
+                            .mapToDouble(IndicatorSample::eodReadyMs)
+                            .average()
+                            .orElseThrow();
+            summary.put(
+                    width,
+                    Map.of(
+                            "samples",
+                            samples.size(),
+                            "meanWorkerMs",
+                            workerMs,
+                            "meanGoalMs",
+                            goalMs,
+                            "meanEodReadyMs",
+                            eodMs,
+                            "workerReductionPercent",
+                            100 * (1 - workerMs / workerBaseline),
+                            "goalReductionPercent",
+                            100 * (1 - goalMs / goalBaseline)));
+        }
+
+        Path report = Path.of("build", "reports", "indicator-benchmark.json");
+        Files.createDirectories(report.getParent());
+        Files.writeString(
+                report,
+                JSON.writerWithDefaultPrettyPrinter()
+                        .writeValueAsString(
+                                Map.of(
+                                        "distinctFiles",
+                                        results,
+                                        "summary",
+                                        summary,
+                                        "sameFileFailure",
+                                        fault,
+                                        "sameFileRetry",
+                                        retry)));
+    }
+
+    private static void configureIndicatorSymbols() throws Exception {
+        Files.writeString(
+                control.resolve("indicator-benchmark-symbols.json"),
+                JSON.writeValueAsString(
+                        Map.of(
+                                "HPG", "BANK", "AAA", "PILOT", "BBB", "PILOT", "CCC", "PILOT",
+                                "DDD", "PILOT")));
+        jdbc.update(
+                "INSERT INTO symbols(code,exchange,is_active,meta_json)"
+                        + " SELECT code,'HOSE',true,'{\"sectorLv1Code\":\"PILOT\"}'::jsonb"
+                        + " FROM unnest(ARRAY['AAA','BBB','CCC','DDD']) AS code");
+    }
+
+    @Test
+    @EnabledIfEnvironmentVariable(named = "OMNI_INDICATOR_RUNTIME_PILOT", matches = "1")
+    void configuredIndicatorWorkerProcessesIndependentFilesTogether() throws Exception {
+        configureIndicatorSymbols();
+        Files.createFile(control.resolve("observe-indicator-runtime"));
+        Path pause = Files.createFile(control.resolve("pause-indicator-poll"));
+        LocalDate target = previousDay(2);
+        Submitted request;
+        try {
+            await(
+                    () -> Files.exists(control.resolve("indicator-poll-paused")),
+                    30,
+                    "real Indicator consumer pauses before polling");
+            request =
+                    postBackfill(
+                            Map.of(
+                                    "goal",
+                                    "SYNC_INDICATORS",
+                                    "sectorCodes",
+                                    List.of("PILOT"),
+                                    "sectorLevel",
+                                    1,
+                                    "dateFrom",
+                                    target.toString(),
+                                    "dateTo",
+                                    target.toString(),
+                                    "dataPolicy",
+                                    "REFRESH"));
+            await(
+                    () -> {
+                        dispatcher.dispatch();
+                        graph.reconcile();
+                        return jdbc.queryForObject(
+                                        "SELECT count(*) FROM atomic_work_request_members m"
+                                                + " JOIN atomic_work_attempts a ON a.id=m.attempt_id"
+                                                + " JOIN scheduler_outbox_messages o ON o.execution_id=a.execution_id"
+                                                + " WHERE m.request_id=? AND m.is_target AND o.status='PUBLISHED'",
+                                        Integer.class,
+                                        request.requestId())
+                                == 4;
+                    },
+                    90,
+                    "four real Indicator commands queued for the pilot worker");
+        } finally {
+            Files.delete(pause);
+        }
+        finish(request, true);
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT count(DISTINCT w.partition_values) FROM atomic_work_request_members m"
+                                        + " JOIN atomic_work_attempts a ON a.id=m.attempt_id"
+                                        + " JOIN output_work_ready_catalog w ON w.execution_id=a.execution_id"
+                                        + " WHERE m.request_id=? AND m.is_target AND w.dataset='indicators'"
+                                        + " AND w.business_date=?",
+                                Integer.class,
+                                request.requestId(),
+                                target))
+                .isEqualTo(4);
+        List<UUID> targets =
+                jdbc.queryForList(
+                        "SELECT a.execution_id FROM atomic_work_request_members m"
+                                + " JOIN atomic_work_attempts a ON a.id=m.attempt_id"
+                                + " WHERE m.request_id=? AND m.is_target",
+                        UUID.class,
+                        request.requestId());
+        int peak = 0;
+        for (UUID execution : targets) {
+            var seen =
+                    JSON.readTree(
+                            Files.readString(
+                                    control.resolve("indicator-runtime-" + execution + ".json")));
+            peak = Math.max(peak, seen.path("activeAtStart").asInt());
+        }
+        assertThat(peak).isEqualTo(2);
+    }
+
+    private static int armIndicatorCohort(int width, int count, LocalDate failDay)
+            throws Exception {
+        int sequence = ++indicatorCohort;
+        var spec = new LinkedHashMap<String, Object>(Map.of("width", width, "count", count));
+        if (failDay != null) spec.put("failDay", failDay.toString());
+        Path path = control.resolve("indicator-cohort-" + sequence + ".json");
+        Path temporary = control.resolve("indicator-cohort-" + sequence + ".tmp");
+        Files.writeString(temporary, JSON.writeValueAsString(spec));
+        Files.move(temporary, path, StandardCopyOption.ATOMIC_MOVE);
+        return sequence;
+    }
+
+    private static IndicatorSample runIndicatorCohort(
+            int width, int count, LocalDate from, LocalDate to, String sector, LocalDate failDay)
+            throws Exception {
+        int sequence = armIndicatorCohort(width, count, failDay);
+        long started = System.nanoTime();
+        var request =
+                postBackfill(
+                        Map.of(
+                                "goal",
+                                "SYNC_INDICATORS",
+                                "sectorCodes",
+                                List.of(sector),
+                                "sectorLevel",
+                                1,
+                                "dateFrom",
+                                from.toString(),
+                                "dateTo",
+                                to.toString(),
+                                "dataPolicy",
+                                "REFRESH"));
+        long[] eodReady = {0};
+        String expectedState = failDay == null ? "SUCCESS" : "FAILED";
+        await(
+                () -> {
+                    dispatcher.dispatch();
+                    graph.reconcile();
+                    if (eodReady[0] == 0
+                            && jdbc.queryForObject(
+                                            "SELECT count(*) FROM atomic_work_request_members m"
+                                                    + " JOIN atomic_work_attempts a ON a.id=m.attempt_id"
+                                                    + " JOIN output_work_ready_catalog w ON w.execution_id=a.execution_id"
+                                                    + " WHERE m.request_id=? AND w.dataset='eod'",
+                                            Integer.class,
+                                            request.requestId())
+                                    == count) {
+                        eodReady[0] = System.nanoTime();
+                    }
+                    return expectedState.equals(status(request.executionId()))
+                            && expectedState.equals(
+                                    JobRunAtomicSharingIntegrationTest.requestState(
+                                            request.executionId()));
+                },
+                150,
+                "indicator benchmark cohort settles");
+        double goalMs = (System.nanoTime() - started) / 1_000_000.0;
+        assertThat(eodReady[0]).isNotZero();
+        Path result = control.resolve("indicator-result-" + sequence + ".json");
+        await(() -> Files.exists(result), 30, "indicator fixture records output and timing");
+        JsonNode worker = JSON.readTree(Files.readString(result));
+        int ready =
+                jdbc.queryForObject(
+                        "SELECT count(*) FROM atomic_work_request_members m"
+                                + " JOIN atomic_work_attempts a ON a.id=m.attempt_id"
+                                + " JOIN output_work_ready_catalog w ON w.execution_id=a.execution_id"
+                                + " WHERE m.request_id=? AND m.is_target AND w.dataset='indicators'",
+                        Integer.class,
+                        request.requestId());
+        return new IndicatorSample(
+                width, from, to, (eodReady[0] - started) / 1_000_000.0, goalMs, worker, ready);
     }
 
     @Order(8)

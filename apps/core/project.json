@@ -44,6 +44,28 @@
         "env": { "OMNI_P14_E2E": "1" }
       }
     },
+    "test-indicator-benchmark": {
+      "cache": false,
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node ../../tools/run-gradle.cjs test --tests com.omni.platform.BackfillDataPolicyIntegrationTest.benchmarksIndependentIndicatorsAndSerializesSameFileAcrossRetry",
+        "cwd": "{projectRoot}",
+        "env": { "OMNI_P14_E2E": "1", "OMNI_INDICATOR_BENCHMARK": "1" }
+      }
+    },
+    "test-indicator-runtime": {
+      "cache": false,
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node ../../tools/run-gradle.cjs test --tests com.omni.platform.BackfillDataPolicyIntegrationTest.configuredIndicatorWorkerProcessesIndependentFilesTogether",
+        "cwd": "{projectRoot}",
+        "env": {
+          "OMNI_P14_E2E": "1",
+          "OMNI_INDICATOR_RUNTIME_PILOT": "1",
+          "INDICATOR_KAFKA_CONCURRENCY": "2"
+        }
+      }
+    },
     "test-atomic-sharing": {
       "cache": false,
       "executor": "nx:run-commands",

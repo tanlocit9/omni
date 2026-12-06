@@ -326,13 +326,14 @@ not used for execution lookup. V11 adds terminal `BLOCKED` execution semantics f
 terminal dependency decisions. `BLOCKED` is not a worker failure and must not be
 rewritten to `FAILED`.
 
-Phase 13 P13-I1 plans additive authoritative stage evidence so dispatch preparation,
-dependency wait, outbox publication, worker wait, processing start, terminal-status
-publication, and Platform application can be measured separately. Current child
-`RUNNING`/`started_at` values may originate during dispatch preparation and therefore
-must not be treated as proof of active processing. The future migration must preserve
-legacy rows as explicitly unknown where evidence is absent; this document does not
-claim that migration exists.
+[Planned P13-I1 timing](../plans/029-operator-trust-console.md#p13-i1-timing-metadata-design)
+uses the existing execution JSONB for worker and Platform timing. Dispatch proof
+continues to come from the scheduler outbox. The current `started_at` column
+serves compatibility during the [planned cutover](../plans/029-operator-trust-console.md#retire-legacy-execution-startedat).
+The column drop follows reader/writer migration and a recovery rehearsal.
+Current child `RUNNING` and
+`started_at` may originate in preparation. Stage readers return `UNKNOWN` when
+an authoritative processing timestamp is absent.
 
 ### Scheduler outbox
 

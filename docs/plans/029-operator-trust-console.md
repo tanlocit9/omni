@@ -91,28 +91,120 @@ Open Market Review
 
 Phase 13 must not redefine one overloaded execution status into several inferred stages. It must expose stage evidence explicitly and preserve compatibility for historical rows.
 
-| Stage                  | Meaning                                                                                     | Minimum authoritative evidence                                                |
-| ---------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `PREPARED`             | Stable execution and durable dispatch intent exist.                                         | Execution/outbox transaction committed.                                       |
-| `WAITING_DEPENDENCY`   | Dispatch intent exists but an enforced dependency is not ready.                             | Current scheduler-outbox dependency decision and retry time.                  |
-| `WAITING_DISPATCH`     | Message is eligible or retryable but Kafka publication is not durably acknowledged.         | Scheduler-outbox state, eligibility, lease, attempts, and availability time.  |
-| `WAITING_WORKER`       | Scheduler outbox publication is acknowledged but worker processing has not started.         | `publishedAt` plus no authoritative worker processing-start evidence.         |
-| `PROCESSING`           | A worker has started the represented work.                                                  | Worker-originated processing-start evidence.                                  |
-| `WAITING_STATUS_APPLY` | Worker completed processing and published terminal status, but Platform has not applied it. | Worker terminal/status-published evidence plus no Platform-applied timestamp. |
-| `COMPLETED`            | Platform durably applied the terminal result.                                               | Platform terminal transition timestamp.                                       |
-| `UNKNOWN`              | Available legacy or partial evidence cannot identify a truthful stage.                      | Explicit classification; never inferred as processing.                        |
+| Stage                  | Meaning                                                                                     | Minimum authoritative evidence                                                                            |
+| ---------------------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `PREPARED`             | Stable execution and durable dispatch intent exist.                                         | Execution/outbox transaction committed.                                                                   |
+| `WAITING_DEPENDENCY`   | Dispatch intent exists but an enforced dependency is not ready.                             | Current scheduler-outbox dependency decision and retry time.                                              |
+| `WAITING_DISPATCH`     | Message is eligible or retryable but Kafka publication is not durably acknowledged.         | Scheduler-outbox state, eligibility, lease, attempts, and availability time.                              |
+| `WAITING_WORKER`       | Scheduler outbox publication is acknowledged and worker processing has not started.         | `publishedAt` and a covered attempt path that can distinguish missing start from missing instrumentation. |
+| `PROCESSING`           | A worker has started the represented work.                                                  | Worker-originated processing-start evidence.                                                              |
+| `WAITING_STATUS_APPLY` | Worker completed processing and published terminal status, but Platform has not applied it. | Independent terminal-publication evidence for the attempt and no applied terminal transition.             |
+| `COMPLETED`            | Platform durably applied the terminal result.                                               | Platform terminal transition timestamp.                                                                   |
+| `UNKNOWN`              | Available legacy or partial evidence cannot identify a truthful stage.                      | Explicit classification; never inferred as processing.                                                    |
 
 Required timestamp semantics:
 
 - `triggeredAt` remains request/schedule intent time;
-- dispatch preparation must not set processing `startedAt`;
-- `startedAt` means authoritative processing start after migration;
+- dispatch preparation supplies preparation evidence; worker processing uses `processingStartedAt`;
+- **Legacy (planned for removal):** `startedAt` / `started_at` may represent preparation, receipt, or the start time in a worker result. It serves compatibility during the transition. Stage projections and baseline metrics use explicit evidence and return `UNKNOWN` where a required timestamp is missing;
 - additive stage timestamps must identify preparation, dependency wait, outbox publication, worker receipt/start, worker terminal-status publication, and Platform status application as applicable;
 - all timestamps remain UTC at rest and on the wire;
 - old rows without evidence remain `UNKNOWN` or use an explicitly named legacy field; they are not silently backfilled from creation/update timestamps;
 - stage evolution must preserve the existing PENDING/RUNNING/terminal compatibility policy until coordinated readers and writers are deployed.
 
-Whether these timestamps use additive status-event fields, headers, a separate operational event, or Platform-local observations must be decided during P13-I1 contract design after producer/consumer impact analysis. No physical storage path enters a business message.
+### P13-I1 timing metadata design
+
+The initial scope is daily/EOD. Sector Transition is checked for compatibility
+with shared status handling. Telegram and intraday are deferred from this
+slice. P13-I1.b adds optional UTC ISO 8601 timestamp strings to a structured
+`metaJson.timing` object. Kafka carries only the worker-owned portion in its
+existing legacy status and enrolled completion paths. PostgreSQL stores the
+accepted worker timing and Platform timing in the existing execution JSONB.
+
+| Path                                                        | Owner    | Meaning                                                                                                                       |
+| ----------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `timing.worker.commandReceivedAt`                           | Worker   | Time the worker accepts the command for handling.                                                                             |
+| `timing.worker.processingStartedAt`, `processingFinishedAt` | Worker   | Start and finish of handler processing.                                                                                       |
+| `timing.platform.terminalStatusReceivedAt`                  | Platform | Time Platform receives the terminal event it subsequently accepts.                                                            |
+| `timing.platform.terminalStatusAppliedAt`                   | Platform | Time Platform applies the terminal transition, persisted in the same transaction. Rollback discards the application evidence. |
+
+Persist timing only for the matched execution and attempt. Merge recognized worker
+fields as a JSON object. Discard worker-supplied Platform keys or invalid optional
+timing while applying the existing business-status validation. Preserve accepted
+evidence on duplicate or late events. A retry with a new attempt starts a separate
+timeline. Absent or untrusted timestamps use missing evidence. Exclude invalid or
+clock-skewed samples from durations.
+When application waits for output readiness, carry receipt evidence from the
+accepted event through the wait. Record application only on the committed
+terminal transition.
+Read existing `triggeredAt` and scheduler-outbox `publishedAt` from their
+authoritative fields. Worker finish is separate from terminal status publication.
+Report `UNKNOWN` for unsupported fine stages, including
+`WAITING_STATUS_APPLY` until independent publication evidence exists.
+
+#### Retire legacy execution startedAt
+
+P13-I1.d targets removal of `startedAt` from active scheduler execution APIs
+and current worker status payloads, and removal of
+`job_execution_histories.started_at` through a forward Flyway migration.
+Sequence the cutover as follows:
+
+1. Ship additive timing. Inventory writers and readers across Platform, Analyzer,
+   Ingestor, Console, shared status code, SQL diagnostics and external consumers.
+   Include deferred job families before removing their shared contract or column.
+2. Move active readers to the right evidence. Request age uses the request clock,
+   the watchdog uses the outbox publication deadline, and processing duration uses
+   explicit worker timestamps. Update execution history, graph elapsed time and
+   Console request details. Keep historical processing `UNKNOWN` unless an
+   authoritative event proves the timestamp for that attempt.
+3. Switch active status producers and the legacy/enrolled completion validators
+   in a compatible rollout. Test pending completion, mixed versions and replay.
+   Accept retained payloads through a bounded compatibility decoder for as long as
+   replay requires it. Historical migration files preserve the schema history.
+4. After the final dependency and replay inventory, rehearse upgrade and recovery
+   with representative historical rows, preserve the required rollback evidence,
+   and obtain authorization for the column drop. Verify the post-cutover API,
+   scheduler, watchdog, completion and operator views.
+
+**P13-I1.a design checkpoint closed on 2026-12-06.** This closes the daily/EOD
+inventory and design slice. The recorder `P13-I1a-daily-eod-20261206` passed 6/6
+checks against current behavior, including Sector Transition status compatibility.
+P13-I1.b is the next implementation slice. Its verification must exercise:
+
+- old events without timing and new events through both status ingestion paths;
+- JSON shape preservation and rejection of unauthorized Platform timing keys
+  without losing a valid terminal result;
+- matching execution/attempt identity, duplicate and out-of-order delivery;
+- first accepted receipt across a READY wait, transaction rollback and replay;
+- missing or skewed timing and the distinction between receipt, processing and
+  terminal broker publication.
+
+### P13-I1 timing evidence inventory
+
+| Boundary                       | Current owner and evidence                                                                                                                                                                                                                                                       | Baseline treatment                                                                                                                                             |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prepare and wait               | Platform commits the execution and scheduler outbox intent; dependency admission and retry decisions belong to Platform. Graph parents and legacy execution preparation can populate history `startedAt` before work runs.                                                       | Use transaction and outbox evidence for preparation and wait. Mark worker processing unknown for those history values.                                         |
+| Dispatch                       | Platform's scheduler outbox records `publishedAt` after broker acknowledgement.                                                                                                                                                                                                  | Use this time for acknowledged dispatch. Require complete worker receipt instrumentation before deriving a waiting-worker state from missing receipt evidence. |
+| Worker processing              | Analyzer and Ingestor stamp worker status. The shared Python receipt path emits `RUNNING` with `workerStarted`; terminal worker events have their own start and finish times.                                                                                                    | Inventory emitters by job type and bind samples to the execution and attempt. Worker finish, broker acknowledgement and Platform receipt are separate events.  |
+| Status receipt and application | Platform's status consumer traces receipt and calls transactional `JobService.applyStatus`. History copies the worker's times; the trace does not establish a durable application timestamp. JobRun, completion listeners and watchdog paths share the status/terminal boundary. | Report receipt and application lag only where both ends have authoritative evidence. Classify unsupported historical cells as `UNKNOWN`.                       |
+
+The December 6 inventory and scoped verification covered daily/EOD and the
+Sector Transition status boundary. The six recorded checks passed, with 185
+tests including five isolated PostgreSQL cases. This evidence covers current
+behavior. Implementation and the representative baseline are later tasks.
+Review shared status compatibility before widening to the notification
+listeners/outbox (P8-I1/I2/I5) or intraday ingestion (P9-I1).
+
+For the baseline, distinguish the [Ingestor Symbols and price consumer loops](027-concurrent-workers-and-writer-batching.md#december-6-ingestor-concurrency-baseline)
+when attributing elapsed time or lag. Select a bounded daily/EOD observation window with normal
+completion, dependency wait, and a retry. Record samples by job type and service,
+the window, counts with and without evidence for each stage, lag/duration
+percentiles, throughput, failures, and resource context. Keep identifiers in
+correlation records and use bounded metrics labels. The Diagnostics execution
+backlog count is a point-in-time PostgreSQL count; the baseline needs attempt-level
+timing evidence before it can explain a stall or support capacity decisions.
+Capture this baseline after the owner boundary is reconciled and the timestamps are
+verifiable. P13-I1 remains pending.
 
 ## Job Operations Metrics
 
@@ -299,14 +391,14 @@ No new trading algorithm is unlocked. Phase 13 improves human confidence in exis
 
 ## Contract Impact
 
-| Contract area                        | Decision                                                                                                                                                                                                                                                                                                                   |
-| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kafka or service-to-service protobuf | Potential additive operational timing evidence in P13-I1. Exact transport is unresolved pending impact analysis. If changed, update Java producers/consumers, Python workers, schemas/fixtures, topic documentation, compatibility, and both-side tests together. No business payload may contain a physical storage path. |
-| Object-storage JSON manifests        | Unchanged. Scans consume exact logical identity/version and never mutate metadata or READY.                                                                                                                                                                                                                                |
-| Storage paths or dataset ownership   | Unchanged. Ingestor remains EOD producer; Query Service resolves trusted logical reads. No new browser-visible physical path.                                                                                                                                                                                              |
-| Public Java or Python APIs           | Additive Platform operational stage/aggregate API and bounded Query Service scan execution API are expected. Query Service owns bounded process-local scan caching; no durable result store is introduced.                                                                                                                 |
-| Configuration or environment         | Add bounded metric windows, minimum ETA samples, idle/stall thresholds, scan row/byte/file/time limits, and cache TTL/entry/byte bounds and scan concurrency settings. Defaults fail conservatively.                                                                                                                       |
-| PostgreSQL/persistence               | Additive stage evidence and aggregate-query support are expected. Data Health results stay in Query Service memory; no Data Health migration or table is added. No analytical EOD copy is added.                                                                                                                           |
+| Contract area                        | Decision                                                                                                                                                                                                                                                                                                                 |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kafka or service-to-service protobuf | P13-I1.b adds optional worker timing under `metaJson.timing.worker` in the existing status JSON and enrolled completion. Cover Python publishers, Java readers, fixtures, Kafka docs and mixed-version tests. The design uses existing topics and protobuf schemas.                                                      |
+| Object-storage JSON manifests        | Unchanged. Scans consume exact logical identity/version and never mutate metadata or READY.                                                                                                                                                                                                                              |
+| Storage paths or dataset ownership   | Unchanged. Ingestor remains EOD producer; Query Service resolves trusted logical reads. No new browser-visible physical path.                                                                                                                                                                                            |
+| Public Java or Python APIs           | Additive Platform operational stage/aggregate API and bounded Query Service scan execution API are expected. Query Service owns bounded process-local scan caching; no durable result store is introduced.                                                                                                               |
+| Configuration or environment         | Add bounded metric windows, minimum ETA samples, idle/stall thresholds, scan row/byte/file/time limits, and cache TTL/entry/byte bounds and scan concurrency settings. Defaults fail conservatively.                                                                                                                     |
+| PostgreSQL/persistence               | Initial timing uses existing execution JSONB with a Platform-owned branch. P13-I1.d plans a forward migration to drop the legacy execution column after cutover and recovery verification. Later aggregate query measurements determine indexing and projection needs. Data Health results stay in Query Service memory. |
 
 ## Service Impact Matrix
 
@@ -339,7 +431,7 @@ Outcome:
 - first ship worker processing-start/terminal timestamps, Platform receipt/application timestamps, and truthful unknown handling;
 - split tasks into instrumentation, lifecycle/API migration, and representative measurement; reuse existing outbox timestamps;
 - add finer stages only when their evidence transport is proven: WAITING_STATUS_APPLY requires independently observable worker terminal-publication evidence, not merely absence of a Platform terminal row;
-- correct new `RUNNING`/`startedAt` semantics so dispatch preparation is not processing start;
+- project truthful worker stages using explicit timing evidence and retire legacy `startedAt` through the coordinated cutover;
 - preserve explicit compatibility for historical/partial rows as `UNKNOWN`;
 - measure stage counts, lags, rates, durations, and evidence completeness by job type/service;
 - capture a representative baseline before concurrency, bulk status application, or writer decisions.
@@ -450,7 +542,7 @@ This planning-only consolidation changes no runtime architecture or coding rule,
 
 No build, test, lint, format, coverage, load, deployment, or runtime command was run for this planning change.
 
-Before implementation, inspect exact project targets and obtain approval for a concrete command list. Implementation verification must include:
+Before implementation, inspect declared project targets and apply the [repository verification policy](../../AGENTS.md#verification-approval-gate). Implementation verification must include:
 
 - code-review-graph impact analysis before contract/API/persistence changes and change detection after edits;
 - explicit reconciliation of Platform, Analyzer, Ingestor, Query Service, Console, shared contracts/libraries, persistence, configuration, tests, and operations;
@@ -462,14 +554,15 @@ Before implementation, inspect exact project targets and obtain approval for a c
 - scan success, no-row, duplicate/conflict, missing fields, OHLCV boundaries, corruption, schema mismatch, timeout, cancellation, changed data version, stale result, and provenance tests;
 - UI coverage for every stage, estimate state, health state, filter, loading/empty/error path, accessibility, and partial-source failure;
 - contract tests on both sides of any changed Kafka/HTTP boundary;
-- approved targeted Nx checks before broader checks, with all unrun or inconclusive checks left unresolved.
+- focused Nx checks before broader checks, with all unrun or inconclusive checks left unresolved.
 
 ## Acceptance Criteria
 
 ### P13-I1
 
 - [ ] Dispatch preparation no longer represents unstarted worker work as active processing.
-- [ ] Authoritative stage timestamps have documented owners and compatibility semantics.
+- [ ] Daily/EOD timing survives both status ingestion paths as structured JSON, enforces field ownership, and preserves accepted evidence on replay.
+- [ ] Legacy execution `startedAt` retirement is verified across active APIs, writers, SQL readers and retained Kafka replay. The forward column drop has upgrade and recovery evidence.
 - [ ] Legacy/partial evidence is visibly `UNKNOWN`, not inferred.
 - [ ] A representative baseline reports absolute counts, stage lag, processing and end-to-end durations, rates, failures, resource context, sample size, and observation window by job type/service.
 - [ ] P12-I1 cannot proceed without completed P13-I1 baseline evidence.
@@ -531,7 +624,7 @@ Unresolved and blocking the applicable implementation decision:
 
 1. canonical exchange calendar, listing-date, and suspension/no-trade evidence for full classifications;
 2. initial stall, freshness, ETA sample, and recent-progress thresholds after P13-I1 baseline measurement;
-3. the exact additive cross-service mechanism for authoritative worker stage timestamps.
+3. evidence transport for independently observable terminal publication, if needed to expose `WAITING_STATUS_APPLY`.
 
 Stop rather than guessing when any unresolved decision would change service ownership, persistence, compatibility, or classification truthfulness.
 
@@ -539,19 +632,19 @@ Stop rather than guessing when any unresolved decision would change service owne
 
 Design inventory, not a claim that fields are missing from source or already implemented. [Cross-plan register](../reference/002-planned-field-dto-impact.md) defines ADD/REUSE/SEMANTIC/DERIVED/UNRESOLVED and LOW/MEDIUM/HIGH impact. Exact names/types/nullability/defaults/transport must be reconciled with source before code or migration. Existing statuses, dependencies and owner gates remain unchanged.
 
-The detailed [Phase 13 register and small delivery slices](../reference/002-planned-field-dto-impact.md#phase-13-fielddto-register) distinguish reused IDs/outbox fields, additive timing evidence, candidate read/scan DTOs, and the HIGH-impact startedAt semantic cutover.
+The detailed [Phase 13 register and small delivery slices](../reference/002-planned-field-dto-impact.md#phase-13-fielddto-register) distinguish reused IDs/outbox fields, additive timing evidence, candidate read/scan DTOs, and the migration of legacy startedAt readers.
 
-| Boundary                                   | Candidate fields / DTO                                                                                             | Impact and behavior                                                                                                                                                         |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| P13-I1 timing                              | processingStartedAt/processingFinishedAt; statusReceivedAt/statusAppliedAt where existing evidence is insufficient | HIGH cross-service/storage; names and transport unresolved. Worker completion, status publication and Platform application are different facts.                             |
-| Existing timestamps                        | triggeredAt reused; publishedAt reused; startedAt meaning changes only in a coordinated cutover                    | HIGH semantic migration for startedAt; legacy values stay legacy/UNKNOWN. Do not rename/reinterpret silently.                                                               |
-| ExecutionStageView / JobOperationsSnapshot | stage, timestamps/durations, counts/ages/rates/percentiles, scope, samples/window/snapshot/evidence                | MEDIUM read projections; these candidate DTO names do not imply new persisted status enums.                                                                                 |
-| PublishDrainEstimate                       | publishableBacklog/recentPublishRate/publishDrainDuration/publishDrainAt plus sampling/state                       | MEDIUM derived estimate; publication only, not processing-completion ETA.                                                                                                   |
-| Idle observation proposal                  | classification, idleObservedSince/idleObservedDuration, observationStartedAt, completeness                         | MEDIUM, UNRESOLVED; first qualifying continuously observed empty snapshot, not exact idleSince. Polling can miss intervening activity; unknown/restart breaks the interval. |
-| DataHealthScanRequest/Result               | Scope/checks/bounds/refresh; exact provenance/findings/state/completeness; scannedAt/expiresAt/cache hit/miss      | MEDIUM candidate API; memory only, authorize every request; no new Data Health table or repair action.                                                                      |
-| Dashboard shell                            | Existing read DTOs plus unavailable/UNKNOWN/stale presentation                                                     | LOW presentation change; preserve scanner owner gate.                                                                                                                       |
+| Boundary                                   | Candidate fields / DTO                                                                                        | Impact and behavior                                                                                                                                                         |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P13-I1 timing                              | Structured `metaJson.timing.worker` and Platform-owned `metaJson.timing.platform`                             | HIGH cross-service and persistence. See the [timing metadata design](#p13-i1-timing-metadata-design).                                                                       |
+| Existing timestamps                        | `triggeredAt`, outbox `publishedAt`, and legacy compatibility `startedAt`                                     | [P13-I1.d](#retire-legacy-execution-startedat) removes the legacy execution field after compatibility gates.                                                                |
+| ExecutionStageView / JobOperationsSnapshot | stage, timestamps/durations, counts/ages/rates/percentiles, scope, samples/window/snapshot/evidence           | MEDIUM read projections; these candidate DTO names do not imply new persisted status enums.                                                                                 |
+| PublishDrainEstimate                       | publishableBacklog/recentPublishRate/publishDrainDuration/publishDrainAt plus sampling/state                  | MEDIUM derived estimate; publication only, not processing-completion ETA.                                                                                                   |
+| Idle observation proposal                  | classification, idleObservedSince/idleObservedDuration, observationStartedAt, completeness                    | MEDIUM, UNRESOLVED; first qualifying continuously observed empty snapshot, not exact idleSince. Polling can miss intervening activity; unknown/restart breaks the interval. |
+| DataHealthScanRequest/Result               | Scope/checks/bounds/refresh; exact provenance/findings/state/completeness; scannedAt/expiresAt/cache hit/miss | MEDIUM candidate API; memory only, authorize every request; no new Data Health table or repair action.                                                                      |
+| Dashboard shell                            | Existing read DTOs plus unavailable/UNKNOWN/stale presentation                                                | LOW presentation change; preserve scanner owner gate.                                                                                                                       |
 
-Task boundaries: P13-I1.a contract inventory → .b additive worker/Platform timing → .c stage read projection → .d startedAt semantic migration → .e baseline; P13-I2.a aggregate API → .b ETA → .c warning/idle observation contract → .d optional graph presentation after P14-I5; P13-I3.a scan contract → .b check families → .c memory cache/lifecycle → .d evidence-gated missing dates; P13-I4.a navigation/unavailable shell → .b binding accepted DTOs.
+Task boundaries: P13-I1.a contract inventory → .b additive worker/Platform timing → .c stage read projection → .d legacy execution timestamp retirement → .e baseline; P13-I2.a aggregate API → .b ETA → .c warning/idle observation contract → .d optional graph presentation after P14-I5; P13-I3.a scan contract → .b check families → .c memory cache/lifecycle → .d evidence-gated missing dates; P13-I4.a navigation/unavailable shell → .b binding accepted DTOs.
 
 These task suffixes are review units under existing IDs, not new scheduled increments. Keep canonical dependencies and all original acceptance criteria. A shared producer/consumer compatibility slice is coherent; it must not be split into unsafe independent deployments.
 

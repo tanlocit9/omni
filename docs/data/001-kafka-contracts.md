@@ -352,6 +352,13 @@ Java already accepts RUNNING and the canonical execution enum includes it; no
 protobuf field or generated file changes. See [request settlement and paired
 deployment](../reference/009-indicators-backfill.md#request-settlement-and-worker-receipt---2026-11-06).
 
+[Planned P13-I1 timing](../plans/029-operator-trust-console.md#p13-i1-timing-metadata-design)
+adds optional worker timestamps to status `metaJson.timing.worker` for both
+legacy status and enrolled completion. The RUNNING receipt precedes handler
+processing. [P13-I1.d](../plans/029-operator-trust-console.md#retire-legacy-execution-startedat)
+retires `startedAt` from active producers after compatible reader rollout
+and retained-payload replay verification.
+
 | Field            | Value                                                             |
 | ---------------- | ----------------------------------------------------------------- |
 | Topic key        | `topic-sync-job-status`                                           |

@@ -200,9 +200,10 @@ The repository now contains versioned `JobCommand` and `JobStatusEvent` Proto3 s
 ## Planned Phase 13 stage semantics
 
 [Plan 029](../plans/029-operator-trust-console.md) owns the pending truthful-stage model.
-Current source creates fan-out child rows as `RUNNING` and sets `startedAt` during
-dispatch preparation, so those fields do **not** prove active worker processing. Until
-P13-I1 is implemented and verified, operator views must treat this ambiguity explicitly.
+Some fan-out preparation paths write `RUNNING` and `startedAt` before worker
+processing. Treat them as legacy status and timestamp evidence. The planned
+[timing projection](../plans/029-operator-trust-console.md#p13-i1-timing-metadata-design)
+uses explicit worker evidence and Platform receipt/application timestamps.
 
 P13-I1 plans authoritative evidence for prepared, dependency-waiting, dispatch-waiting,
 worker-waiting, processing, terminal-status-published, Platform-applied, completed, and

@@ -19,6 +19,16 @@ throughput and writer plan stays owner-gated.
 [Plan 013](docs/plans/013-intraday-eod.md#december-6-merge-verification) and
 [Plan 027](docs/plans/027-concurrent-workers-and-writer-batching.md#december-6-ingestor-concurrency-baseline).
 
+## 2026-12-06 - Specify P13-I1 daily/EOD timing
+
+Plan 029 uses execution JSONB for optional worker timing and Platform-owned
+receipt/application timestamps. The current `startedAt` serves compatibility
+until the planned P13-I1.d reader/writer cutover and forward column drop.
+The scoped inventory and verification passed 6/6 checks, including five
+isolated PostgreSQL cases. The P13-I1.a design checkpoint is closed. P13-I1
+remains pending, with P13-I1.b implementation next.
+[Timing design](docs/plans/029-operator-trust-console.md#p13-i1-timing-metadata-design).
+
 ## 2026-12-05 - Reconcile Track B and operator verification
 
 The disposable Compose rerun passed sync through READY, pinned HTTP queries

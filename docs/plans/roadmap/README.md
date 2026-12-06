@@ -280,8 +280,10 @@ records 434 tests / 66 suites, nine I6 contract cases, eight diagnostics, 31 cri
 Java components above 80% line/applicable branch and refreshed measured artifacts.
 I5 hands a bounded SQL contract to Plan 029; no runtime endpoint/UI is introduced.
 I7 is locally completed; retained migration/data changes
-remain separate gates. P13-I1 still needs wider writer review. Preparation stays
-false and all 32 cron identities remain.
+remain separate gates. [P13-I1.a daily/EOD design](../029-operator-trust-console.md#p13-i1-timing-metadata-design)
+is closed. P13-I1 remains pending, with P13-I1.b implementation next. Telegram and
+intraday timing are deferred from the first slice. Preparation stays false and
+all 32 cron identities remain.
 
 The active MVP remains the existing daily/EOD pipeline, usable Telegram operational and signal notifications, and basic Phase 7 operator controls. Follow the compact execution-order table above and the exact exit conditions in [`implementation-increments.md`](implementation-increments.md). The owner additionally approved bounded Phase 13 operator-trust scope on 2026-10-06 and the Plan 030 Static Graph & DispatchPlanner epic on 2026-10-08. P14-I1/P14-I2 provide shared topology and a static definition-path handoff. I3 prepares durable JobRuns while retaining FIFO/guard behavior; I4 owns guarded planner admission. Basic Phase 13 operations do not wait for I5 graph presentation; P13-I1 retains its explicit I4/P7-I3 dependencies.
 

@@ -1,5 +1,10 @@
 # Python Kafka Worker Throughput and Offset Safety
 
+The [Analyzer Indicator runtime pilot](../plans/027-concurrent-workers-and-writer-batching.md#indicator-runtime-pilot)
+adds bounded concurrency for independent versioned files on one Analyzer
+instance. The default is serial. TD-009 remains open for representative load,
+broker disruption and rollout verification.
+
 Current local acceptance (2026-11-01): **P14-I8 and P14-I9 completed**.
 See [source-bound checks, coverage and rollout rehearsal](../../database/diagnostics/p14/v2/i8-i9-closure-20261101.md).
 I10 remains planned/pending; no default activation, retained-environment deployment,

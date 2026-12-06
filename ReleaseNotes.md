@@ -1,5 +1,12 @@
 # Omni Release Notes
 
+## 2026-12-06 - Add opt-in Analyzer Indicator concurrency
+
+`INDICATOR_KAFKA_CONCURRENCY` controls a bounded Analyzer Indicator worker pilot
+and defaults to one. Eligible VERSIONED jobs can overlap across output files.
+The worker preserves same-file order and commits offsets after terminal
+acknowledgments. [Plan 027](docs/plans/027-concurrent-workers-and-writer-batching.md#indicator-runtime-pilot).
+
 ## 2026-12-02 - Add container resources and group lag to Omni Local
 
 The local dashboard adds Docker CPU and memory by Compose service and running

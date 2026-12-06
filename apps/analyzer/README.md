@@ -179,6 +179,20 @@ nx run analyzer:lint
 nx run analyzer:format
 ```
 
+### Indicator concurrency pilot
+
+`INDICATOR_KAFKA_CONCURRENCY` accepts 1–4 and defaults to 1. Use 2 for a
+single-instance pilot after validating the affected scope. Only enrolled
+`VERSIONED` Indicator commands run concurrently, and commands for one output
+file retain ordered writes. If a fetched batch contains a legacy, canonical,
+or unclassifiable command, it uses sequential handling and per-command commits.
+The concurrent path commits only after all fetched records have acknowledged
+terminal results. Shutdown and rebalance drain admitted writes before the
+consumer releases the session. Other Analyzer topics use their existing loops.
+
+`nx run platform:test-indicator-runtime` verifies the configured worker with
+disposable Kafka, PostgreSQL and MinIO. See [Plan 027](../../docs/plans/027-concurrent-workers-and-writer-batching.md#indicator-runtime-pilot).
+
 ## Shared Contracts
 
 | Contract                             | Source                                                               |

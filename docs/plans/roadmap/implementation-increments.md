@@ -644,6 +644,10 @@ Historical Phase 11 design order (2026-09-17; revised on 2026-10-08): P11-I1 sta
 
 Owner-approved operator-trust scope (canonical 2026-10-15 revision): P13-I1 depends on completed P14-I4/P7-I3 and gates P12-I1. P13-I2 follows P13-I1; P13-I4 follows P13-I2 without waiting for P13-I3. Query Service owns bounded in-memory Data Health runs/results; durable persistence is out of scope. P13-I3 remains pending with requires_owner_decision=true for calendar/lifecycle sources or explicit narrowing.
 
+The [Analyzer Indicator runtime pilot](../027-concurrent-workers-and-writer-batching.md#indicator-runtime-pilot)
+records bounded, opt-in P12-I2 implementation. The full P12 sequence retains
+its owner approval, dependency and rollout gates.
+
 ## Increment detail standard
 
 Each phase file must express its increments with the template in [`templates/increment.md`](templates/increment.md): goal, verified baseline, dependencies, scope, approach, likely files/modules, acceptance criteria, required tests, required Nx/build/CI commands, migration/backward compatibility, risks, stop conditions, and rollback notes.

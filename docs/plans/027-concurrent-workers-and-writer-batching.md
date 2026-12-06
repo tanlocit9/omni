@@ -101,7 +101,32 @@ See [Plan 030 reuse matrix](030-static-graph-dispatch-planner.md#writer-reuse-an
 
 This plan is retained design/historical evidence, deferred under [TD-011](../technical-debt/011-deferred-observability-capacity-and-realtime.md). It is not an automatic next phase. The canonical registry preserves implementation/evidence states but requires owner reactivation. Delivery/dependency wording below is historical proposal context, not authorization to start. Correctness/offset/provider risks remain separately eligible focused fixes; do not require a full logging rollout before data-loss remediation.
 
-Status: Deferred supporting design. Canonical schedule and statuses belong to [Phase 12](027-concurrent-workers-and-writer-batching.md) and the [increment registry](roadmap/implementation-increments.md). The proposed full P12 sequence retains P11-I5 and P13-I1 dependencies and additionally requires owner reactivation. A focused data-loss fix may be promoted separately. This plan does not claim runtime changes.
+Status: Deferred supporting design. Canonical schedule and statuses belong to [Phase 12](027-concurrent-workers-and-writer-batching.md) and the [increment registry](roadmap/implementation-increments.md). The proposed full P12 sequence retains P11-I5 and P13-I1 dependencies and additionally requires owner reactivation. A focused data-loss fix may be promoted separately. The Indicator pilot below records the bounded Analyzer runtime change.
+
+### Indicator runtime pilot
+
+Analyzer has an opt-in width of 1–4 through `INDICATOR_KAFKA_CONCURRENCY`;
+the default is 1. For a single Analyzer instance, the concurrent path fetches a
+bounded batch and groups enrolled `VERSIONED` commands by the handler's
+canonical output path. Same-file records remain ordered and the existing
+PostgreSQL/MinIO completion and lineage checks apply. Batches containing legacy
+or unclassifiable commands retain sequential execution and per-record commits.
+
+Concurrent batches advance Kafka offsets only after the whole fetched batch
+has acknowledged terminal results. A failed acknowledgment may replay successful
+siblings. A rebalance or shutdown stops admission, drains started handlers and
+leaves the affected batch uncommitted. The configuration adds no Kafka topic,
+group or payload field. The production change is limited to Analyzer and shared
+Kafka helpers. Platform's change is a test entry point. Ingestor keeps its
+existing worker loops, and Query Service and Console continue to read the same
+READY data. The pilot uses existing dataset ownership, PostgreSQL schema,
+MinIO paths and Analyzer environment loading.
+
+Run `nx run platform:test-indicator-runtime` for a disposable run that exercises
+the real Analyzer worker and checks simultaneous work on four distinct Indicator
+files through committed PostgreSQL READY. The runtime pilot is a bounded source
+slice of P12-I2. The broader Phase 12 gates still apply to rollout, replica
+increases, representative capacity, broker failure and writer batching.
 
 ## Goal
 
@@ -174,7 +199,32 @@ No Redis lease, distributed lock, multiple Analyzer/Ingestor/writer replicas, cr
 
 ## Verification
 
-No tests, lint, build, format, load test, or runtime checks were run for this planning change. Inspect the exact Nx targets and obtain approval for a concrete command list as required by the [implementation plan standard](../governance/001-implementation-plan-standard.md) before executing checks.
+The opt-in `nx run platform:test-indicator-benchmark` target uses the existing
+P14 disposable Kafka, PostgreSQL and MinIO fixture. It warms four Indicator
+files and then repeats the same symbol/date workload at widths 1, 2 and 4.
+It records submit-to-EOD-READY, Indicator cohort processing and
+submit-to-goal-terminal timings in
+`apps/core/build/reports/indicator-benchmark.json`. A same-file case injects a
+failure before one day's write and verifies that retry preserves the other day
+and exact EOD lineage.
+
+December 6 local fixture observation, two measured runs per width:
+
+| Width | Mean submit → EOD READY | Mean Indicator cohort | Mean goal | Goal reduction vs width 1 |
+| ----- | ----------------------: | --------------------: | --------: | ------------------------: |
+| 1     |                  2.34 s |                2.11 s |    4.75 s |                        0% |
+| 2     |                  2.24 s |                1.86 s |    4.42 s |                      6.8% |
+| 4     |                  2.31 s |                1.82 s |    4.39 s |                      7.5% |
+
+The same-file fixture observed at most one active handler. The accepted first
+day's Parquet row hash and EOD lineage survived the failed second day and retry.
+
+The benchmark stages a bounded batch after EOD release and groups by output path.
+Its timing describes this controlled fixture. The separate runtime pilot uses its
+own bounded fetch loop when enabled. Rollout, broker failure and representative
+capacity evidence remain governed by P12-I1 and P12-I2.
+
+The original writer design did not include executed checks. Inspect the exact Nx targets and obtain approval for a concrete command list as required by the [implementation plan standard](../governance/001-implementation-plan-standard.md) before executing checks.
 
 Implementation verification must cover Platform batch listener and `applyStatuses` with partition-scoped transaction/acknowledgment behavior, deterministic parent-lock ordering, duplicate-terminal no-ops, typed invalid-status failures, cross-parent and cross-partition polls, rollback without acknowledgment, partial replay and notification exactly-once transitions; affected-partition pause, assignment/revocation/restart behavior, authenticated audited resume, and continued unrelated-partition progress; shared Kafka factory manual commits; source command to write-intent acknowledgment/commit boundary; writer-intent to MinIO/status/commit boundary; deterministic `intentId` replay while preserving diagnostic `correlationId`/`requestId`; intent schema, key and header propagation; producer/consumer routing contract and legacy-record handling; per-partition out-of-order completion; failures between compute, MinIO, status and commit; restart/rebalance/shutdown; bounded in-flight and memory; same-key exclusion and incompatible-operation separation; exact signal history/current projection, `signalChanged` and notification regression; Platform parent aggregation; provider and MinIO limits; representative before/after job mix with lag, counts, duration percentiles, failures, resource use and drain time. Use applicable approved `contracts`, `py-common`, `platform`, `ingestor`, and `analyzer` Nx targets, graph impact/change detection and exact-head CI. Durable DLT envelope, retention, and general replay-platform verification remain outside Phase 12 unless technical debt 010 is separately promoted; P12-I3 still verifies its narrow authenticated partition-resume procedure.
 

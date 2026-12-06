@@ -330,6 +330,12 @@ diagnostics, not an authoritative completeness or membership-removal contract.
 
 ### topic-sync-job-status
 
+Analyzer's [Indicator runtime pilot](../plans/027-concurrent-workers-and-writer-batching.md#indicator-runtime-pilot)
+uses the existing status contracts. With concurrency enabled, eligible
+VERSIONED commands for different output files can overlap. The worker commits an
+offset batch after terminal acknowledgments and stops commits on an interrupted
+assignment. Sequential processing remains the default.
+
 Worker receipt follow-up (2026-11-06): Analyzer shared consumers and Ingestor
 publish RUNNING after receiving an identifiable command and await that status ACK
 before handler work. RUNNING has startedAt, null finishedAt and

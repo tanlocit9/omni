@@ -35,6 +35,29 @@ import com.omni.platform.modules.notifications.telegram.TelegramRendering.Regist
 class TelegramNotificationServiceTest {
 
     @Test
+    void sendSkipsDeliveryWhenTokenOrChannelDestinationIsMissing() {
+        RestClient.Builder builder = RestClient.builder().baseUrl("https://api.telegram.org");
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        var missingToken =
+                new TelegramNotificationProperties(
+                        true, null, "operations", "signals", null, null,
+                        null, 100, null, null, null, null);
+        var blankDestination =
+                new TelegramNotificationProperties(
+                        true, "token", " ", "signals", null, null,
+                        null, 100, null, null, null, null);
+
+        for (var properties : List.of(missingToken, blankDestination)) {
+            var notificationService =
+                    new TelegramNotificationService(
+                            properties, builder.build(), Clock.systemUTC(), new Registry(properties));
+            notificationService.send(request(NotificationType.OPERATIONAL, "Failed", "details"));
+        }
+
+        server.verify();
+    }
+
+    @Test
     void sendSkipsDeliveryWhenTelegramIsDisabled() {
         RestClient.Builder builder = RestClient.builder().baseUrl("https://api.telegram.org");
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();

@@ -649,7 +649,7 @@ Confirm desktop and mobile readability, channel routing, audible/silent behavior
 
 ## Verification
 
-Required checks, subject to explicit user approval before execution per repository policy:
+Run routine checks under the [repository verification policy](../../AGENTS.md#verification-approval-gate). Record live delivery evidence from the designated non-production Telegram chats.
 
 ```text
 Core notification unit tests
@@ -662,7 +662,19 @@ Manual Telegram delivery verification in operations and signals test chats
 
 Candidate focused commands must be identified from existing Nx/project configuration during implementation rather than guessed in this plan.
 
-Status: not run; this task produces the implementation plan only.
+The planning pass ran no checks. Later Platform test/build results are recorded
+under `P8-I1`; the two-check local manifest does not cover the complete acceptance
+gate. Reconcile exact-head CI, attributable notification coverage and live test-chat
+delivery before promoting P8-I1.
+
+The December 5 local follow-up passed 52 focused tests with no skips.
+JaCoCo met the line and branch threshold for the manual controller
+(100% / 100%), policy registry (95% / 87.50%), deduplicator (98.11% / 83.33%)
+and Telegram delivery service (100% / 100%). These tests exercise manual input
+defaults, blank and absent symbol filters, expired deduplication entries, and
+missing Telegram configuration without sending traffic to Telegram. The wider
+notification acceptance matrix, exact-head CI and live test-chat evidence remain
+open.
 
 ## Observability and Rollout
 
@@ -707,7 +719,7 @@ Review during implementation:
 - `docs/README.md` - add this plan if canonical implementation plans are indexed individually.
 - `docs/plans/010-telegram-multi-channel.md` - update completed-state wording and replace claims that old parse-mode/truncation behavior remains unchanged.
 - relevant notification flow/service documentation - document renderer ownership, classification, HTML safety, and sound policy.
-- `.agents/skills/manual-verification-handoff/SKILL.md` - no change expected unless the Telegram manual-verification procedure becomes reusable skill guidance.
+- [Repository verification policy](../../AGENTS.md#verification-approval-gate) - apply its evidence requirements to the Telegram handoff.
 
 If review confirms no repository-wide agent instruction changed, explicitly record that `AGENTS.md`, `CLAUDE.md`, and workspace rules require no edits.
 

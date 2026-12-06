@@ -9,6 +9,9 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -61,6 +64,22 @@ class ManualNotificationControllerTest {
     }
 
     @Test
+    void sendManualNotificationTreatsBlankTextAndEmptyReasonsAsDefaults() {
+        var body =
+                new ManualSignalNotificationRequest(
+                        " ", " ", " ", " ", " ", null, " ", List.of(), " ", " ");
+
+        var response = controller().sendSignalNotification(body);
+
+        assertThat(response.getStatusCode().value()).isEqualTo(202);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().title()).isEqualTo("Manual signal notification test");
+        assertThat(response.getBody().metadata())
+                .containsEntry("symbolKey", "HOSE-HPG")
+                .containsEntry("reasonCodes", List.of("MANUAL_TEST"));
+    }
+
+    @Test
     void sendSignalNotificationDurablyEnqueuesSignalNotificationWithRequestValues() {
         var controller = controller();
         var body =
@@ -96,8 +115,10 @@ class ManualNotificationControllerTest {
         assertThat(response.getBody().metadata()).containsEntry("symbolKey", "HOSE-HPG");
     }
 
-    @Test
-    void sendLatestSignalNotificationDurablyEnqueuesTypedSignalChangedRequest() {
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {" ", " HOSE-HPG "})
+    void sendLatestSignalNotificationDurablyEnqueuesTypedSignalChangedRequest(String symbol) {
         var result =
                 new LatestSignalResult(
                         true,
@@ -112,10 +133,11 @@ class ManualNotificationControllerTest {
                         "TREND_MOMENTUM_V1",
                         "1d",
                         "2026-08-29T10:00:00Z");
-        when(latestSignalNotificationService.findLatest("HOSE-HPG")).thenReturn(result);
+        String lookup = " HOSE-HPG ".equals(symbol) ? "HOSE-HPG" : null;
+        when(latestSignalNotificationService.findLatest(lookup)).thenReturn(result);
 
         ResponseEntity<ManualLatestSignalNotificationResponse> response =
-                controller().sendLatestSignalNotification(" HOSE-HPG ");
+                controller().sendLatestSignalNotification(symbol);
 
         ArgumentCaptor<NotificationRequest> captor =
                 ArgumentCaptor.forClass(NotificationRequest.class);
@@ -141,7 +163,7 @@ class ManualNotificationControllerTest {
         assertThat(response.getBody()).isNotNull();
         assertThat(response.getBody().status()).isEqualTo("ACCEPTED");
         assertThat(response.getBody().deliveryIdentity()).isEqualTo(request.deduplicationKey());
-        verify(latestSignalNotificationService).findLatest("HOSE-HPG");
+        verify(latestSignalNotificationService).findLatest(lookup);
     }
 
     private ManualNotificationController controller() {

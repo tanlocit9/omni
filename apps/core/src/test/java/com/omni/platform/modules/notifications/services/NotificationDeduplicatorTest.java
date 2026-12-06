@@ -215,6 +215,25 @@ class NotificationDeduplicatorTest {
     }
 
     @Test
+    void evictsExpiredEntriesWhenACurrentNotificationExceedsTheCacheBound() {
+        MutableClock clock = new MutableClock(Instant.EPOCH);
+        NotificationDeduplicator deduplicator =
+                new NotificationDeduplicator(Duration.ofMinutes(5), 1, clock);
+        var stale = request(NotificationType.OPERATIONAL, NotificationSeverity.INFO, "stale");
+        var current = request(NotificationType.OPERATIONAL, NotificationSeverity.INFO, "current");
+        deduplicator.admit(stale);
+        deduplicator.admit(stale);
+        clock.advance(Duration.ofMinutes(5));
+
+        assertTrue(deduplicator.admit(current).retained());
+        assertEquals(1, deduplicator.size());
+        assertFalse(deduplicator.admit(current).retained());
+        var admittedAgain = deduplicator.admit(stale);
+        assertTrue(admittedAgain.retained());
+        assertEquals(0, admittedAgain.suppressedCount());
+    }
+
+    @Test
     void boundsCacheWithoutClearingCurrentEntry() {
         MutableClock clock = new MutableClock(Instant.EPOCH);
         NotificationDeduplicator deduplicator =

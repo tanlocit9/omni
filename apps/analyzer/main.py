@@ -6,10 +6,7 @@ from fastapi.responses import JSONResponse
 from py_common.runtime import create_fastapi_app, run_asgi_app
 from py_common.storage.exceptions import StorageError
 from py_common.storage.parquet import ParquetStorage
-from py_common.storage.ports import (
-    ReadableStorage,
-    StorageProviderInfo,
-)
+from py_common.storage.ports import StorageProviderInfo
 from py_common.storage.providers import StorageProvider
 from py_common.storage.registry import StorageProviderRegistry
 from pydantic import ValidationError
@@ -96,16 +93,11 @@ async def startup_event(app: FastAPI) -> None:
         bucket=settings.minio.bucket,
         snapshot_paths=settings.stock_data_paths,
     )
-    readable = app.state.storage_registry.get_port(
-        StorageProvider.MINIO, ReadableStorage
-    )
     from py_common.storage.output_readiness import (
         metadata_reader as create_metadata_reader,
     )
 
-    metadata_reader = create_metadata_reader(
-        settings, readable, parquet=app.state.parquet_storage
-    )
+    metadata_reader = create_metadata_reader(settings)
     app.state.metadata_reader = metadata_reader
     from py_common.storage.output_reconciliation import OutputReconciler
 

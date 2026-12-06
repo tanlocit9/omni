@@ -560,7 +560,7 @@ class ShadowMetadataReader:
         }
 
 
-def metadata_reader(settings, readable, *, parquet=None):
+def metadata_reader(settings):
     if settings.output_readiness_mode != "postgres":
         raise ValueError(
             "Unsupported readiness mode: legacy JSON authority is retired; use postgres"

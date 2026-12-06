@@ -11,7 +11,6 @@ from py_common.storage.global_metadata import (
     GlobalMetadataReader,
     GlobalPartitionMetadata,
 )
-from py_common.storage.ports import ReadableStorage
 from py_common.storage.providers import StorageProvider
 from py_common.storage.registry import StorageProviderRegistry
 
@@ -216,9 +215,5 @@ def build_metadata_services(
         settings.minio.bucket,
         snapshot_paths=settings.stock_data_paths,
     )
-    reader = metadata_reader(
-        settings,
-        registry.get_port(StorageProvider.MINIO, ReadableStorage),
-        parquet=parquet,
-    )
+    reader = metadata_reader(settings)
     return DatasetResolver(reader, settings, parquet), DatasetCatalogService(reader)

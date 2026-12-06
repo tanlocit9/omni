@@ -35,7 +35,7 @@ def anyio_backend():
 @pytest.mark.parametrize("api_status", [200, 503])
 @pytest.mark.parametrize("legacy_state", ["missing", "corrupt"])
 async def test_postgres_authority_never_reads_retired_json_even_when_api_fails(
-    api_status, legacy_state
+    api_status, legacy_state, monkeypatch
 ):
     from types import SimpleNamespace
     from unittest.mock import AsyncMock
@@ -43,15 +43,15 @@ async def test_postgres_authority_never_reads_retired_json_even_when_api_fails(
     from pydantic import SecretStr
 
     from py_common.config.paths import StockDataPaths
+    from py_common.storage.global_metadata import GlobalMetadataReader
     from py_common.storage.output_readiness import metadata_reader
 
-    readable = SimpleNamespace(
-        read_bytes=AsyncMock(
-            side_effect=FileNotFoundError("legacy deleted")
-            if legacy_state == "missing"
-            else ValueError("invalid legacy JSON")
-        )
+    legacy_read = AsyncMock(
+        side_effect=FileNotFoundError("legacy deleted")
+        if legacy_state == "missing"
+        else ValueError("invalid legacy JSON")
     )
+    monkeypatch.setattr(GlobalMetadataReader, "read", legacy_read)
     settings = SimpleNamespace(
         output_readiness_mode="postgres",
         output_readiness_api_url="http://platform/readiness",
@@ -59,7 +59,7 @@ async def test_postgres_authority_never_reads_retired_json_even_when_api_fails(
         minio=SimpleNamespace(bucket="stock-data"),
         stock_data_paths=StockDataPaths.from_config({}),
     )
-    reader = metadata_reader(settings, readable)
+    reader = metadata_reader(settings)
     reader._transport = httpx.MockTransport(
         lambda request: httpx.Response(api_status, json=page())
     )
@@ -72,7 +72,7 @@ async def test_postgres_authority_never_reads_retired_json_even_when_api_fails(
     else:
         with pytest.raises(ManifestInvalidError):
             await reader.read()
-    readable.read_bytes.assert_not_called()
+    legacy_read.assert_not_called()
 
 
 def page(revision=1):
@@ -448,7 +448,6 @@ async def test_ready_reader_uses_the_same_configured_snapshot_layout_as_writers(
 @pytest.mark.parametrize("mode", ["manifest", "shadow", "postgres", "invalid"])
 def test_authority_selection_keeps_explicit_mode_and_shared_path_configuration(mode):
     from types import SimpleNamespace
-    from unittest.mock import Mock
 
     from pydantic import SecretStr
 
@@ -467,9 +466,8 @@ def test_authority_selection_keeps_explicit_mode_and_shared_path_configuration(m
     )
     if mode != "postgres":
         with pytest.raises(ValueError, match="legacy JSON authority is retired"):
-            metadata_reader(settings, Mock())
+            metadata_reader(settings)
         return
-    validator = object()
-    reader = metadata_reader(settings, Mock(), parquet=validator)
+    reader = metadata_reader(settings)
     assert isinstance(reader, PostgresMetadataReader)
     assert reader._paths is paths

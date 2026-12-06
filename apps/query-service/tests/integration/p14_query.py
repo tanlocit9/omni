@@ -48,7 +48,7 @@ async def main():
     adapter = MinioStorageAdapter(create_minio_client(settings.minio))
     await adapter.validate()
     reader = (
-        metadata_reader(settings, adapter)
+        metadata_reader(settings)
         if "outputReadinessUrl" in config
         else GlobalMetadataReader(adapter, settings.minio.bucket)
     )

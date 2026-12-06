@@ -42,7 +42,7 @@ async def main():
     )
     adapter = MinioStorageAdapter(create_minio_client(settings.minio))
     await adapter.validate()
-    reader = metadata_reader(settings, adapter)
+    reader = metadata_reader(settings)
     document = await reader.read()
     manifest = document.resolve("eod", {"exchange": "hose", "code": "hpg"})
     assert manifest is not None

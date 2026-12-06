@@ -82,7 +82,7 @@ async def main():
         registry=registry, provider=StorageProvider.MINIO, bucket=settings.minio.bucket
     )
     if "outputReadinessUrl" in config:
-        reader = metadata_reader(settings, adapter, parquet=parquet)
+        reader = metadata_reader(settings)
         synchronizer = OutputReconciler(settings, reader, parquet, backfill=False)
     else:
         # Historical non-enrolled fixtures are separate from PostgreSQL-only I10.
@@ -99,9 +99,7 @@ async def main():
     handler = IndicatorJobHandler(
         settings,
         parquet,
-        metadata_reader(settings, adapter, parquet=parquet)
-        if "outputReadinessUrl" in config
-        else reader,
+        metadata_reader(settings) if "outputReadinessUrl" in config else reader,
     )
     control = (
         Path(config["overlapControlDir"]) if "overlapControlDir" in config else None
@@ -192,9 +190,7 @@ async def main():
         SignalJobHandler(
             settings,
             parquet,
-            metadata_reader(settings, adapter, parquet=parquet)
-            if "outputReadinessUrl" in config
-            else reader,
+            metadata_reader(settings) if "outputReadinessUrl" in config else reader,
             PostgresIntradayDatasetResolver(),
         ),
     )

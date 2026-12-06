@@ -34,6 +34,17 @@ class FixtureProvider:
             row.update(
                 json.loads((self.control / "symbol-classification.json").read_text())
             )
+        if (
+            self.control
+            and (self.control / "indicator-benchmark-symbols.json").exists()
+        ):
+            symbols = json.loads(
+                (self.control / "indicator-benchmark-symbols.json").read_text()
+            )
+            return [
+                {**row, "code": code, "sectorLv1Code": sector}
+                for code, sector in symbols.items()
+            ]
         return [row]
 
     async def fetch_recent_stock(self, symbol, size):

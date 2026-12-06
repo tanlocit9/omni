@@ -1,6 +1,6 @@
 # Intraday End-of-Day Sync — P9-I1
 
-Status: **implementation complete / pending owner verification**. Verification commands are intentionally not run by agent instruction. Canonical checklist and commit evidence live in [`docs/plans/013-intraday-eod.md`](013-intraday-eod.md).
+Status: **`verification_pending`** in the [increment registry](roadmap/implementation-increments.md). Merged source and focused local evidence are documented below. Full acceptance still needs provider, coverage and CI evidence.
 
 ## Goal
 
@@ -14,7 +14,7 @@ P9-I1 remains intentionally bounded to normalized trades. Bars, reusable intrada
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | D9-1 Provider       | `vnstock.api.quote.Quote`, source `VCI`; required fields `time`, `price`, `volume`, `match_type`, `id`; provider `id` is trade identity.                                                                                                          |
 | D9-2 Trading date   | Convert provider timestamps to `Asia/Ho_Chi_Minh` and require local date = requested `tradingDate`; persist timestamp UTC. No holiday/calendar-version validation in P9-I1.                                                                       |
-| D9-3 Completeness   | A symbol/date candidate must produce non-empty terminal normalized trades. Mixed dates, cursor ambiguity, fetch failure, or conflicting duplicate provider IDs reject the candidate.                                                              |
+| D9-3 Completeness   | A symbol/date candidate must produce non-empty terminal normalized trades. Mixed dates, cursor ambiguity, a response at or above the requested row cap, fetch failure, or conflicting duplicate provider IDs reject the candidate.                |
 | D9-4 Reconciliation | Compare final price to canonical EOD close and summed trade volume/value to canonical EOD volume/value. Close warns >0.01%, rejects >0.05%; volume/value warn >0.10%, reject >0.50%.                                                              |
 | D9-5 Corrections    | Rebuild a complete immutable candidate; validation/reconciliation must finish before READY replacement. Identical normalized bytes retain content-derived identity.                                                                               |
 | D9-6 Layout         | Follow EOD ownership: `(provider, exchange, trading_date, symbol)` identifies `intraday/trades/provider=vci/exchange=<exchange>/trading_date=YYYY-MM-DD/symbol=<symbol>/trades.parquet`, with one independent READY pointer per symbol partition. |
@@ -124,6 +124,7 @@ path
 ## Idempotency and failure semantics
 
 - Same normalized Parquet bytes derive the same SHA-256 `dataVersion`.
+- Version manifests are content-addressed under `_versions/<dataDigest>/manifests/<manifestDigest>/manifest.json`. Identical trade bytes can retain distinct execution provenance. Readers resolve the manifest through the per-symbol `READY.json.manifestPath`, which can identify either layout.
 - Partition and object identity depend only on provider/exchange/trading date/symbol.
 - Each symbol partition owns its immutable versions and READY pointer; publishing one
   symbol cannot move another symbol's pointer.
@@ -156,11 +157,11 @@ Focused test source exists in:
 
 ## Owner verification
 
-**NOT RUN.** Do not interpret source tests or commits as successful verification.
+Full owner verification is pending. The December 6 local checks below cover the merged corrections.
 
 Use the complete checklist in [`docs/plans/013-intraday-eod.md`](013-intraday-eod.md). It covers exchange/provider scope, single-date/range backfill, future-date rejection, deterministic reruns, completeness, reconciliation, duplicate/correction behavior, immutable READY preservation, partition identity, Kafka contracts, timestamp/date semantics, scheduler behavior, manual-trigger allow-list, and affected Nx/project checks.
 
-P9-I1 must remain `verification_pending` and `last_verified_commit` must remain `null` until the owner runs and records the approved checks.
+P9-I1 remains `verification_pending` and `last_verified_commit` stays `null` until the full gate and applicable owner evidence are recorded.
 
 ## Intentional technical debt
 
@@ -209,13 +210,13 @@ Exact-date Analyzer intraday confirmation can consume verified READY trades. No 
 
 ## Contract Impact
 
-| Area                         | Decision                                                                                                                                                                                 |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kafka/protobuf               | Reuse the declared IntradayEodJobMessage boundary; Java producer/Python consumer must agree on symbol/exchange/provider/tradingDate and execution identity. No Proto3 migration implied. |
-| Object-storage JSON manifest | Completeness, reconciliation and immutable per-symbol identity are part of the published contract.                                                                                       |
-| Storage ownership            | Ingestor remains sole normalized-trade producer; per-symbol partition replaces former shared-date publication. No compatibility fallback is claimed.                                     |
-| Public APIs                  | Existing audited manual trigger gains validated single-date/range parameters; no independent backfill pipeline.                                                                          |
-| Configuration                | Existing exchange/provider and manual-trigger allow-list boundary; no automatic widening of deployment permission.                                                                       |
+| Area                         | Decision                                                                                                                                                                                                                                      |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kafka/protobuf               | Reuse the declared IntradayEodJobMessage boundary; Java producer/Python consumer must agree on symbol/exchange/provider/tradingDate and execution identity. No Proto3 migration implied.                                                      |
+| Object-storage JSON manifest | Completeness, reconciliation and immutable per-symbol identity are part of the published contract. The manifest key includes a hash of manifest bytes so equivalent Parquet content keeps separate provenance; readers follow `manifestPath`. |
+| Storage ownership            | Ingestor remains sole normalized-trade producer; per-symbol partition replaces former shared-date publication. No compatibility fallback is claimed.                                                                                          |
+| Public APIs                  | Existing audited manual trigger gains validated single-date/range parameters; no independent backfill pipeline.                                                                                                                               |
+| Configuration                | Existing exchange/provider and manual-trigger allow-list boundary; no automatic widening of deployment permission.                                                                                                                            |
 
 Blast radius: Platform date fan-out/manual validation, Ingestor provider/normalization/reconciliation/publication, shared py-common storage/fixtures, Analyzer readiness/lineage consumers, and configuration are applicable. Query Service/Console have no new intraday UI in this bounded slice; operations must understand provider completeness failures. Reconcile exact source/test coverage before completion.
 
@@ -225,7 +226,33 @@ At implementation synchronize Kafka/data-lake/job-flow/intraday-flow docs and Pl
 
 ## Verification
 
-The full Owner verification boundary remains NOT RUN for this review. Existing recorded historical evidence is unchanged. Reconcile producer/consumer, date/fan-out, provider completeness, duplicate/correction, canonical reconciliation, per-symbol identity, immutable publication failure and exact source/coverage checks; no new check result is inferred.
+### December 6 merge verification
+
+[PR #40](https://github.com/tanlocit9/omni/pull/40), merged as `1a39dcb`,
+changes the adapter to vnstock 4.0.2 `Quote.provider` and rejects a VCI
+response at or above 30,000 rows before publication. The provider call lacks
+a session-date parameter; local-date validation and canonical EOD
+reconciliation still protect the requested trading date. The shared publisher
+separately hashes manifests to preserve execution provenance while keeping
+the same data version for identical bytes. The Platform changes in this merge
+align PostgreSQL test fixtures with the configured trading date.
+
+Local checks passed 35 selected Ingestor unit tests, 16 shared publication
+and market-tick archive tests, and two Ingestor publication integration
+fixtures with in-memory storage. The configured-date Platform dependency suite
+passed nine isolated PostgreSQL tests, and the Analyzer intraday resolver suite
+passed 13 tests. The local checks cover the cap and provenance regressions.
+Focused coverage was 93.33% line / 100% branch for the VCI adapter and
+92.06% / 57.14% for the shared immutable publisher. Live VCI session
+completeness, full attributable coverage and the complete acceptance gate
+remain open. The publication
+pointer supplies artifact provenance. Analyzer's active PostgreSQL-only resolver
+still returns `MISSING_POSTGRES_INTRADAY_PROOF` pending a supported registration
+contract, so this merge does not unblock P9-I4.
+
+Push CI on `1a39dcb` was cancelled. On the combined main head `1358256`,
+the affected-formatting job failed before Java and Python verification.
+See [CI run 278](https://github.com/tanlocit9/omni/actions/runs/47560925107).
 
 ## Acceptance Criteria
 

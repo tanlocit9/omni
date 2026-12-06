@@ -53,7 +53,8 @@ ownership, `(provider, exchange, trading_date, symbol)` identifies one partition
 Each symbol owns an independent READY pointer. Each provider timestamp is converted to
 `Asia/Ho_Chi_Minh` and its local date must equal the requested `tradingDate`; the
 persisted timestamp remains UTC. No holiday or session-segment validation is performed.
-An empty/unavailable symbol, cursor ambiguity, conflicting provider ID, local-date
+An empty/unavailable symbol, cursor ambiguity, a VCI response at or above
+30,000 rows, conflicting provider ID, local-date
 mismatch, reconciliation rejection, or storage validation failure produces an error
 status and does not replace that symbol's existing READY pointer.
 
@@ -61,7 +62,14 @@ status and does not replace that symbol's existing READY pointer.
 
 For seven calendar days after the trading date, a complete corrected provider snapshot
 may produce a new immutable version. Identical bytes retain the same SHA-256 identity.
+The immutable manifest is keyed by its own digest, so two executions with
+identical bytes preserve distinct provenance. Resolve the accepted manifest
+through `READY.json.manifestPath`.
 No prior immutable object is mutated or deleted, and READY changes only after candidate
 validation succeeds. Objects from the former shared provider/exchange/date READY layout
 must be republished into symbol-level partitions; consumers do not fall back to the old
 layout.
+
+The artifact pointer records publication. Analyzer's active PostgreSQL-only
+intraday resolver reports `MISSING_POSTGRES_INTRADAY_PROOF` until a supported
+registration contract is available. See [Plan 013](../plans/013-intraday-eod.md#december-6-merge-verification).

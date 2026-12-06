@@ -2,7 +2,11 @@
 
 Status: implemented source capability / roadmap `pending` after owner pause on 2026-10-10. Historical local project checks passed on 2026-09-12 and remain recorded; runtime/external evidence is unresolved.
 Dependency: P9-I1 remains `verification_pending` and P8-I4 is `pending`. The pause releases active `apps/core` ownership for P14-I1 without discarding source, evidence, acceptance criteria, or historical authorization.
-Current implementation commit: not committed
+December 6 reconciliation: [P9-I1 hardening](013-intraday-eod.md#december-6-merge-verification)
+is merged. The active Analyzer resolver still reports
+`MISSING_POSTGRES_INTRADAY_PROOF` pending a supported PostgreSQL registration
+contract. The JSON READY/manifest path below describes historical design
+and fixture coverage. P9-I4 remains paused.
 
 ## Goal
 
@@ -252,7 +256,7 @@ Platform project checks passed; external and runtime checks remain unresolved.
 
 ## Evidence inspected
 
-- `docs/plans/013-intraday-eod.md`: P9-I1 is `verification_pending`; all verification checks remain `NOT RUN`.
+- [Plan 013](013-intraday-eod.md#december-6-merge-verification): P9-I1 is `verification_pending` with focused local evidence and open end-to-end gates.
 - `apps/analyzer/app/signals/strategy.py`: current confirmed strategy is a two-component equal vote with stale/mismatch/NO_DECISION guards.
 - `apps/analyzer/app/signals/handler.py`: current confirmed handler reads persisted component histories plus latest canonical EOD date and persists through the existing signal repository.
 - `docs/data/002-data-lake.md`: Analyzer owns derived features/signals; Ingestor owns normalized intraday trades.
@@ -266,7 +270,8 @@ The existing `signals/{strategy}/{timeframe}/{exchange}.parquet` gains additive 
 
 ## Metadata Outputs
 
-No new dataset metadata output. Analyzer reads the existing P9 immutable READY/version manifest and does not become a metadata writer.
+No new dataset metadata output. Analyzer consumes authoritative exact-date
+intraday proof via the PostgreSQL readiness boundary when supported.
 
 ## Algorithm Feature Outputs
 
@@ -281,7 +286,7 @@ No new dataset metadata output. Analyzer reads the existing P9 immutable READY/v
 | Area                              | Decision                                                                                                                                                                                                                                     |
 | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Kafka/service-to-service protobuf | Unchanged; existing signal job and notification JSON boundaries are reused. Producer and consumer payload schemas do not change.                                                                                                             |
-| Object-storage JSON manifest      | Changed: intraday READY/version manifests are symbol-scoped and their partition includes `symbol`; Analyzer consumes them read-only. Old shared date-level pointers require republishing.                                                    |
+| Object-storage JSON manifest      | Intraday READY/version artifacts are symbol-scoped. Their legacy Analyzer reader is fixture-only; active signal confirmation requires PostgreSQL proof.                                                                                      |
 | Storage path/dataset ownership    | Changed path to `provider/exchange/trading_date/symbol/trades.parquet`; Ingestor retains `intraday-trades`, while Analyzer becomes an exact-date, exact-symbol consumer. Signal rows gain additive fields.                                   |
 | Public Java/Python API            | Internal Analyzer APIs and the shared Python path builder are additive/updated; no public service API changes. Producer and Analyzer consumer use the same shared builder contract.                                                          |
 | Configuration/environment         | Existing `intraday-trades` path configuration changes to symbol-level readiness; no new setting. Confirmed scheduler metadata adds `SYNC_INTRADAY_EOD` and `intraday-trades` dependencies. Deployments with old objects must republish them. |

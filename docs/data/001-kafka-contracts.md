@@ -286,6 +286,12 @@ generated contracts.
 
 ### topic-sync-symbols
 
+Within one Ingestor process, the Symbols consumer and the price consumer can
+advance concurrently in the existing `omni-ingestor-sync-jobs` group. EOD and
+Intraday EOD share the price consumer and run sequentially. Commits stay
+partition-specific after terminal acknowledgment. See the
+[bounded Ingestor baseline](../plans/027-concurrent-workers-and-writer-batching.md#december-6-ingestor-concurrency-baseline).
+
 Current atomic Symbols snapshots use the request's acceptance calendar day,
 including weekends, even when downstream EOD/Indicators target historical
 weekdays. Shared worker validation now matches Platform's snapshot expansion;

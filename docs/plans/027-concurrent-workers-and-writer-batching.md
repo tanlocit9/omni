@@ -101,7 +101,30 @@ See [Plan 030 reuse matrix](030-static-graph-dispatch-planner.md#writer-reuse-an
 
 This plan is retained design/historical evidence, deferred under [TD-011](../technical-debt/011-deferred-observability-capacity-and-realtime.md). It is not an automatic next phase. The canonical registry preserves implementation/evidence states but requires owner reactivation. Delivery/dependency wording below is historical proposal context, not authorization to start. Correctness/offset/provider risks remain separately eligible focused fixes; do not require a full logging rollout before data-loss remediation.
 
-Status: Deferred supporting design. Canonical schedule and statuses belong to [Phase 12](027-concurrent-workers-and-writer-batching.md) and the [increment registry](roadmap/implementation-increments.md). The proposed full P12 sequence retains P11-I5 and P13-I1 dependencies and additionally requires owner reactivation. A focused data-loss fix may be promoted separately. The Indicator pilot below records the bounded Analyzer runtime change.
+Status: Deferred supporting design. The [increment registry](roadmap/implementation-increments.md) owns scheduling. The full P12 sequence retains P11-I5 and P13-I1 dependencies and requires owner reactivation. The December 6 Ingestor baseline below records a bounded change already merged.
+
+### December 6 Ingestor concurrency baseline
+
+[PR #41](https://github.com/tanlocit9/omni/pull/41), merged as `1358256`,
+gives one Ingestor process two sequential consumer loops that overlap with
+each other. One consumes Symbols; the other serializes EOD and Intraday EOD.
+Both retain the `omni-ingestor-sync-jobs` group and partition-specific commit
+after terminal acknowledgment. A failed loop cancels its sibling and the
+existing supervisor restarts the cleaned-up session. The topology is scoped to
+one replica. It has no new worker pool, topic, group, or writer service.
+
+Focused local tests demonstrated Symbols progress while price work waits,
+failure propagation, sibling cancellation and no command commit before the
+terminal acknowledgment. The Ingestor routing module measured 96.03% line /
+95.45% branch coverage in the focused run. The P14 registered-chain fixture
+also passed with disposable Kafka, PostgreSQL and MinIO. Its fixture uses the
+same two-consumer topology and verifies chain completion; the focused worker
+test verifies overlap. Capture separate Symbols and price cohorts in the
+future P13-I1/P12-I1 baseline; offset and lag observations keep topic/partition
+identity despite the shared group. P12-I1/P12-I2 remain pending for broader
+rebalance/replay evidence, measured capacity, provider and object-write safety,
+and owner reactivation. The main-head [CI run](https://github.com/tanlocit9/omni/actions/runs/47560925107)
+failed at affected formatting before its Java/Python jobs.
 
 ### Indicator runtime pilot
 
@@ -224,7 +247,7 @@ Its timing describes this controlled fixture. The separate runtime pilot uses it
 own bounded fetch loop when enabled. Rollout, broker failure and representative
 capacity evidence remain governed by P12-I1 and P12-I2.
 
-The original writer design did not include executed checks. Inspect the exact Nx targets and obtain approval for a concrete command list as required by the [implementation plan standard](../governance/001-implementation-plan-standard.md) before executing checks.
+No tests, lint, build, format, load test, or runtime checks were run for this planning change. Inspect the exact Nx targets and obtain approval for a concrete command list as required by the [implementation plan standard](../governance/001-implementation-plan-standard.md) before executing checks.
 
 Implementation verification must cover Platform batch listener and `applyStatuses` with partition-scoped transaction/acknowledgment behavior, deterministic parent-lock ordering, duplicate-terminal no-ops, typed invalid-status failures, cross-parent and cross-partition polls, rollback without acknowledgment, partial replay and notification exactly-once transitions; affected-partition pause, assignment/revocation/restart behavior, authenticated audited resume, and continued unrelated-partition progress; shared Kafka factory manual commits; source command to write-intent acknowledgment/commit boundary; writer-intent to MinIO/status/commit boundary; deterministic `intentId` replay while preserving diagnostic `correlationId`/`requestId`; intent schema, key and header propagation; producer/consumer routing contract and legacy-record handling; per-partition out-of-order completion; failures between compute, MinIO, status and commit; restart/rebalance/shutdown; bounded in-flight and memory; same-key exclusion and incompatible-operation separation; exact signal history/current projection, `signalChanged` and notification regression; Platform parent aggregation; provider and MinIO limits; representative before/after job mix with lag, counts, duration percentiles, failures, resource use and drain time. Use applicable approved `contracts`, `py-common`, `platform`, `ingestor`, and `analyzer` Nx targets, graph impact/change detection and exact-head CI. Durable DLT envelope, retention, and general replay-platform verification remain outside Phase 12 unless technical debt 010 is separately promoted; P12-I3 still verifies its narrow authenticated partition-resume procedure.
 

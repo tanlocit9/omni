@@ -625,6 +625,13 @@ P10, P11, and P12 are now owner-gated technical-debt follow-ups, not active auto
 
 ## First eligible increment
 
+December 6 merged baseline: [P9-I1 cap and provenance fixes](../013-intraday-eod.md#december-6-merge-verification)
+landed in `1a39dcb`; P9-I1 remains `verification_pending`. The [single-instance
+Ingestor concurrency slice](../027-concurrent-workers-and-writer-batching.md#december-6-ingestor-concurrency-baseline)
+landed in `1358256`. The [Analyzer Indicators runtime pilot](../027-concurrent-workers-and-writer-batching.md#indicator-runtime-pilot)
+records bounded, opt-in P12-I2 source. The full P12 sequence remains owner-gated
+and pending.
+
 The MVP is the existing daily/EOD pipeline plus usable Telegram notifications and basic operator controls.
 P14-I1–I5 and I7 are locally completed; retained cutover/recovery gates remain.
 Consolidated I5 includes the former I6 read-model scope and its historical evidence;
@@ -643,10 +650,6 @@ P10-I0 and P10-I3 remain `blocked`. The Phase 9 vnstock history endpoint and P9-
 Historical Phase 11 design order (2026-09-17; revised on 2026-10-08): P11-I1 starts only after both P14-I3 and P8-I5 complete, then P11-I2, P11-I3, P11-I4, and P11-I5 execute sequentially. Plan 024 is canonical; Plan 015 is superseded historical design. Phase 11 remains owner-gated under TD-011.
 
 Owner-approved operator-trust scope (canonical 2026-10-15 revision): P13-I1 depends on completed P14-I4/P7-I3 and gates P12-I1. P13-I2 follows P13-I1; P13-I4 follows P13-I2 without waiting for P13-I3. Query Service owns bounded in-memory Data Health runs/results; durable persistence is out of scope. P13-I3 remains pending with requires_owner_decision=true for calendar/lifecycle sources or explicit narrowing.
-
-The [Analyzer Indicator runtime pilot](../027-concurrent-workers-and-writer-batching.md#indicator-runtime-pilot)
-records bounded, opt-in P12-I2 implementation. The full P12 sequence retains
-its owner approval, dependency and rollout gates.
 
 ## Increment detail standard
 

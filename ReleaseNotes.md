@@ -7,6 +7,18 @@ and defaults to one. Eligible VERSIONED jobs can overlap across output files.
 The worker preserves same-file order and commits offsets after terminal
 acknowledgments. [Plan 027](docs/plans/027-concurrent-workers-and-writer-batching.md#indicator-runtime-pilot).
 
+## 2026-12-06 - Reconcile merged intraday and Ingestor concurrency fixes
+
+`1a39dcb` rejects VCI responses at the row cap and preserves separate
+execution manifests for identical published data. `1358256` lets one
+Ingestor instance overlap Symbols with price processing; EOD and Intraday
+EOD share the sequential price loop. P9-I1 remains verification pending.
+Local verification passed 76 focused tests, including the disposable P14
+chain. Main-head CI stopped at affected formatting. The broader P12
+throughput and writer plan stays owner-gated.
+[Plan 013](docs/plans/013-intraday-eod.md#december-6-merge-verification) and
+[Plan 027](docs/plans/027-concurrent-workers-and-writer-batching.md#december-6-ingestor-concurrency-baseline).
+
 ## 2026-12-05 - Reconcile Track B and operator verification
 
 The disposable Compose rerun passed sync through READY, pinned HTTP queries

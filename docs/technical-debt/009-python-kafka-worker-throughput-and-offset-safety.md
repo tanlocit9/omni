@@ -1,5 +1,11 @@
 # Python Kafka Worker Throughput and Offset Safety
 
+December 6 baseline: `1358256` adds single-instance overlap between Symbols
+and the price consumer. EOD and Intraday EOD stay serial within the price loop.
+Both consumers use the same existing group with partition-specific manual
+commit. TD-009 remains open for broader rebalance, load and write-safety
+verification. See [Plan 027](../plans/027-concurrent-workers-and-writer-batching.md#december-6-ingestor-concurrency-baseline).
+
 The [Analyzer Indicator runtime pilot](../plans/027-concurrent-workers-and-writer-batching.md#indicator-runtime-pilot)
 adds bounded concurrency for independent versioned files on one Analyzer
 instance. The default is serial. TD-009 remains open for representative load,
@@ -223,7 +229,7 @@ The startup poll has now been removed and queued-record routing/commit ordering
 has regression coverage. The historical source risk does not prove retained-data
 loss and did not require concurrency or a standalone writer to fix.
 
-## Problem
+## Historical problem before the offset and consumer-loop changes
 
 ### Sequential processing
 

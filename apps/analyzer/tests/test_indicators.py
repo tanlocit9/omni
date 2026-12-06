@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, Mock
 
 import pandas as pd
 import pytest
@@ -524,3 +524,62 @@ async def test_indicator_kafka_service_skips_invalid_json_without_status():
 
     assert status is None
     producer.send_and_wait.assert_not_awaited()
+
+
+@pytest.mark.parametrize(
+    ("contract", "expected"),
+    [
+        (None, None),
+        ({"protocol": "WORKER_COMPLETION_V1", "storagePolicy": "CANONICAL"}, None),
+        ({"protocol": "legacy", "storagePolicy": "VERSIONED"}, None),
+        (
+            {"protocol": "WORKER_COMPLETION_V1", "storagePolicy": "VERSIONED"},
+            "indicators/ad_close/1d/hose/hpg.parquet",
+        ),
+    ],
+)
+def test_indicator_parallel_route_only_uses_versioned_completion(contract, expected):
+    handler, _, _ = _indicator_handler()
+    service = IndicatorKafkaService(AppSettings(indicator_kafka_concurrency=2), handler)
+    raw = _job_payload()
+    if contract is not None:
+        raw["metadata"] = {"outputCompletion": contract}
+    assert service._versioned_output_path(SimpleNamespace(value=raw)) == expected
+    malformed = SimpleNamespace(value=b"invalid-json")
+    assert service._versioned_output_path(malformed) is None
+
+
+@pytest.mark.parametrize("width", [1, 2])
+@pytest.mark.anyio
+async def test_indicator_worker_selects_loop_and_registers_rebalance_listener(
+    width, monkeypatch
+):
+    from py_common.kafka import JobStatusKafkaService
+
+    consumer = Mock()
+    default_loop = AsyncMock()
+    parallel_loop = AsyncMock()
+    create_consumer = Mock(return_value=consumer)
+    monkeypatch.setattr(JobStatusKafkaService, "_create_consumer", create_consumer)
+    monkeypatch.setattr(JobStatusKafkaService, "_consume_loop", default_loop)
+    monkeypatch.setattr("app.indicators.kafka.consume_indicator_batches", parallel_loop)
+    settings = AppSettings(indicator_kafka_concurrency=width)
+    service = IndicatorKafkaService(settings, Mock())
+    service._consumer = service._create_consumer()
+    await service._consume_loop()
+    if width == 1:
+        default_loop.assert_awaited_once()
+        parallel_loop.assert_not_called()
+        consumer.subscribe.assert_not_called()
+    else:
+        default_loop.assert_not_called()
+        consumer.subscribe.assert_called_once_with(
+            [service._input_topic], listener=service._assignment
+        )
+        parallel_loop.assert_awaited_once_with(
+            consumer,
+            service._assignment,
+            2,
+            service._versioned_output_path,
+            service._process_record,
+        )

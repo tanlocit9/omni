@@ -4,6 +4,7 @@ import logging
 from datetime import datetime
 from typing import Any
 
+from aiokafka import AIOKafkaConsumer, ConsumerRecord
 from py_common.config import ConsumerGroup
 from py_common.kafka import JobStatusKafkaService, decode_json_object_payload
 from py_common.messaging import (
@@ -18,7 +19,9 @@ from py_common.messaging.output_publication import (
     capture_output_publication,
     publish_terminal_status,
 )
+from py_common.messaging.worker_completion import COMPLETION_PROTOCOL
 
+from app.indicators.concurrency import IndicatorAssignment, consume_indicator_batches
 from app.indicators.handler import IndicatorJobHandler
 from app.indicators.messages import IndicatorJobMessage
 from app.settings import AppSettings
@@ -32,6 +35,8 @@ class IndicatorKafkaService(JobStatusKafkaService):
     def __init__(self, settings: AppSettings, handler: IndicatorJobHandler) -> None:
         self._settings = settings
         self._handler = handler
+        self._concurrency = settings.indicator_kafka_concurrency
+        self._assignment: IndicatorAssignment | None = None
         topic = settings.topic_sync_indicators
         super().__init__(
             kafka_settings=settings.kafka,
@@ -41,6 +46,48 @@ class IndicatorKafkaService(JobStatusKafkaService):
             service_name="indicator",
             task_name="indicator-kafka-consumer",
         )
+
+    def _create_consumer(self) -> AIOKafkaConsumer:
+        consumer = super()._create_consumer()
+        if self._concurrency > 1:
+            self._assignment = IndicatorAssignment()
+            consumer.subscribe([self._input_topic], listener=self._assignment)
+        return consumer
+
+    async def _consume_loop(self) -> None:
+        if self._concurrency == 1:
+            await super()._consume_loop()
+            return
+        assert self._consumer is not None and self._assignment is not None
+        await consume_indicator_batches(
+            self._consumer,
+            self._assignment,
+            self._concurrency,
+            self._versioned_output_path,
+            self._process_record,
+        )
+
+    def _versioned_output_path(self, record: ConsumerRecord) -> str | None:
+        try:
+            raw = decode_json_object_payload(record.value, "Indicator job")
+            message = IndicatorJobMessage.model_validate(raw)
+            contract = message.metadata.get("outputCompletion")
+            if (
+                not isinstance(contract, dict)
+                or contract.get("protocol") != COMPLETION_PROTOCOL
+                or contract.get("storagePolicy") != "VERSIONED"
+            ):
+                return None
+            exchange, code = message.parse_symbol_key()
+            return self._handler._build_indicators_path(
+                message.indicator_source,
+                message.timeframe,
+                exchange.lower(),
+                code.lower(),
+            )
+        except ValueError:
+            # Preserve existing terminal error and poison-record handling.
+            return None
 
     async def process_payload(
         self,

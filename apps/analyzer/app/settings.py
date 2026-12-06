@@ -6,6 +6,7 @@ class AppSettings(BaseAppSettings):
     """Application settings for the Analyzer service."""
 
     indicator_kafka_enabled: bool = Field(default=True)
+    indicator_kafka_concurrency: int = Field(default=1, ge=1, le=4)
     metadata_kafka_enabled: bool = Field(default=True)
     signal_kafka_enabled: bool = Field(default=True)
     signal_evaluation_kafka_enabled: bool = Field(default=True)

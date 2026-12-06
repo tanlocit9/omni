@@ -64,12 +64,15 @@ class JobStatusKafkaService(ABC):
         self._supervisor = WorkerSupervisor(self._session, name=self._service_name)
         self._task = asyncio.create_task(self._supervisor.run(), name=self._task_name)
 
-    async def _start_clients(self) -> None:
-        self._consumer = KafkaClientFactory.create_consumer(
+    def _create_consumer(self) -> AIOKafkaConsumer:
+        return KafkaClientFactory.create_consumer(
             self._kafka_settings,
             topics=self._input_topic,
             group_id=self._group_id,
         )
+
+    async def _start_clients(self) -> None:
+        self._consumer = self._create_consumer()
         self._producer = KafkaClientFactory.create_producer(self._kafka_settings)
         self._publisher = JobStatusPublisher(
             self._producer,

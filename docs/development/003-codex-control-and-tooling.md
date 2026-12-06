@@ -15,8 +15,8 @@ The goal is stronger repository navigation, change-impact analysis, CI control, 
 Omni already has a strong control foundation:
 
 - Nx is the canonical entry point for project operations.
-- [AGENTS.md](../../AGENTS.md) defines canonical repository-wide agent policy;
-  CLAUDE.md and editor rules provide supplementary guidance.
+- [AGENTS.md](../../AGENTS.md) defines repository-wide agent policy. Editor
+  entrypoints load it and may add editor-specific guidance.
 - docs/plans/roadmap/automation-rules.md defines selection, branch, draft-PR, verification, and stop rules.
 - Java/Spring Platform, Python data services, Kafka, PostgreSQL, and MinIO/S3-compatible storage have explicit ownership boundaries.
 - The connected GitHub integration can inspect repositories, pull requests, reviews, and GitHub Actions state.
@@ -52,6 +52,18 @@ worthwhile. Launch it as a separate Codex process, not a native subagent:
 codex exec --profile cheap_worker --cd <repo-root> --sandbox workspace-write "<task>"
 ```
 
+On Windows, use the npm CLI's `codex.cmd` launcher when PowerShell blocks
+`codex.ps1`. Select the existing user-level profile and keep the same sandbox:
+
+```powershell
+codex.cmd exec --profile cheap_worker --cd <repo-root> --sandbox workspace-write "<task>"
+```
+
+If startup fails, check the launcher, access to the user-level profile, and
+whether the provider's credential variable is present in the launching process.
+A successful gateway model-list response confirms authentication for that
+endpoint and route visibility only. Worker execution needs separate evidence.
+
 The primary agent owns scope, architecture, decomposition, integration and review.
 Resolve decisions requiring owner approval before delegating implementation.
 Cross-service, contract, Kafka, storage and shared-configuration changes remain
@@ -77,6 +89,19 @@ Keep profiles, models, providers and credentials in host configuration. If
 or an API key is missing, continue locally and report the fallback. A configured
 profile alone does not prove a successful invocation. This documentation update
 does not verify host setup or worker execution.
+
+### Agent Runner
+
+Use the [`agent-runner`](../../.agents/skills/agent-runner/SKILL.md) skill
+to estimate work locally and run scoped text jobs through 9Router with explicit
+approval. Estimates can be requested on their own. Each text job can supply its own
+system prompt. The skill's local `.env` can provide the API key, default
+model route and loopback gateway URL. See the
+[runner configuration](../../.agents/skills/agent-runner/SKILL.md#configure-the-local-gateway)
+for defaults and override precedence.
+The runner defaults to a network-free dry run. When `--send` is enabled,
+the gateway can forward prompts to upstream providers. For reviews, Codex
+prepares the excerpts and verifies the findings against local evidence.
 
 ## Worktree Inspection Boundary
 
@@ -106,6 +131,10 @@ test evidence and test permission is not owner attestation.
 
 ## Shared Repository Skills
 
+[`CLAUDE.md`](../../CLAUDE.md) imports `AGENTS.md` for Claude Code versions and
+settings that need an explicit import. Keep shared Nx and workflow guidance in
+`AGENTS.md`. See the [Claude Code instruction loading docs](https://code.claude.com/docs/en/memory#agentsmd).
+
 Canonical repository skills live in [`.agents/skills`](../../.agents/skills).
 Roo Code 3.54.0 discovers these skills directly when Omni is opened as the
 workspace root. Add or update shared skills in that directory so Roo Code and
@@ -130,8 +159,8 @@ refactoring and read-only code review. Code review does not replace documentatio
 consistency or increment acceptance verification. The migrated entrypoints use
 lowercase hyphenated names and `SKILL.md`, discover available graph tools, respect
 the repository verification gate and avoid rigid tool-call/output quotas.
-`CLAUDE.md` points to the shared directory; the old skill copies are removed while
-other Claude configuration is retained. This migration brought the shared total to 12.
+The old Claude skill copies are removed while other Claude configuration is
+retained. This migration brought the shared total to 12.
 
 This documentation/skill-location change affects agent workflow only. Platform,
 Analyzer, Ingestor, Query Service, Console, contracts/libraries, persistence,
@@ -139,12 +168,9 @@ runtime configuration, datasets, deployment and operations have no behavior chan
 No build/test/lint/format or executable skill validator was run for this migration;
 inspection is static and does not reuse prior application checks as migration proof.
 
-The shared [`check-jobs-backlog`](../../.agents/skills/check-jobs-backlog/SKILL.md)
-skill collects current execution/outbox and Kafka observations through the existing
-`omni:jobs-backlog` target. It distinguishes consumer assignment from enabled job
-definitions, and BLOCKED history from queued delivery. Optional failure summaries
-define their window/denominator and separate operator cancellations. The skill is
-read-only and authorizes no cleanup or runtime/configuration changes.
+Use the read-only [`omni:jobs-backlog` CLI guide](../../tools/jobs_backlog.md)
+for a combined execution/outbox and Kafka snapshot. Omni Console Diagnostics
+shows current PostgreSQL counts when refreshed. Grafana shows Kafka lag trends.
 
 ## Recommended Controls
 

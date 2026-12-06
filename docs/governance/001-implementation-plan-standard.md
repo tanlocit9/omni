@@ -100,8 +100,12 @@ Rules:
 2. Do not mark the plan Done while agent/rule guidance describes the old architecture.
 3. Keep `AGENTS.md` as the main repository-wide rule source; avoid duplicating long architecture prose in agent files.
 4. Zoo Code rules should be small, actionable and link back to canonical docs/`AGENTS.md` where possible.
-5. `CLAUDE.md` should contain Claude/Nx/tool-specific guidance and defer repository architecture rules to `AGENTS.md`.
+5. Keep `CLAUDE.md` as an import of `AGENTS.md` for Claude Code compatibility. Keep shared Nx and tooling rules in `AGENTS.md`.
 6. If no guidance update is required, say so explicitly with a short reason.
+
+After the plan is approved or changed, use the
+[`manage-implementation-plans` workflow](../../.agents/skills/manage-implementation-plans/SKILL.md)
+to synchronize all affected documents in the same change and audit the final set.
 
 ### Verification
 

@@ -1,15 +1,10 @@
----
-name: verify-document-consistency
-description: Statically verify Omni documentation and roadmap consistency across IDs, statuses, dependencies, required plan sections, links, contract-impact declarations, cross-document claims, and evidence wording with scoped verification and conservative evidence wording.
----
-
 # Verify Document Consistency
 
-Use this skill when asked to review, audit, or verify consistency across Omni
+Use this reference for the static audit of Omni
 Markdown documentation, implementation plans, roadmap records, indexes, canonical
 architecture/data/flow documents, or repository guidance.
 
-This is a static, read-only review by default. Necessary executable document
+Keep audit-only requests read-only. Necessary executable document
 checks follow AGENTS.md without separate per-command approval. Respect explicit
 static-only/no-verification restrictions; editing documents, retained migrations,
 deployment, provider operations and runtime changes still need task authorization.
@@ -18,12 +13,12 @@ deployment, provider operations and runtime changes still need task authorizatio
 
 Apply these sources in precedence order:
 
-1. [`AGENTS.md`](../../../AGENTS.md) for repository workflow and verification gates;
-2. [`docs/governance/001-implementation-plan-standard.md`](../../../docs/governance/001-implementation-plan-standard.md) for required plan sections and definition of done;
-3. [`docs/plans/roadmap/README.md`](../../../docs/plans/roadmap/README.md) for canonical phase scheduling;
-4. [`docs/plans/roadmap/implementation-increments.md`](../../../docs/plans/roadmap/implementation-increments.md) for canonical increment metadata;
-5. [`docs/plans/roadmap/automation-rules.md`](../../../docs/plans/roadmap/automation-rules.md) for statuses, readiness, evidence, and authority;
-6. [`docs/plans/roadmap/cross-phase-rules.md`](../../../docs/plans/roadmap/cross-phase-rules.md) for cross-phase gates;
+1. [`AGENTS.md`](../../../../AGENTS.md) for repository workflow and verification gates;
+2. [`docs/governance/001-implementation-plan-standard.md`](../../../../docs/governance/001-implementation-plan-standard.md) for required plan sections and definition of done;
+3. [`docs/plans/roadmap/README.md`](../../../../docs/plans/roadmap/README.md) for canonical phase scheduling;
+4. [`docs/plans/roadmap/implementation-increments.md`](../../../../docs/plans/roadmap/implementation-increments.md) for canonical increment metadata;
+5. [`docs/plans/roadmap/automation-rules.md`](../../../../docs/plans/roadmap/automation-rules.md) for statuses, readiness, evidence, and authority;
+6. [`docs/plans/roadmap/cross-phase-rules.md`](../../../../docs/plans/roadmap/cross-phase-rules.md) for cross-phase gates;
 7. canonical architecture, data, flow, deployment, development, and service documents;
 8. supporting plans and historical records.
 
@@ -40,7 +35,7 @@ become competing schedules.
 - Do not edit a document, rename a file, create a repair plan, or change roadmap
   metadata unless the owner explicitly requests modification.
 - Run necessary document verification under
-  [`AGENTS.md`](../../../AGENTS.md#verification-authority-and-scope); do not add a
+  [`AGENTS.md`](../../../../AGENTS.md#verification-authority-and-scope); do not add a
   per-command approval gate. Respect explicit static-only/no-test restrictions.
   Unrelated suites, retained migrations, deployment, provider operations and runtime
   changes are not authorized by a document review.
@@ -145,7 +140,7 @@ For each active or touched implementation plan, verify the exact presence of:
 10. `Acceptance Criteria`
 
 When an area does not apply, require the explicit no-impact wording prescribed by
-[`docs/governance/001-implementation-plan-standard.md`](../../../docs/governance/001-implementation-plan-standard.md).
+[`docs/governance/001-implementation-plan-standard.md`](../../../../docs/governance/001-implementation-plan-standard.md).
 
 Verify acceptance criteria are objective, testable, scoped, and not weaker than the
 plan's stated goal, migration, compatibility, security, or operational requirements.
@@ -164,12 +159,12 @@ For every declared change, verify the plan identifies applicable producers,
 consumers, persistence, rollout/compatibility, tests, and canonical documentation.
 Also verify that it:
 
-- never directs hand edits to [`libs/contracts/gen`](../../../libs/contracts/gen);
-- keeps canonical transport schemas under [`libs/contracts/proto`](../../../libs/contracts/proto);
+- never directs hand edits to [`libs/contracts/gen`](../../../../libs/contracts/gen);
+- keeps canonical transport schemas under [`libs/contracts/proto`](../../../../libs/contracts/proto);
 - keeps physical S3/R2 paths out of Kafka business messages;
 - preserves READY-last publication and the previous READY pointer on failure;
 - preserves exact `dataVersion` lineage where dependencies require it;
-- places reusable Python behavior in [`libs/py-common`](../../../libs/py-common);
+- places reusable Python behavior in [`libs/py-common`](../../../../libs/py-common);
 - does not claim an unchanged contract while specifying incompatible fields,
   statuses, persistence, configuration, or ownership elsewhere.
 
@@ -248,7 +243,7 @@ Use these severities:
 
 Do not manufacture a finding to fill every severity.
 
-### 11. Report without mutation
+### 11. Report the audit
 
 Default report format:
 
@@ -287,29 +282,18 @@ CONSISTENT | INCONSISTENT | INCOMPLETE
 ## Verification boundary
 
 - Static inspection performed: ...
-- Executable checks: NOT RUN
-- Documents edited: none
+- Executable checks: <recorded results or NOT RUN>
+- Documents edited: <paths or none for audit-only work>
 ```
 
 Use `INCOMPLETE` when required canonical context is missing, unreadable, ambiguous,
 or depends on unavailable external evidence. A category passes only when every
 in-scope item was checked and no inconsistency was found.
 
-## Optional Repair Mode
+## Authorized repairs
 
-Enter repair mode only when the owner explicitly asks to edit documents. Before
-editing:
-
-1. identify the canonical owner of each fact;
-2. establish the worktree boundary required by [`AGENTS.md`](../../../AGENTS.md);
-3. propose the exact files and corrections;
-4. stop for owner input on material product, architecture, contract, phase-order, or
-   evidence conflicts;
-5. preserve historical evidence and unrelated user changes;
-6. update all applicable roadmap surfaces atomically;
-7. run appropriate post-edit document checks under AGENTS.md, respecting explicit
-   static-only or no-verification restrictions;
-8. run code-review-graph change detection after edits when available.
+Use the [synchronization workflow](../SKILL.md#workflow) for authorized repairs
+and apply this audit to the final changes.
 
 Never silently change statuses, dependencies, acceptance criteria, product scope,
 contract strategy, historical logs, or evidence strength.

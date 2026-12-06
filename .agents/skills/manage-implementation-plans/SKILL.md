@@ -1,14 +1,24 @@
 ---
-name: update-implementation-plans
-description: Update stale Omni documentation and synchronize implementation plans, roadmap evidence and ADR references with approved decisions, source and recorded verification.
+name: manage-implementation-plans
+description: Check the status of an Omni implementation plan, identify the next eligible roadmap increment, audit documentation, or synchronize an approved plan with all affected documents.
 ---
 
-# Update Implementation Plans
+# Manage Implementation Plans
 
-Use this shared repository entrypoint for plan/evidence reconciliation across
-coding agents. Keep the canonical skill under `.agents/skills`; editor-specific
-rules link here instead of maintaining another copy. Follow
-[AGENTS.md](../../../AGENTS.md) for execution permissions.
+Use [AGENTS.md](../../../AGENTS.md) for execution permissions.
+
+- **Check a plan:** Start with its numbered plan and registry entry. Report the
+  recorded status, what has been implemented and verified, the remaining gates
+  or blockers, and the next action supported by the evidence.
+- **Find the next work:** Read the current registry and apply the
+  [roadmap selection rules](../../../docs/plans/roadmap/automation-rules.md#selection-rules).
+  Name the first eligible increment and explain its priority, dependencies,
+  owner decisions, and verification gates. If none is eligible, name the blocker.
+- **Audit documents:** Follow the [document audit](references/document-audit.md).
+- **Synchronize documents:** After authorized changes or an approved decision,
+  complete the workflow below and finish with the same static audit.
+
+Status, next-work, and audit-only requests are read-only.
 
 ## Canonical owners
 
@@ -37,24 +47,29 @@ rules link here instead of maintaining another copy. Follow
    scope, and run checks relevant to the documentation change. For increment
    verification or completion, require the full applicable gate, feature/source/test
    matrix and attributable coverage. Use declared Nx targets where available and
-   follow AGENTS.md and explicit user limits. Report failed, incomplete and not-run
-   checks as recorded.
-5. Reconcile the applicable plan, registry, roadmap summary, release notes and direct
-   dependent readiness. Check plan summaries and the [roadmap diagram](../../../docs/plans/roadmap/roadmap.md)
-   wherever they repeat current statuses or dependencies. Review both documentation
+   follow AGENTS.md and explicit user limits. For owner-run results, consume the
+   [recorded conclusion](../finalize-increment/references/owner-run-verification.md)
+   as owner-supplied evidence. Report failed, incomplete and not-run checks as
+   recorded.
+5. After a plan is approved or changed, follow its decisions and evidence to all
+   affected documents in the same change. Start with the plan, registry, roadmap
+   summary, release notes, direct dependent readiness, and the
+   [roadmap diagram](../../../docs/plans/roadmap/roadmap.md). Review both documentation
    indexes, architecture, flows, Kafka, data lake, database, deployment, ownership,
-   service guides and repository guidance. Update affected guidance or record a
-   concrete no-update reason for each reviewed area. Link to canonical facts.
+   service guides, and repository guidance. Update every affected document. Record
+   a concrete no-update reason for each reviewed area unaffected by the plan.
+   Link to canonical facts and preserve historical records as historical.
    For architecture claims, check the numbered ADR and ADR registry against approved
    amendments and successor decisions. Preserve decision history, identify the exact
    scope superseded, and link the active authority from older records and affected
    guides. Keep ADR decision status separate from implementation, rollout and
    verification evidence. If the update would change an accepted decision, obtain
    owner approval and follow the ADR registry's numbering and linking rules.
-6. Run graph change detection after edits and apply
-   [verify-document-consistency](../verify-document-consistency/SKILL.md) for the
-   static audit. Review links, mandatory sections, dependencies, evidence wording
-   and owned diffs before claiming documentation synchronization.
+6. Run applicable post-edit checks and graph change detection on the final changes.
+   Apply the [document audit](references/document-audit.md) to the plan and all
+   affected documents. Resolve blocking link, dependency, scope, and evidence
+   findings, and repeat affected checks after a fix. A missing, inconclusive, or
+   failed audit blocks documentation synchronization and increment completion.
 
 ## Status and authority
 
@@ -65,7 +80,7 @@ and applicable runtime/delivery evidence. CI/Git/deployment gates apply only whe
 the owning increment or delivery workflow requires them.
 
 Keep `owner_verified` separate from semantic completion; record attestation only
-through [verify-increment](../verify-increment/SKILL.md) after explicit owner review.
+through [finalize-increment](../finalize-increment/SKILL.md) after explicit owner review.
 Verifier ID is optional and must not block attestation. Omit attribution unless
 explicitly supplied; never fabricate attribution or owner review.
 

@@ -1,17 +1,8 @@
----
-name: verify-increment
-description: Verify an Omni increment through cross-service blast-radius reconciliation, attributable executed-test coverage, and its complete tools/check_result.py gate; optionally record explicit owner attestation without overstating CI, deployment, runtime, or completion.
----
+# Increment Coverage and Owner Attestation
 
-# Verify Increment
-
-Use this skill when the owner says they personally reviewed a passing verification
-gate and wants that ownership recorded as `owner_verified`.
-
-Run necessary verification for authorized work under
-[`AGENTS.md`](../../../AGENTS.md#verification-authority-and-scope), respecting explicit
-manual/no-test restrictions without adding per-command approval. This never converts owner attestation
-into CI, merge, deployment, production, provider, or live-runtime evidence.
+Use sections 1 and 2 for increment verification and finalization under
+[`AGENTS.md`](../../../../AGENTS.md#verification-authority-and-scope).
+Sections 3–7 apply to explicit owner attestation and any resulting evidence update.
 
 ## Required Inputs
 
@@ -50,7 +41,7 @@ Do not remove or weaken required checks to make attestation possible.
 
 ### 2. Prove blast radius and increment-specific code coverage
 
-Before requesting owner attestation:
+For increment verification and before requesting owner attestation:
 
 1. run code-review-graph impact analysis for the increment's implemented source files;
 2. reconcile the bounded graph result against canonical documentation for Platform,
@@ -62,8 +53,8 @@ Before requesting owner attestation:
 feature/criterion -> changed or impacted source files/symbols -> executed tests -> line/branch coverage -> passing check
 ```
 
-Approval is allowed only when this matrix demonstrates that the passing recorded gate
-actually executed tests covering all changed and directly impacted behavior,
+The gate supports finalization or owner attestation only when this matrix shows
+that it exercised all changed and directly impacted behavior,
 including success, failure, retry, boundary, compatibility, concurrency, transaction,
 authorization, READY-last, lineage, and data-loss-prevention paths when those paths are
 in scope. A graph hop limit must not be used as proof that a cross-language Kafka,
@@ -161,9 +152,9 @@ independently satisfied.
 
 ### 7. Documentation synchronization
 
-If roadmap evidence changes, load [`update-implementation-plans`](../update-implementation-plans/SKILL.md), update the minimum
-canonical surfaces, run post-edit code-review-graph change detection, and invoke
-`verify-document-consistency` before claiming synchronization.
+If roadmap evidence changes, follow the synchronization and static audit workflow
+in [`manage-implementation-plans`](../../manage-implementation-plans/SKILL.md)
+before claiming synchronization.
 
 ## Stop Conditions
 
@@ -189,7 +180,7 @@ Report:
 
 ```text
 Attestation: OWNER_VERIFIED <ID>
-Verified by: <identity>
+Verified by: <owner-supplied identity, when provided>
 Bound evidence: summary hash + required manifest hash
 Coverage evidence: <feature/source/test matrix and coverage report when available>
 Roadmap evidence: <updated paths or none>

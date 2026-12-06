@@ -1,220 +1,163 @@
 # AGENTS.md
 
-Canonical repository-wide agent policy. Keep architecture and business details in
-[docs](docs); editor rules add only mode-specific guidance.
+Canonical repository policy. Start with [ownership](docs/development/001-where-to-change.md)
+and the relevant documents in the [docs index](docs/README.md). Load the applicable
+[shared skill](.agents/skills) for its procedure.
 
 ## Required workflow
 
-- Read [ownership](docs/development/001-where-to-change.md) and the relevant
-  canonical documents indexed by [docs/README.md](docs/README.md).
-- Use code-review-graph before exploring unfamiliar implementations and for impact
-  analysis before changing shared contracts, APIs, Kafka messages, storage paths,
-  dataset ownership, or shared configuration. Run change detection after edits.
-- Every feature plan and increment verification needs graph impact analysis plus
-  reconciliation against architecture, flows, Kafka, data-lake, database,
-  deployment, service and ownership docs. Explicitly cover Platform, Analyzer,
+- Use code-review-graph before unfamiliar implementation exploration and before
+  changing shared contracts, APIs, Kafka messages, storage paths, dataset ownership,
+  or shared configuration. Run change detection after edits.
+- Every feature plan and increment verification must reconcile graph impact with
+  architecture, flows, Kafka, data lake, database, deployment, service, and ownership
+  docs. Report impacts or concrete no-impact reasons for Platform, Analyzer,
   Ingestor, Query Service, Console, shared contracts/libraries, persistence,
-  configuration, tests and operations with impacts or concrete no-impact reasons.
-  Bounded, stale or missing graph results cannot prove absence of impact.
-- Shared skills live in [.agents/skills](.agents/skills); load the relevant skill
-  instead of copying its workflow into editor rules.
-
-## Agent delegation
-
-- Delegate bounded test-writing, behavior-preserving local refactors and repetitive
-  work to the OSS worker when it is worthwhile. The worker is a separate Codex
-  process, not a native subagent:
-
-  `codex exec --profile cheap_worker --cd <repo-root> --sandbox workspace-write "<task>"`
-
-- The primary agent owns scope, architecture, decomposition, integration and review;
-  resolve decisions requiring owner approval before delegating implementation.
-- The worker has no conversation context. The task prompt must be self-contained:
-  goal, owned files, files it must not touch, acceptance criteria, and the relevant
-  rules from this document (contract/data guardrails, Nx command boundary).
-- Parallel workers need independent tasks and non-overlapping write ownership in
-  the shared worktree. Do not create branches, worktrees or commits for them
-  without an explicit request.
-- The worker inherits the verification authority and scope below. Its task prompt
-  must identify the verification scope, relevant Nx targets and any restrictions.
-  It may run necessary checks within that scope without separate command approval;
-  checks that are restricted, unavailable or omitted must be reported as **not run**.
-- Never accept worker output unreviewed. Inspect its changes, check them against
-  the ownership and contract rules, and distinguish reported results from executed
-  checks. Cross-service, contract, Kafka, storage and shared-config changes are not
-  delegable; the primary agent makes them.
-- If `cheap_worker` is unavailable (missing profile, proxy down, missing API key),
-  continue locally and report it. Keep model/provider settings in host
-  configuration; see [tooling](docs/development/003-codex-control-and-tooling.md#agent-delegation).
+  configuration, tests, and operations. Confirm gaps in bounded, stale, or missing
+  graph results by inspecting source and docs.
 
 ## Worktree inspection boundary
 
-- Establish Git state once when edits are expected; cache that baseline and track
-  owned files. Repeat repository-wide status/diff only for detected external changes,
-  Git-dependent tasks, or commit/push/PR boundaries.
-- Re-read files before editing; preserve unrelated user and agent changes.
-- Do not inspect history, remotes, PRs, tags, commit identity or CI unless relevant.
-- Do not create branches, commits, tags, pushes or PRs without an explicit request
-  or explicit roadmap-automation invocation. Never merge automatically.
-- Keep persistent agent state in ignored local caches; it is advisory, not Git authority.
+- Establish the Git baseline once before editing. Track owned paths, re-read files
+  before editing, and preserve unrelated changes. Repeat broad status/diff only
+  for external changes, Git-dependent work, or commit/push/PR boundaries.
+- Inspect history, remotes, PRs, tags, identity, or CI only when relevant. Branches,
+  commits, tags, pushes, and PRs require an explicit request or explicit roadmap
+  automation. Never merge automatically. Keep agent state in ignored local caches
+  and use Git as the authority for worktree state.
+
+## Agent delegation
+
+- When worthwhile, use the separate `cheap_worker` Codex process for bounded
+  tests, local behavior-preserving refactors, and repetitive work. Follow the
+  [worker command, prompt and review procedure](docs/development/003-codex-control-and-tooling.md#agent-delegation).
+  Workers need self-contained prompts, non-overlapping ownership, acceptance
+  criteria, and the same Nx and verification boundaries as the primary agent.
+- The primary agent resolves owner decisions, owns integration and reviews worker
+  changes and evidence. It handles cross-service, contract, Kafka, storage, and
+  shared-configuration changes directly. If the worker is unavailable, continue
+  locally and report the fallback.
 
 ## Nx command boundary
 
-- Run from the workspace root. Inspect unfamiliar projects with
-  `nx show project <project>`; use only targets defined in their `project.json`.
-- Invoke operations as `nx run <project>:<target>`. Use underlying tools only
-  when no suitable target exists, and state the exception.
-- Use Python Nx targets for dependencies, environment sync and execution. After
-  dependency edits, run the project's `install` then `lock` targets.
-- `apps/core` is project `platform`. Python targets use the project as cwd;
-  imports from `app` are intentional.
-- For PowerShell-only syntax, submit the full command as
-  `powershell -NoProfile -Command "..."`; do not wrap plain Nx commands.
+- From the workspace root, inspect unfamiliar projects with `nx show project <project>`
+  and run declared targets via `nx run <project>:<target>`. Use an underlying tool
+  only when no suitable target exists and state the exception.
+- Use Python Nx targets for dependencies, sync, and execution. After dependency
+  edits, run the project's `install` and then `lock` targets. Python targets run
+  from the project directory with intentional `app` imports. `apps/core` is `platform`.
+- Submit PowerShell-only syntax with `powershell -NoProfile -Command "..."`.
+  Run plain Nx commands directly.
+
+<!-- nx configuration start-->
+<!-- Leave the start & end comments to automatically receive updates. -->
+
+Use available Nx MCP tools for project/configuration inspection and current docs.
+Read `node_modules/@nx/<plugin>/PLUGIN.md` when relevant and present.
+
+<!-- nx configuration end-->
 
 <a id="verification-approval-gate"></a>
 
 ## Verification authority and scope
 
-- Authorized work includes the verification needed to implement, diagnose, review
-  or complete it. Run relevant build, test, coverage, lint, format, `nx affected`,
-  executable documentation checks and isolated integration/E2E checks without
-  asking for separate approval of each command or command list. Use declared Nx
-  targets, start with focused checks and expand when failures, impact or the
-  increment's required gate justify it.
-- Respect explicit user limits such as read-only, no tests, documentation-only
-  or owner-run verification. Format only intended files and preserve unrelated
-  dirty work. Repository skills and editor rules must follow this policy rather
-  than add a separate routine-verification approval requirement.
-- Verification may create and clean up its own disposable fixtures, containers
-  and build outputs. It does not authorize destructive operations on retained
-  data, retained database migrations, business-job triggers, Kafka offset resets,
-  schedule/service activation, deployment, Git publication or other actions that
-  require separate authorization under the requested task. Do not silently aim
-  test fixtures at retained services or bypass sandbox/security approvals.
-- Record commands, scope, results and material limitations. Report omitted or
-  unavailable checks as **not run**; never infer a pass. Graph analysis and static
-  path/link inspection are not executed test evidence. Owner attestation remains
-  a separate explicit confirmation and is never inferred from permission to test.
+- Authorized work includes necessary build, test, coverage, lint, format,
+  `nx affected`, executable docs checks, and isolated integration/E2E. Start with
+  focused Nx targets and expand as evidence or required gates justify. Routine
+  checks need no separate command approval. Respect explicit read-only, no-test,
+  docs-only, or owner-run limits. Format only owned files.
+- Clean up only disposable fixtures, containers, and outputs owned by the run.
+  Retained-data changes or migrations, business-job triggers, Kafka offset resets,
+  schedule/service activation, deployment, and Git publication need their own
+  authorization. Isolate test fixtures from retained services and follow sandbox
+  approvals.
 
 ## Required task closeout
 
-Primary agents and delegated workers must complete this loop for their own scope
-before reporting a task done. The primary agent also owns the integrated result.
-
-1. Review the final diff against the task and run the applicable required checks
-   after the last edit. Use declared Nx targets where available.
-2. Fix failures introduced by the task or within its authorized scope, then rerun
-   the failed checks and any affected checks against the final changes. Never
-   skip, suppress or weaken checks to get a pass.
-3. Record commands and results. If required checks fail, cannot run, or are
-   explicitly reserved for the owner, report verification pending and the reason;
-   do not expand scope to repair unrelated failures. If hosted CI is required,
-   verify it on the final PR head before reporting completion.
-
-Respect explicit verification limits and existing increment and coverage gates.
-This policy does not change CI configuration or branch protection.
+- Review the final scoped diff, run applicable checks after the last edit, and fix
+  and rerun failures within scope. Record required commands and results via
+  [`tools/check_result.py`](tools/check_result.py). Inspect failing logs as needed.
+  Report failures, missing checks, and checks **not run**. When required, verify
+  hosted CI on the final PR head. Static checks and graphs are separate from
+  executed behavioral evidence.
+- Keep unrelated failures outside repair scope. Report pending verification when
+  required checks fail, are unavailable, or are reserved for the owner.
 
 ## Blast-radius and coverage verification
 
-- Verify behavior against the cross-service impact assessment above. Map every
-  changed/directly impacted production file, safety-critical symbol and acceptance
-  criterion to executed tests.
-- Critical components require attributable coverage of at least 80% lines and
-  80% branches, or stricter plan thresholds. Aggregate coverage cannot hide gaps.
-- Exercise applicable success, failure, retry, compatibility, concurrency,
-  transaction, authorization, READY-last, lineage and data-loss-prevention branches.
-- Without instrumentation, require focused executed tests and an explicit
-  feature/source/test matrix; record the limitation without claiming numeric coverage.
-- Branches, commits, PRs, merges and CI are traceability, not behavioral coverage.
-  CI is required only when the increment or delivery workflow declares it.
+- Map changed and directly impacted production files, critical symbols, and
+  acceptance criteria to executed tests. Cover applicable success, failure, retry,
+  compatibility, concurrency, transaction, authorization, READY-last, lineage,
+  and data-loss branches.
+- Critical components need at least 80% line and 80% branch coverage or the
+  stricter plan threshold. Use attributable component coverage. Without
+  instrumentation, use an explicit feature/source/test matrix and focused executed
+  tests, and report the limitation. Git and CI metadata provide traceability.
 
 ## Manual verification result handoff
 
-- Record agent-run required checks through [tools/check_result.py](tools/check_result.py)
-  under the verification policy above. When the owner explicitly chooses manual
-  verification, consume their recorded results without rerunning their checks.
-  Prefer `python tools/check_result.py conclusion --increment <ID>` for status;
-  inspect logs when necessary to diagnose failures within the authorized task.
-- Distinguish agent-executed results from owner-supplied evidence. `PASS` does not
-  imply owner attestation; `INCOMPLETE` stays `verification_pending`;
-  `FAIL` cannot be recorded as completed. Read only relevant roadmap sections.
-- Use [verify-increment](.agents/skills/verify-increment/SKILL.md) for increment
-  verification or owner-reviewed gates. Attestation requires the complete passing
-  gate, reconciled blast radius, attributable acceptance/safety coverage, an explicit
-  impact/source/test matrix and an available coverage target/report in the gate.
-- Bind attestation to the exact summary and required-check manifest using
-  `tools/check_result.py attest`. It records `owner_verified`, cannot alone complete
-  an increment, and replaces no missing checks, coverage, documentation, dependency,
-  acceptance, deployment, provider or runtime evidence.
-- Explicit owner review is required for attestation; a verifier ID is optional and
-  must not block it. Omit attribution unless the owner supplies it. Existing named
-  attestations remain valid; never fabricate a name or owner confirmation.
+- Consume owner-run records without rerunning their checks. Label the evidence
+  source and read `python tools/check_result.py conclusion --increment <ID>`.
+  `INCOMPLETE` stays `verification_pending`. `FAIL` cannot complete an increment.
+  Follow the [owner-run procedure](.agents/skills/finalize-increment/references/owner-run-verification.md)
+  for recording results and handling checks that need to be repeated.
+- Use [finalize-increment](.agents/skills/finalize-increment/SKILL.md) for increment
+  verification, finalization, and explicit owner attestation. Attestation needs a
+  complete passing gate, reconciled impact, a source/test matrix, and any available
+  coverage target/report in the gate. After explicit owner review, bind
+  `owner_verified` to the exact summary and manifest with `check_result.py attest`.
+  Attribution is optional and supplied by the owner. Completion still requires
+  every applicable acceptance, documentation, dependency, delivery, deployment,
+  provider, and runtime gate.
 
 <a id="dataset-manifest-rule"></a>
 
 ## Contract and data guardrails
 
-- Canonical migrated transport schemas: [libs/contracts/proto](libs/contracts/proto).
-  Never hand-edit [generated output](libs/contracts/gen), reuse protobuf field
-  numbers, or leave removed numbers/names unreserved.
-- Review producers, consumers, schemas/configuration, tests and
-  [Kafka contracts](docs/data/001-kafka-contracts.md) together.
-- Kafka business messages carry logical dataset references, never physical paths;
-  storage builders use [s3-paths.yaml](configs/shared/s3-paths.yaml).
-- Producers write/validate Parquet; committed work proofs and eligible READY remain
-  READY-last and preserve the previous accepted version on failure. The active
-  PostgreSQL path does not read/publish retired `_metadata/metadata.json`; historical
-  manifest publication code is compatibility/test evidence, not active authority.
-- Dependencies require authoritative metadata and exact `dataVersion` lineage.
-  `dependsOnDatasets` governs readiness/currentness; `dependsOnJobs` is traceability.
-  Cron gaps never guarantee readiness; missing/stale inputs wait or defer dispatch.
-- Owner-approved [PostgreSQL-only defaults](docs/reference/020-i10-postgres-only-cutover.md)
-  retire legacy JSON/shadow comparison as active readiness authority. Runtime
-  factories reject legacy/shadow selection and disabling the PostgreSQL reader. Missing
-  PostgreSQL proof/API/bytes must fail or wait without JSON fallback. For current
-  session-based operation, [TD-020](docs/technical-debt/020-session-runtime-operations.md)
-  defers fleet-wide continuous rollout/recovery qualification and 12-hour schedule
-  activation. Affected-scope inventory/proof/byte validation, matched services,
-  write safety and bounded recovery remain required under [ADR-008](docs/adr/008-postgres-output-readiness.md).
-  Follow the [identity handoff](docs/reference/007-p14-i10-work-identity.md)
-  for approved NULL-provenance baselines and unresolved gates; additional durable
-  worker recovery and tracing remain deferred.
-- I10 READY covers exact registered canonical Parquet rows, not whole files.
-  Whole-file snapshots are not enrollment prerequisites. Use canonical atomicWorkId
-  including day/parameters, frozen upstream attempts and approved versions;
-  physical dataset/partition identity cannot substitute for work identity.
-  Missing-date EOD is not no-trade; registration/snapshot acceptance is not READY.
-- Reusable Python belongs in [py-common](libs/py-common), language-neutral contracts
-  in [contracts](libs/contracts), and app behavior in its owner. See
-  [architecture](docs/architecture/001-system-overview.md),
-  [data lake](docs/data/002-data-lake.md) and [flows](docs/flows).
+- Use [canonical protobuf](libs/contracts/proto). Keep generated files tool-owned,
+  preserve field numbers, and reserve removed numbers and names. Review producers,
+  consumers, schemas/config, tests, and [Kafka contracts](docs/data/001-kafka-contracts.md)
+  together. Send logical dataset references in Kafka and build storage paths from
+  [s3-paths.yaml](configs/shared/s3-paths.yaml).
+- Write and validate Parquet before committing work proofs and eligible READY.
+  Keep READY last and preserve the last accepted version on failure. Depend on
+  authoritative metadata and exact `dataVersion` lineage. `dependsOnDatasets`
+  governs readiness/currentness and `dependsOnJobs` provides traceability. Wait
+  or defer dispatch for missing or stale inputs regardless of cron gaps.
+- Apply [PostgreSQL-only readiness](docs/reference/020-i10-postgres-only-cutover.md).
+  Runtime factories reject legacy/shadow selection and a disabled PostgreSQL
+  reader. Missing proof, API, or bytes must fail or wait. Keep retired JSON manifests
+  out of active reads and publication. Use [ADR-008](docs/adr/008-postgres-output-readiness.md)
+  for inventory/proof/byte checks, matched services, write safety, and bounded
+  recovery. Read [TD-020](docs/technical-debt/020-session-runtime-operations.md)
+  before assessing continuous rollout, recovery, or 12-hour schedule activation.
+- I10 READY covers exact registered canonical Parquet rows. Enroll via canonical
+  `atomicWorkId` with day, parameters, frozen upstream attempts, and approved
+  versions. Partition identity, registration, and snapshot acceptance cannot
+  establish READY. Whole-file snapshots are optional for enrollment and missing
+  exact-date EOD cannot establish no-trade. See the [identity handoff](docs/reference/007-p14-i10-work-identity.md)
+  for NULL-provenance baselines, unresolved gates, and deferred worker recovery
+  and tracing.
 
 ## Repository boundaries
 
-- Modify [externals](externals) only when explicitly working on that submodule.
-- Never commit secrets or hard-code provider credentials/regions in handlers.
-- Use existing Kafka/infrastructure ports and helpers; do not bypass them.
-- Do not start long-running watchers without an explicit request.
-- Operator job triggering remains deferred under
-  [TD-017](docs/technical-debt/017-manual-request-rejection-audit.md); future approved
-  entrypoints must reuse Platform claims, dependency guards, registered producers
-  and outbox, without force/bypass or browser-to-Kafka paths.
+- Put reusable Python in [py-common](libs/py-common), language-neutral contracts in
+  [contracts](libs/contracts), and application behavior in its owning service.
+- Edit [externals](externals) only when explicitly in scope. Keep secrets out of
+  commits and provider credentials/regions out of handlers. Reuse existing
+  Kafka/infrastructure ports and helpers. Start long-running watchers only on request.
+- Manual job triggering stays deferred under [TD-017](docs/technical-debt/017-manual-request-rejection-audit.md).
+  Future approved entrypoints must use Platform claims, dependency guards,
+  registered producers, and the outbox. Force, bypass, and browser-to-Kafka
+  paths are prohibited.
 
 ## Plans and documentation
 
-Follow the [plan standard](docs/governance/001-implementation-plan-standard.md).
-Synchronize applicable canonical docs and agent guidance when architecture,
-contracts, workflows or tooling change.
-
-Before finalizing any increment, load
-[update-implementation-plans](.agents/skills/update-implementation-plans/SKILL.md).
-Review the canonical registry, numbered plan, root release notes, and affected
-architecture, ADR, flow, data, deployment, development, service, index and guidance
-docs. Update each applicable area or record an explicit no-update reason.
-
-After documentation edits, run graph change detection and use
-[verify-document-consistency](.agents/skills/verify-document-consistency/SKILL.md)
-for a static audit. Missing, inconclusive or failed audits block documentation-sync
-and increment-completion claims. Necessary document verification follows the
-verification policy above; documentation work does not authorize unrelated suites,
-deployment or retained-runtime changes.
+- Follow the [plan standard](docs/governance/001-implementation-plan-standard.md).
+  For approved plan decisions and architecture, contract, workflow, or tooling
+  changes, use [manage-implementation-plans](.agents/skills/manage-implementation-plans/SKILL.md)
+  to synchronize the registry, numbered plan, root release notes, all affected
+  canonical docs, and agent guidance. Record reasons for reviewed areas needing no update.
+- After docs edits, run graph change detection and complete the static audit in
+  that skill. Resolve missing, inconclusive, or failed audits before claiming
+  documentation sync or increment completion.

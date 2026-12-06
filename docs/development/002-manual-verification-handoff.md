@@ -3,6 +3,10 @@
 Use `tools/check_result.py` when an owner wants to run lint, tests, or builds manually
 and let an agent consume only a compact conclusion. Artifacts and raw logs are stored
 under the ignored `.agent/check-results/<increment>/` directory.
+Ask [`finalize-increment`](../../.agents/skills/finalize-increment/SKILL.md) to
+consume the recorded results. Its
+[owner-run procedure](../../.agents/skills/finalize-increment/references/owner-run-verification.md)
+covers the handoff and any requested increment closeout.
 
 ## Define required checks
 
@@ -75,7 +79,7 @@ becomes unknown.
 Raw logs should be inspected only for explicit failure diagnosis. Roadmap evidence
 must describe a passing result as owner-supplied rather than agent-verified.
 
-## Verify an increment and record owner verification with `verify-increment`
+## Verify an increment and record owner verification
 
 After the complete gate returns `PASS`, the owner may explicitly attest that they
 reviewed it only when increment-specific code coverage proves the changed behavior was
@@ -113,5 +117,6 @@ manifest changes, the summary changes, or optional attribution/confirmation is m
 never substitutes for missing blast-radius reconciliation, coverage, checks,
 acceptance criteria, dependency completion, documentation synchronization, migration,
 deployment, provider, live-runtime, or production evidence. Commit, PR, merge, and CI
-metadata remain traceability unless explicitly required by the increment. Use the
-`verify-increment` skill when asking an agent to verify or record this evidence.
+metadata remain traceability unless explicitly required by the increment. Use
+[`finalize-increment`](../../.agents/skills/finalize-increment/SKILL.md) when asking
+an agent to verify an increment, finalize it, or record explicit owner attestation.

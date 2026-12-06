@@ -29,6 +29,6 @@ Git delivery actions merely because a review was requested.
 
 If no actionable defect is found, say so and state material review/verification
 limits. Give a merge recommendation only when requested; never merge automatically.
-Use [verify-document-consistency](../verify-document-consistency/SKILL.md) for a
-documentation audit and [verify-increment](../verify-increment/SKILL.md) for the
+Use the audit-only workflow in [manage-implementation-plans](../manage-implementation-plans/SKILL.md)
+for a documentation audit and [finalize-increment](../finalize-increment/SKILL.md) for the
 complete increment acceptance/coverage gate. A code review does not replace either.

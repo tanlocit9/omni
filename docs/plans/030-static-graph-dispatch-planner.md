@@ -3968,8 +3968,10 @@ attestation, CI/deployment, activation, whole-increment promotion or new commit.
 
 Documentation disposition: canonical architecture/ADR, execution flow/database,
 Platform/Console service guides, deployment, ownership/navigation, registry/plan,
-TD-017/index/priority diagrams, release notes and the manual-trigger-metadata skill
-record current withdrawal. No shared Kafka/data-lake contract or runtime coding
+TD-017/index/priority diagrams, release notes and the then-current metadata trigger
+skill recorded the withdrawal. The skill was later removed, and
+[TD-017](../technical-debt/017-manual-request-rejection-audit.md) remains the
+reference for the deferred workflow. No shared Kafka/data-lake contract or runtime coding
 rule changes; AGENTS/CLAUDE/.roo retain their existing authority. Plan 008 remains
 historical Phase 7 reference with a current availability note. No new roadmap ID.
 
@@ -4019,7 +4021,7 @@ semantic acceptance. It found unexecuted outbox parent validation, incomplete
 claim/configuration branches and contradictory current manual/ERD guidance.
 The earlier missing-skill finding was withdrawn: a local copy exists under
 Git-ignored `.roo/skills`. This repair adds the portable shared
-[`update-implementation-plans` entrypoint](../../.agents/skills/update-implementation-plans/SKILL.md)
+[entrypoint now named `manage-implementation-plans`](../../.agents/skills/manage-implementation-plans/SKILL.md)
 and updates guidance to reference it; the existing local copy is preserved.
 
 Current repair keeps the I2 resolver contract, V12/V13/V14, all 32 cron identities,

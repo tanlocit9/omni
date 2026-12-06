@@ -1,20 +1,27 @@
 ---
 name: finalize-increment
-description: Finalize an explicitly requested increment by recording approved checks, formatting only intended files, updating accurate roadmap evidence, and committing only owned changes.
+description: Verify or finalize an Omni increment, including after a runner handoff or checks run by the owner. Check impact, attributable coverage, and the recorded gate. When asked to finalize, synchronize roadmap evidence and only commit with explicit authorization. Record owner attestation only after explicit owner review.
 ---
 
 # Finalize Increment
 
-Use this skill only when the owner explicitly asks to finalize, verify, format, or
-commit an increment. Invoking the skill is not by itself permission to run every
-operation: select necessary verification within the authorized increment scope
-under AGENTS.md, respecting explicit restrictions. Any commit requires explicit
-authorization. Never push or create a pull request unless separately requested.
+Use the same skill for verification and finalization:
+
+- **Verify** runs or reconciles the required checks and reports the gate, impact,
+  and coverage. A verification-only request does not authorize roadmap edits or
+  a commit.
+- **Finalize** verifies the final changes, then synchronizes documentation and
+  roadmap evidence when the gate and required evidence support it. Only commit
+  when explicitly requested, and only push or open a PR with separate authorization.
+
+When starting from a runner handoff, reconcile its TODOs, findings, changed files,
+and reported checks against the actual workspace and recorded evidence. Runner
+output alone cannot establish an executed check or owner attestation.
 
 Follow the repository workflow and verification policy in
-[`AGENTS.md`](../../../AGENTS.md). Use
-[`manual-verification-handoff`](../manual-verification-handoff/SKILL.md) instead when
-the owner will run the checks.
+[`AGENTS.md`](../../../AGENTS.md). If the owner runs the checks, follow
+[owner-run verification](references/owner-run-verification.md) to consume their
+results. A result-only handoff can report the compact conclusion directly.
 
 ## Required Inputs
 
@@ -29,6 +36,10 @@ commit details when a commit is actually requested:
 4. commit message when committing is requested;
 5. verification scope and any explicit user restrictions; and
 6. explicit authorization to create the commit when committing is requested.
+
+For an explicit owner-attestation request, use the
+[coverage and attestation reference](references/verification.md). Owner review is
+required for attestation and does not gate routine verification.
 
 Supported check kinds are `test`, `lint`, `build`, `format`, `integration`, and
 `other`. Do not choose, remove, weaken, invent, or silently omit required checks.
@@ -84,19 +95,38 @@ applicable outside the required `check_result` manifest; never add a fake passin
 N/A run to satisfy the manifest.
 
 Select and record the complete command list from the increment's requirements
-and declared Nx targets. Run necessary checks from the workspace root within
-the authorized scope under [`AGENTS.md`](../../../AGENTS.md), without requesting
-separate per-command approval. Respect explicit no-test/manual/static-only limits.
+and declared Nx targets. Use the [coverage reference](references/verification.md#2-prove-blast-radius-and-increment-specific-code-coverage)
+to reconcile graph impact, derive the feature/source/test matrix, and include
+the available coverage target/report in the required gate. Run necessary checks
+from the workspace root within the authorized scope. Respect explicit
+no-test/manual/static-only limits.
 
-### 3. Record every required check
-
-Initialize the manifest once with the complete required list:
+Initialize the manifest once with the complete required list before recording
+any agent-run check:
 
 ```text
 python tools/check_result.py init --increment <ID> --require <kind/name> [--require <kind/name> ...]
 ```
 
-Execute each in-scope command through the recorder, never beside or before it:
+### 3. Format only intended files
+
+When format is in scope, use a declared project format target if it can be
+restricted to owned files. If no suitable target exists, use a justified
+underlying-tool exception with an explicit file list:
+
+```text
+python tools/check_result.py run --increment <ID> --kind format --name <name> -- npx prettier --write <intended-file-1> <intended-file-2>
+```
+
+Compare format effects with the cached baseline and stop without
+staging or committing if any unrelated file changes. Verify the post-format scope.
+
+### 4. Record and reconcile every required check
+
+For owner-run verification, use the
+[recorded conclusion](references/owner-run-verification.md#read-and-apply-the-conclusion)
+without rerunning the owner's checks. For agent-run verification, execute each
+in-scope command through the recorder:
 
 ```text
 python tools/check_result.py run --increment <ID> --kind <kind> --name <name> -- nx run <project>:<target>
@@ -114,55 +144,28 @@ Then read only the compact result:
 python tools/check_result.py conclusion --increment <ID>
 ```
 
-Do not inspect `.agent/check-results/<ID>/runs.jsonl`, summaries, or raw logs unless
-the owner explicitly requests diagnosis; then inspect only the relevant failing
-check. `.agent/` evidence is ignored local state and must never be staged or
-committed.
+Read the compact result first. For authorized failure diagnosis, inspect only the
+relevant check records or logs. Reuse results only when attributable to the
+required command and final changed scope. After a relevant edit, rerun affected
+agent-run checks and identify any owner-run checks that need fresh results.
+Never stage or commit ignored evidence under `.agent/`.
 
 Interpret the result conservatively:
 
-- `PASS`: continue to scope review and minimum evidence updates;
-- `FAIL`: stop and do not commit;
+- `PASS`: reconcile attributable impact and coverage. For verification-only,
+  report the evidence and remaining gates. Continue to finalization only if
+  requested and all applicable prerequisites are satisfied;
+- `FAIL`: diagnose and fix failures within the authorized scope. Rerun affected
+  agent-run checks or wait for updated owner-run results. Report unresolved failures;
 - `INCOMPLETE`: stop, report `verification_pending`, and do not commit;
 - `INVALID`: stop, request corrected evidence, and do not commit.
 
-### 4. Format only intended files
-
-When format is authorized, prefer a defined project format target:
-
-```text
-python tools/check_result.py run --increment <ID> --kind format --name <name> -- nx run <project>:<format-target>
-```
-
-Use it only if its effective scope cannot touch unrelated changes. If no project
-format target exists, use the workspace formatter only after approval and pass an
-explicit list of intended files, for example:
-
-```text
-python tools/check_result.py run --increment <ID> --kind format --name <name> -- npx prettier --write <intended-file-1> <intended-file-2>
-```
-
-Record format through `check_result` whenever it is required. Immediately compare
-format effects with the cached baseline and intended scope. Stop without staging or
-committing if formatting changes any unrelated or out-of-scope file; do not restore
-or rewrite that file without owner direction.
-
 ### 5. Synchronize documentation and update roadmap evidence after PASS
 
-Only after `PASS`, load the [`update-implementation-plans` skill](../update-implementation-plans/SKILL.md) and follow its
-synchronization workflow. Review the selected phase document,
-[`implementation-increments.md`](../../../docs/plans/roadmap/implementation-increments.md),
-root [`ReleaseNotes.md`](../../../ReleaseNotes.md), the supporting plan,
-and every affected architecture, ADR, flow, data, deployment, development, service,
-index, and repository-guidance document. Update applicable documents in the same
-change; record an explicit no-update reason for each reviewed area that does not
-apply.
-
-After documentation edits, run code-review-graph change detection. Then load the
-`verify-document-consistency` skill and complete its static audit. Do not continue to
-commit or claim documentation synchronization/increment completion when the audit is
-missing, inconclusive, or reports unresolved blocking findings. These documentation
-steps do not authorize build, test, lint, format, CI, deployment, or runtime checks.
+Only after `PASS`, use [`manage-implementation-plans`](../manage-implementation-plans/SKILL.md)
+to synchronize the increment and all affected documents, then complete that skill's
+post-edit checks and static audit. A missing, inconclusive, or failing audit
+blocks the commit, documentation synchronization, and increment completion.
 
 Record only evidence actually present. An agent-run local `PASS` is local check
 evidence; it is not CI, manual, deployed, or live-environment evidence. Never claim
@@ -199,15 +202,27 @@ git commit -m "<commit-message>"
 Never amend. Never push, create a tag, open a pull request, or modify remote state
 unless separately requested.
 
+### 7. Clean up disposable work from this run
+
+After recording the final results, remove only temporary files and fixtures
+created by this run whose contents are no longer needed. Track their exact paths
+at creation time and use the owning tool's cleanup command for disposable
+containers or other resources. Keep required check records, logs, attestations,
+coverage reports, and artifacts referenced by verification or roadmap evidence.
+Preserve scratch data needed to diagnose a failed or incomplete check. Leave
+pre-existing files, shared caches, retained services, and unrelated worktrees
+outside routine finalization cleanup.
+
 ## Stop Conditions
 
 Stop, preserve the worktree, and report the blocker when any of these occurs:
 
-- required inputs or exact command authorization are missing;
+- required inputs are missing or a necessary action exceeds the authorized scope;
 - `check_result` concludes `FAIL`, `INCOMPLETE`, or `INVALID`;
 - documentation synchronization, post-edit graph change detection, or the
-  `verify-document-consistency` audit is missing or unresolved;
-- an Nx target is absent and no explicitly approved alternative exists;
+  static document audit is missing or unresolved;
+- a required check is unavailable and no suitable in-scope alternative exists;
+- attributable impact, coverage, or other applicable finalization evidence is missing;
 - formatting touches a file outside the intended scope;
 - unexpected or ambiguously owned changes appear;
 - staged content includes unrelated files, secrets, credentials, or unintended
@@ -225,9 +240,12 @@ Keep the final report concise:
 Increment: <ID>
 Conclusion: <PASS|FAIL|INCOMPLETE|INVALID> (<local or owner-supplied evidence>)
 Checks: <kind/name=result; ...>
+Impact and coverage: <feature/source/test matrix, measured coverage and limits>
+Owner attestation: <status, if requested>
 Formatted: <explicit paths, not applicable, or not run>
 Roadmap evidence: <updated paths or none>
 Commit: <hash and message, not authorized, or not created>
+Cleanup: <scratch paths removed and any cleanup blockers, when applicable>
 Excluded/unrelated changes: <paths preserved or none>
 Blockers: <none or concise reason>
 ```

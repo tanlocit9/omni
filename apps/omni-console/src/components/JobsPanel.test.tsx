@@ -89,8 +89,57 @@ describe('read-only JobsPanel', () => {
       expect(listJobDefinitions).toHaveBeenLastCalledWith({
         q: 'vci',
         active: true,
+        page: 0,
       })
     );
+  });
+
+  it('opens definitions after the first page and resets the page on search', async () => {
+    const lastJob = { ...detail, id: 'last-job', title: 'Last definition' };
+    vi.mocked(listJobDefinitions).mockImplementation(async ({ page, q }) => {
+      if (q) return { items: [detail], page: 0, size: 100, total: 1 };
+      if (page === 1)
+        return { items: [lastJob], page: 1, size: 100, total: 101 };
+      return {
+        items: Array.from({ length: 100 }, (_, index) => ({
+          ...detail,
+          id: index === 0 ? detail.id : `job-${index}`,
+        })),
+        page: 0,
+        size: 100,
+        total: 101,
+      };
+    });
+    vi.mocked(getJobDefinition).mockImplementation(async (id) =>
+      id === lastJob.id ? lastJob : detail
+    );
+
+    render(<JobsPanel />);
+    expect(await screen.findByText('101')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Previous page' })
+    ).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
+    expect(
+      await screen.findByRole('heading', { name: 'Last definition' })
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Next page' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Previous page' })).toBeEnabled();
+
+    fireEvent.change(screen.getByLabelText('Search jobs'), {
+      target: { value: 'indicator' },
+    });
+    expect(
+      await screen.findByRole('heading', { name: 'Indicator sync' })
+    ).toBeInTheDocument();
+    expect(listJobDefinitions).toHaveBeenLastCalledWith({
+      q: 'indicator',
+      active: true,
+      page: 0,
+    });
+    expect(
+      screen.queryByRole('button', { name: 'Next page' })
+    ).not.toBeInTheDocument();
   });
 
   it.each([

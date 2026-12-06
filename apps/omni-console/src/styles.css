@@ -975,15 +975,6 @@ tbody tr:focus-within {
 .job-card b {
   color: #cbdad6;
 }
-.primary-button {
-  margin-top: 12px;
-  padding: 9px 14px;
-  border: 1px solid var(--accent);
-  border-radius: 7px;
-  color: #062015;
-  background: var(--accent);
-  font-weight: 700;
-}
 .callout {
   padding: 10px 12px;
   border-radius: 7px;
@@ -998,30 +989,6 @@ tbody tr:focus-within {
   color: #ffd4d1;
   background: rgba(249, 112, 102, 0.1);
   border: 1px solid rgba(249, 112, 102, 0.3);
-}
-.trigger-result {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin: 14px 0;
-  padding: 12px;
-  border: 1px solid #285c4a;
-  border-radius: 8px;
-  background: var(--accent-soft);
-}
-.trigger-result div span,
-.trigger-result div strong,
-.trigger-result div code {
-  display: block;
-}
-.trigger-result div span {
-  color: var(--muted);
-  font-size: 10px;
-  margin-bottom: 5px;
-}
-.trigger-result code {
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .recent-runs {
   margin-top: 18px;

@@ -1,13 +1,8 @@
 import type { QueryResult } from '../api';
+import { formatResultValue } from './resultValue';
 
 interface Props {
   result: QueryResult | null;
-}
-
-function displayValue(value: unknown): string {
-  if (value === null || value === undefined) return '—';
-  if (typeof value === 'object') return JSON.stringify(value);
-  return String(value);
 }
 
 export function ResultTable({ result }: Props) {
@@ -32,7 +27,9 @@ export function ResultTable({ result }: Props) {
             {result.rows.map((row, index) => (
               <tr key={index}>
                 {result.columns.map((column) => (
-                  <td key={column}>{displayValue(row[column])}</td>
+                  <td key={column}>
+                    {row[column] == null ? '—' : formatResultValue(row[column])}
+                  </td>
                 ))}
               </tr>
             ))}

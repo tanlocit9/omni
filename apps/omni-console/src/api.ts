@@ -1,4 +1,4 @@
-import { tableFromIPC } from 'apache-arrow';
+import { DataType, tableFromIPC } from 'apache-arrow';
 
 export type PartitionValueType = 'STRING' | 'DATE' | 'INTEGER' | 'BOOLEAN';
 
@@ -199,8 +199,12 @@ export function listJobDefinitions(filters: {
   q?: string;
   jobType?: string;
   active?: boolean;
+  page?: number;
 }): Promise<JobDefinitionPage> {
-  const query = new URLSearchParams({ page: '0', size: '100' });
+  const query = new URLSearchParams({
+    page: String(filters.page ?? 0),
+    size: '100',
+  });
   if (filters.q) query.set('q', filters.q);
   if (filters.jobType) query.set('jobType', filters.jobType);
   if (filters.active !== undefined) query.set('active', String(filters.active));
@@ -220,10 +224,6 @@ export interface DatasetPartitionPage {
   offset: number;
   limit: number;
   total: number;
-}
-
-export function listPartitions(dataset: string): Promise<DatasetManifest[]> {
-  return getDatasetPartitionPage(dataset).then((page) => page.items);
 }
 
 export async function getDatasetPartitionPage(
@@ -248,22 +248,6 @@ export async function getDatasetPartitionPage(
     throw new Error('The partition catalog page is unavailable.');
   }
   return result;
-}
-
-export function listPartitionOptions(
-  dataset: string,
-  key: string,
-  filters: Record<string, string> = {}
-): Promise<Array<string | number | boolean>> {
-  const query = new URLSearchParams({ limit: '200' });
-  Object.entries(filters).forEach(([name, value]) =>
-    query.set(`filter.${name}`, value)
-  );
-  return queryServiceRequest(
-    `/v1/datasets/${encodeURIComponent(
-      dataset
-    )}/partition-options/${encodeURIComponent(key)}?${query.toString()}`
-  );
 }
 
 export async function submitQuery(
@@ -323,11 +307,23 @@ export async function getArrowResult(
   if (!response.ok) throw new Error(`Arrow result failed (${response.status})`);
   const table = tableFromIPC(await response.arrayBuffer());
   const columns = table.schema.fields.map((field) => field.name);
+  const vectors = columns.map((_, index) => table.getChildAt(index));
+  const dateColumns = table.schema.fields.map((field) =>
+    DataType.isDate(field.type)
+  );
   const rows: Record<string, unknown>[] = [];
   for (let rowIndex = 0; rowIndex < table.numRows; rowIndex += 1) {
     const row: Record<string, unknown> = {};
     columns.forEach((column, columnIndex) => {
-      row[column] = table.getChildAt(columnIndex)?.get(rowIndex) ?? null;
+      const value: unknown = vectors[columnIndex]?.get(rowIndex) ?? null;
+      if (dateColumns[columnIndex] && typeof value === 'number') {
+        const date = new Date(value);
+        row[column] = Number.isFinite(date.getTime())
+          ? date.toISOString().split('T')[0]
+          : value;
+      } else {
+        row[column] = value;
+      }
     });
     rows.push(row);
   }

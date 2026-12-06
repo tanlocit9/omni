@@ -5,7 +5,7 @@ import {
   getJobDefinition,
   listJobDefinitions,
   type JobDefinitionDetail,
-  type JobDefinitionSummary,
+  type JobDefinitionPage,
 } from '../api';
 
 function describeError(error: unknown): string {
@@ -28,11 +28,14 @@ function formatTime(value: string | null | undefined): string {
 }
 
 export function JobsPanel({ onOpenWork }: { onOpenWork?: () => void } = {}) {
-  const [jobs, setJobs] = useState<JobDefinitionSummary[]>([]);
+  const [catalog, setCatalog] = useState<JobDefinitionPage | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detail, setDetail] = useState<JobDefinitionDetail | null>(null);
-  const [query, setQuery] = useState('');
-  const [activeOnly, setActiveOnly] = useState(true);
+  const [filters, setFilters] = useState({
+    query: '',
+    activeOnly: true,
+    page: 0,
+  });
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -42,12 +45,13 @@ export function JobsPanel({ onOpenWork }: { onOpenWork?: () => void } = {}) {
       setLoading(true);
       setMessage(null);
       listJobDefinitions({
-        q: query.trim() || undefined,
-        active: activeOnly ? true : undefined,
+        q: filters.query.trim() || undefined,
+        active: filters.activeOnly ? true : undefined,
+        page: filters.page,
       })
         .then((page) => {
           if (!current) return;
-          setJobs(page.items);
+          setCatalog(page);
           setSelectedId((value) =>
             value && page.items.some((job) => job.id === value)
               ? value
@@ -61,7 +65,7 @@ export function JobsPanel({ onOpenWork }: { onOpenWork?: () => void } = {}) {
       current = false;
       window.clearTimeout(timer);
     };
-  }, [query, activeOnly]);
+  }, [filters]);
 
   useEffect(() => {
     if (!selectedId) {
@@ -78,7 +82,10 @@ export function JobsPanel({ onOpenWork }: { onOpenWork?: () => void } = {}) {
     };
   }, [selectedId]);
 
+  const jobs = catalog?.items ?? [];
   const selected = jobs.find((job) => job.id === selectedId) ?? null;
+  const hasNextPage =
+    catalog != null && (catalog.page + 1) * catalog.size < catalog.total;
 
   return (
     <section className="jobs-grid" aria-label="Job operations">
@@ -88,21 +95,29 @@ export function JobsPanel({ onOpenWork }: { onOpenWork?: () => void } = {}) {
             <p className="eyebrow">Operations</p>
             <h2>Job catalog</h2>
           </div>
-          <span>{jobs.length}</span>
+          {catalog && <span>{catalog.total}</span>}
         </div>
         <label>
           <span className="field-label">Search jobs</span>
           <input
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            value={filters.query}
+            onChange={(event) =>
+              setFilters({ ...filters, query: event.target.value, page: 0 })
+            }
             placeholder="Type or source"
           />
         </label>
         <label className="checkbox-row">
           <input
             type="checkbox"
-            checked={activeOnly}
-            onChange={(event) => setActiveOnly(event.target.checked)}
+            checked={filters.activeOnly}
+            onChange={(event) =>
+              setFilters({
+                ...filters,
+                activeOnly: event.target.checked,
+                page: 0,
+              })
+            }
           />
           Active definitions only
         </label>
@@ -129,6 +144,27 @@ export function JobsPanel({ onOpenWork }: { onOpenWork?: () => void } = {}) {
             </button>
           ))}
         </div>
+        {catalog && (catalog.page > 0 || hasNextPage) && (
+          <div className="actions" aria-label="Job catalog pagination">
+            <button
+              type="button"
+              className="secondary"
+              disabled={loading || catalog.page === 0}
+              onClick={() => setFilters({ ...filters, page: catalog.page - 1 })}
+            >
+              Previous page
+            </button>
+            <span>Page {catalog.page + 1}</span>
+            <button
+              type="button"
+              className="secondary"
+              disabled={loading || !hasNextPage}
+              onClick={() => setFilters({ ...filters, page: catalog.page + 1 })}
+            >
+              Next page
+            </button>
+          </div>
+        )}
       </aside>
 
       <div className="panel job-detail">

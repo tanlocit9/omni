@@ -11,6 +11,7 @@ import {
   type QueryStatus,
 } from '../api';
 import { ResultTable } from './ResultTable';
+import { formatResultValue } from './resultValue';
 
 interface Props {
   manifest: DatasetManifest | null;
@@ -36,7 +37,7 @@ function initialHistory(): HistoryItem[] {
 }
 
 function csvValue(value: unknown): string {
-  const text = value === null || value === undefined ? '' : String(value);
+  const text = value == null ? '' : formatResultValue(value);
   return `"${text.replaceAll('"', '""')}"`;
 }
 

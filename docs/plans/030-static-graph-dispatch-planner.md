@@ -1,5 +1,154 @@
 # Plan 030 — Static Graph & DispatchPlanner
 
+<a id="eod-listing-history-follow-up"></a>
+
+## EOD listing history and historical backfill
+
+Status: planned. The [increment registry](roadmap/implementation-increments.md)
+owns status and order. P14-I11 follows I10 and is required by P14-I12. Both
+increments require implementation approval before roadmap automation may select them. This slice
+does not reactivate general Plan 028, generic job triggering or retained rollout.
+
+The current `SYNC_SYMBOLS` periodically refreshes the symbol catalog. Ingestor
+merges observations into the exchange Parquet and republishes the merged batch.
+Platform upserts by `(exchange, code)` and sets `is_active=true`, including carried
+rows. A stale listing can therefore remain eligible after a transfer. EOD
+backfill currently checks active membership and expands a SYNC_SYMBOLS ancestor
+using the request acceptance day.
+
+### P14-I11 — Historical security listings and metadata backfill
+
+- Add Platform-owned PostgreSQL records for a stable security identity,
+  dated listing periods, and confirmed trading interruptions. Record the
+  exchange, code, effective period and source evidence separately from the
+  provider's observation time. Use non-overlapping periods for a security in
+  this transfer scope and prevent ambiguous ticker reuse for the same date.
+- Inventory candidates from PostgreSQL symbols and retained Symbols/EOD
+  paths. Seed only confirmed identity links and effective periods. Use the
+  [VSDC transfer registry](https://www.vsd.vn/tra-cuu-thong-ke/TK_MACK_CHUYENSAN?tab=4)
+  for transfer candidates and exchange notices for the last old-exchange
+  session, first new-exchange session and documented interruptions. Keep
+  effective dates distinct from trading-session dates. Snapshot disappearance,
+  ticker equality and absent prices are insufficient evidence.
+- Design an idempotent import with a dry-run inventory for conflicts, unknown
+  dates and evidence references. Confirm oldest supported dates before expanding
+  the backfill. Close and open confirmed periods transactionally. Periodic
+  SYNC_SYMBOLS continues refreshing its projection, while observation replay
+  cannot reopen a confirmed closed period.
+- Resolve each business date into a confirmed listing, confirmed no-trade, or
+  missing/conflicting evidence. A security scope follows its verified identity
+  across listings. An explicit exchange filter restricts the resolved listing
+  per date. Verify API compatibility before introducing any new request fields.
+
+#### VSDC transfer source and import
+
+Start with [VSDC — Mã CK chuyển sàn](https://www.vsd.vn/tra-cuu-thong-ke/TK_MACK_CHUYENSAN?tab=4).
+The public lookup shows ticker, ISIN, security name, origin exchange,
+destination exchange, effective date and notice title. Import transfer events
+as a batch. Regular `SYNC_SYMBOLS` observations can flag new candidates for
+reconciliation against those events.
+
+| VSDC fields                          | Import and reconciliation rule                                                                                                     |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Ticker, ISIN and security name       | Match both listings to one internal `security_id` using verified ISIN and notice evidence. Review missing or conflicting identity. |
+| Origin and destination exchanges     | Normalize to Omni exchange codes and preserve the original source values for review.                                               |
+| Effective date                       | Record as the VSDC transfer effective date. Resolve EOD cutover using the exchange notices.                                        |
+| Notice title and available reference | Keep the title, notice identifier or URL when available, source URL and retrieval timestamp for audit and replay.                  |
+
+Use exchange notices to confirm the last trading session on the origin
+exchange, the first session on the destination exchange and any explicit
+trading interruption. If only the VSDC effective date is available, keep
+unresolved boundary days as unknown. Preserve source records when evidence
+conflicts and send them to review before changing listing intervals.
+
+Verify pagination or a supported export, earliest available coverage and
+available notice references before selecting an automated import. Start with a
+small reviewed batch and an idempotent dry run. Report imported candidates,
+duplicates, conflicts and unresolved boundaries. Re-importing identical evidence
+must leave confirmed listing periods unchanged.
+
+### P14-I12 — Listing-aware historical EOD admission
+
+- Reuse the resolver in calendar preview, graph request validation, expansion
+  and admission. Derive expected members from the resolved listing/day set.
+  Exclude confirmed no-trade dates before creating work. Surface missing or
+  conflicting evidence before dispatch and explain an all-excluded request
+  without creating EOD work. Define the stable reason mapping at implementation.
+- For the bounded historical EOD branch with confirmed coverage, plan EOD
+  without a fresh SYNC_SYMBOLS ancestor. Apply the decision during request
+  planning and freeze the resolved work membership and listing evidence with
+  the accepted intent. Keep the shared static rule for scheduled work and the
+  existing direct Symbols edges for Intraday EOD and Symbol Features. Preserve
+  already accepted graphs, attempts, projections and readiness guards. Check
+  Analyzer work-key/date alignment and frozen upstream proof binding before
+  enabling the policy for downstream backfill goals.
+- Resolve the storage partition from the accepted historical listing. Inspect
+  the actual provider command and adapter separately. The price handler passes
+  a code to the fetch routine, and the current VCI client does not implement
+  the EOD fetch method. Use an isolated fixture for this increment and record
+  live provider capabilities separately. Bound cold-start lookback to verified
+  dates of the target listing, with exact-day writes as the minimal fallback.
+- Keep `eod/{exchange}/{code}.parquet`, output identities, claim-frozen
+  VERSIONED merge bases and READY-last publication. An existing unpinned
+  object still requires its accepted storage baseline. Preserve historical
+  rows outside the write scope and the accepted pointer on failure. Query
+  two READY refs by their validated listing periods using existing aliases
+  and `UNION ALL`. Report missing expected dates as incomplete coverage.
+
+### Source and verification map
+
+| Surface                                 | Source to reconcile                                                                                                                                                                                                                                   | Focused evidence for implementation                                                                                                                                      |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Catalog and persistence                 | `SymbolRepository`, `SymbolUpsertConsumer`, Ingestor Symbols merge and publication, additive PostgreSQL history                                                                                                                                       | Seed/replay, rollback on conflicting periods, and confirmed transition using `SymbolUpsertConsumerTest`, PostgreSQL integration and Symbols pipeline fixtures            |
+| Platform and Console                    | `SyncStockPriceJobProducer`, `JobRunWorkContext`, `WorkExpansion`, `GraphWorkRequestService`, `GraphWorkExpansion`, `BackfillCalendarReader`, `StaticTopologyDeclaration`, `StaticDefinitionDependencies`, `GraphScheduledEntries`, Backfill Calendar | Preview/submit parity, scope filtering, scheduled-edge regression, frozen retry and all-excluded or unknown-day behavior in graph/scheduled-entry tests                  |
+| Ingestor, Analyzer and Query            | `stock_prices.py`, `OutputDeclarations`, shared Parquet base reader, Analyzer bound input and Query `DatasetResolver`                                                                                                                                 | `BackfillDataPolicyIntegrationTest`, `test_atomic_stock_work.py`, Query storage tests and a disposable fixture; assert correct base, exact-day proofs and range coverage |
+| Contracts, configuration and operations | Reuse existing Kafka envelope and logical paths. Review typed internal persistence and potential API reason semantics prospectively.                                                                                                                  | Check compatibility and verify no retained job, migration, object rewrite or schedule activation in the planning PR                                                      |
+
+### Acceptance for the transfer fixture
+
+- [ ] In a disposable stack, use fictitious ZXT at HNX on November 23–24,
+      confirmed paused on November 25, and at HOSE on November 26–27, 2026.
+      The current provider catalog only lists HOSE. After replay of an HNX
+      observation, the closed HNX period still ends on November 24.
+- [ ] Import the same VSDC fixture twice and verify stable listing periods.
+      With only a VSDC effective date and no confirmed trading-session
+      boundaries, affected days stay unknown and cannot create EOD work.
+- [ ] Preview and submit agree on four EOD work items with the correct exchange
+      and day pairs. No Symbols ancestor is scheduled for this covered request,
+      and November 25 has no EOD work, Kafka dispatch, output row or READY.
+      Missing listing evidence rejects the affected scope before dispatch.
+- [ ] HOSE cold-start with a mixed-history provider response stores only
+      target-listing rows. HNX retains unrelated rows. Replay of the same
+      accepted execution retains its resolved partition and frozen merge base.
+- [ ] Query returns four distinct dates with correct exchanges through READY.
+      A missing provider row on a confirmed trading date produces a work failure
+      and incomplete coverage while preserving any previous accepted version.
+- [ ] Scheduled paths and existing downstream bindings retain their current
+      barriers. Record isolated integration evidence and attributable verification
+      through `tools/check_result.py` before increment completion.
+
+### Contract and persistence boundary
+
+The plan adds PostgreSQL listing metadata. Review the accepted work metadata
+format as an internal persisted contract and preserve existing-intent replay.
+The current EOD Kafka message, service-to-service protobuf, object-storage
+manifest contract, storage paths, dataset ownership and environment settings
+remain the baseline. Public API request fields remain unchanged in this scope.
+Map any new reason through existing responses where possible and document and
+test compatibility before extending a response contract. No analytical dataset
+or algorithm feature output is introduced by this planning slice.
+
+### Documentation and rollout disposition
+
+This planning change updates the roadmap, stock sync flow and database guide.
+The architecture and ADRs continue to assign admission and READY to Platform
+and market data writes to workers. Kafka, storage, deployment and service
+guides describe current behavior and are unchanged by this plan. During
+implementation, update their canonical pages if contracts, operational
+procedures or runtime behavior change. Repository-wide agent guidance stays
+applicable. Staging and retained metadata import remain separate operations
+from this documentation PR.
+
 November 24 completion: [owner-verified I10 closure](../reference/019-i10-review-20261111.md#november-24-owner-verified-completion)
 records parent PASS 28/28, reconciled graph/source/test/coverage and explicit owner
 review. The owner removed mandatory verifier ID; optional legacy attribution and

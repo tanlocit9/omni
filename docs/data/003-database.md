@@ -1,5 +1,10 @@
 # Database
 
+Planned [historical listing metadata](../plans/030-static-graph-dispatch-planner.md#eod-listing-history-follow-up)
+adds Platform-owned security identity, effective listing periods and confirmed
+interruptions for historical EOD selection. The existing `symbols` table
+remains the current catalog projection.
+
 P14-I10 is completed for the approved PostgreSQL-only session scope. See the
 [November 24 closure](../reference/019-i10-review-20261111.md#november-24-owner-verified-completion).
 Dated delivery checkpoints retain their original evidence. TD-018 and TD-020

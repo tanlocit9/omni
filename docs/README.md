@@ -214,7 +214,7 @@ Compatibility indexes and superseded plans remain only as navigation aids and mu
 - [Polyglot Correlation and Structured Logging](plans/024-polyglot-correlation-structured-logging.md) — deferred Phase 11 design; historical dependencies are retained, owner reactivation is required.
 - [Concurrent Workers and Writer Batching](plans/027-concurrent-workers-and-writer-batching.md) — deferred Phase 12 detail; capacity work requires measured baseline and owner reactivation.
 - [Operator Trust Console](plans/029-operator-trust-console.md) — Phase 13 UI owner; JobRun-specific graph presentation consumes P14-I5 evidence and read-model handoff.
-- [Static Graph & DispatchPlanner](plans/030-static-graph-dispatch-planner.md) — P14-I1 topology, I2 static contract, I3 durable JobRun preparation, I4 guarded outbox admission, consolidated I5 diagnostics/read handoff and I7 legacy cleanup, followed by locally completed I8 expansion and I9 graph/shared-work/definition consolidation, with I10 completed for the approved PostgreSQL-only session scope.
+- [Static Graph & DispatchPlanner](plans/030-static-graph-dispatch-planner.md) — P14-I1 topology, I2 static contract, I3 durable JobRun preparation, I4 guarded outbox admission, consolidated I5 diagnostics/read handoff and I7 legacy cleanup, followed by locally completed I8 expansion and I9 graph/shared-work/definition consolidation, with I10 completed for the approved PostgreSQL-only session scope. [I11/I12](plans/030-static-graph-dispatch-planner.md#eod-listing-history-follow-up) plan listing history and covered EOD backfill.
 
 ### Proposed, Historical, and Compatibility Plans
 

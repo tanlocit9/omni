@@ -1,5 +1,13 @@
 # Omni Release Notes
 
+## 2026-12-07 - Plan historical listings and EOD backfill
+
+Plan 030 registers pending P14-I11 for listing history and metadata backfill
+and P14-I12 for listing-aware historical EOD admission. Covered EOD requests
+can omit a fresh Symbols ancestor once implemented. The plan preserves
+existing price partitions and READY proofs.
+[Plan 030](docs/plans/030-static-graph-dispatch-planner.md#eod-listing-history-follow-up).
+
 ## 2026-12-06 - Add opt-in Analyzer Indicator concurrency
 
 `INDICATOR_KAFKA_CONCURRENCY` controls a bounded Analyzer Indicator worker pilot

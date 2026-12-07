@@ -40,6 +40,33 @@ using the request acceptance day.
   across listings. An explicit exchange filter restricts the resolved listing
   per date. Verify API compatibility before introducing any new request fields.
 
+#### VSDC transfer source and import
+
+Start with [VSDC — Mã CK chuyển sàn](https://www.vsd.vn/tra-cuu-thong-ke/TK_MACK_CHUYENSAN?tab=4).
+The public lookup shows ticker, ISIN, security name, origin exchange,
+destination exchange, effective date and notice title. Import transfer events
+as a batch. Regular `SYNC_SYMBOLS` observations can flag new candidates for
+reconciliation against those events.
+
+| VSDC fields                          | Import and reconciliation rule                                                                                                     |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Ticker, ISIN and security name       | Match both listings to one internal `security_id` using verified ISIN and notice evidence. Review missing or conflicting identity. |
+| Origin and destination exchanges     | Normalize to Omni exchange codes and preserve the original source values for review.                                               |
+| Effective date                       | Record as the VSDC transfer effective date. Resolve EOD cutover using the exchange notices.                                        |
+| Notice title and available reference | Keep the title, notice identifier or URL when available, source URL and retrieval timestamp for audit and replay.                  |
+
+Use exchange notices to confirm the last trading session on the origin
+exchange, the first session on the destination exchange and any explicit
+trading interruption. If only the VSDC effective date is available, keep
+unresolved boundary days as unknown. Preserve source records when evidence
+conflicts and send them to review before changing listing intervals.
+
+Verify pagination or a supported export, earliest available coverage and
+available notice references before selecting an automated import. Start with a
+small reviewed batch and an idempotent dry run. Report imported candidates,
+duplicates, conflicts and unresolved boundaries. Re-importing identical evidence
+must leave confirmed listing periods unchanged.
+
 ### P14-I12 — Listing-aware historical EOD admission
 
 - Reuse the resolver in calendar preview, graph request validation, expansion
@@ -83,6 +110,9 @@ using the request acceptance day.
       confirmed paused on November 25, and at HOSE on November 26–27, 2026.
       The current provider catalog only lists HOSE. After replay of an HNX
       observation, the closed HNX period still ends on November 24.
+- [ ] Import the same VSDC fixture twice and verify stable listing periods.
+      With only a VSDC effective date and no confirmed trading-session
+      boundaries, affected days stay unknown and cannot create EOD work.
 - [ ] Preview and submit agree on four EOD work items with the correct exchange
       and day pairs. No Symbols ancestor is scheduled for this covered request,
       and November 25 has no EOD work, Kafka dispatch, output row or READY.

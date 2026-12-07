@@ -1,5 +1,10 @@
 # Stock Sync Flow
 
+Planned [listing-aware EOD backfill](../plans/030-static-graph-dispatch-planner.md#eod-listing-history-follow-up)
+uses confirmed historical listings to admit covered EOD work without a fresh
+Symbols ancestor. The current flow and scheduled dependency tree below still
+apply to existing execution paths.
+
 ## I10 output publication
 
 For enrolled EOD attempts, Ingestor checks day-scoped output evidence before

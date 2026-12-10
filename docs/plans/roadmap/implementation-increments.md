@@ -694,4 +694,9 @@ Do not combine a data contract migration, scheduler concurrency change, deployme
 
 ## Field/DTO impact and task boundaries
 
+[Plan 031 — Market Waves and Technical Setups](../031-market-waves-and-technical-setups.md)
+is an unscheduled proposal. Its work items have no registry IDs, dependency
+edges or automation eligibility. The internal starting point is current
+wave classification and group ranking.
+
 [Cross-plan field/DTO inventory](../../reference/002-planned-field-dto-impact.md) records change kinds, LOW/MEDIUM/HIGH impact and candidate contract decisions. Plan 029 separates contract inventory, additive timing, stage read projection, legacy reader migration, baseline, operations API/ETA/heuristics, scanner checks/cache/calendar and fixed UI into bounded tasks. Plan 030 includes P14-I1 through P14-I12, with I6 superseded. The [I11/I12 work items](../030-static-graph-dispatch-planner.md#listing-history-work-items) are internal tasks within the two approval-gated increments. Deferred P10/P11/P12 and proposed Plan 028 remain outside automatic selection.

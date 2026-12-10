@@ -151,6 +151,13 @@ flowchart TD
 
 ## Signal Lifecycle
 
+[Plan 031](../plans/031-market-waves-and-technical-setups.md#as-of-and-backfill-semantics)
+proposes an offline evaluation of short-term rebound setups after Market
+Wave classification and historical transition frequencies. It freezes
+levels at EOD confirmation and evaluates the first touch in the next
+X trading sessions. Existing Signal History keeps its fixed-horizon return
+semantics and publishing lifecycle.
+
 ```mermaid
 stateDiagram-v2
   [*] --> NoDecision

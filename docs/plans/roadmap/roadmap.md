@@ -64,6 +64,7 @@ flowchart TD
     P14 -->|"I5 graph read-model handoff"| P13
     P11 --> P12["P12 Worker throughput — deferred debt"]
     P13 -->|"P13-I1 baseline gate"| P12
+    Plan031["Plan 031 Market Waves and Technical Setups — proposed, unscheduled"]
 
     classDef done fill:#d5f5e3,stroke:#198754,color:#111;
     classDef active fill:#fff3cd,stroke:#b58105,color:#111;
@@ -73,9 +74,14 @@ flowchart TD
     class P1,P3,P8,P9 active;
     class P2,P5,P6,P11,P12,P13 pending;
     class P10 blocked;
+    class Plan031 pending;
 ```
 
 ## Reading the Diagram
+
+- [Plan 031](../031-market-waves-and-technical-setups.md) proposes current
+  group waves and historical transitions before technical setups, with
+  separate owner approval for scheduling.
 
 - [TD-019](../../technical-debt/019-historical-recalculation-and-outcome-invalidation.md)
   retains historical correction propagation and outcome invalidation as open debt;

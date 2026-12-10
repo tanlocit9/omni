@@ -186,6 +186,10 @@ semantics are documented in [CI Quality Gate](development/004-ci-quality-gate.md
 
 ## Planning Map
 
+[Market Waves and Technical Setups](plans/031-market-waves-and-technical-setups.md)
+is an unscheduled research proposal that starts with reusable symbol-to-group
+evaluation and historical wave transitions, followed by short-term setups.
+
 Use planning documents in this order:
 
 1. [Canonical roadmap](plans/roadmap/README.md) for the compact phase view and [increment registry](plans/roadmap/implementation-increments.md) for current status, dependencies, and execution order; use [ReleaseNotes.md](../ReleaseNotes.md) for historical evidence and the [pre-roadmap baseline](plans/roadmap/pre-roadmap-capability-baseline.md) for inherited features.

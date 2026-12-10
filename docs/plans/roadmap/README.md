@@ -297,6 +297,12 @@ P9-I5 provider health, arbitrary SQL expansion, broad Dataset Explorer polish, c
 
 ## Supporting plan inventory
 
+[Plan 031 — Market Waves and Technical Setups](../031-market-waves-and-technical-setups.md)
+is proposed and owner-gated. Its internal order is current group waves and
+ranking, historical wave transition frequencies, then short-term setup
+evaluation using wave context. It has no scheduled increment and does not
+affect the active selection order.
+
 | Document                                                                                                                       | Classification                          | Canonical owner                                                                                                 |
 | ------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | [`docs/plans/001-backend-core-stabilization.md`](../001-backend-core-stabilization.md)                                         | Supporting detail                       | Phase 1 increments in [`implementation-increments.md`](implementation-increments.md)                            |

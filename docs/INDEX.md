@@ -157,6 +157,7 @@ Roadmap references include the [cross-phase rules](plans/roadmap/cross-phase-rul
 
 | No.       | Document                                                                                                | Classification                          | Roadmap mapping                      |
 | --------- | ------------------------------------------------------------------------------------------------------- | --------------------------------------- | ------------------------------------ |
+| plans/031 | [Market Waves and Technical Setups](plans/031-market-waves-and-technical-setups.md)                     | Proposed research plan                  | Owner-gated and unscheduled          |
 | plans/015 | [Cross-Service Observability Correlation](plans/015-cross-service-observability-correlation.md)         | Deferred technical debt                 | Groups A-D; not roadmap-scheduled    |
 | plans/016 | [Shared API Contract and Unified OpenAPI](plans/016-shared-api-contract-and-unified-openapi.md)         | Deferred technical debt                 | Cross-cutting; not scheduled         |
 | plans/017 | [Global Dataset Metadata Refactor](plans/017-global-dataset-metadata-refactor.md)                       | Implemented historical plan             | Group B / Phase 3 history            |

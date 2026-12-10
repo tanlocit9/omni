@@ -43,6 +43,14 @@ Platform stops storing five unused fields in `symbols.meta_json`. The symbol
 upsert payload and execution metadata keep their existing fields. The separate
 data cleanup is documented in the [database guide](docs/data/003-database.md#symbols).
 
+## 2026-12-07 - Plan Market Waves and Technical Setups
+
+[Plan 031](docs/plans/031-market-waves-and-technical-setups.md) starts with
+current wave classification and ranking using reusable symbol features.
+Historical wave transitions follow, with a five-session trial, then a
+short-term rebound setup evaluated in the context of the current wave.
+Roadmap scheduling and runtime delivery are pending owner decisions.
+
 ## 2026-12-07 - Plan historical listings and EOD backfill
 
 Plan 030 registers pending P14-I11 for reviewed VSDC current and historical

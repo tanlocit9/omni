@@ -167,6 +167,13 @@ flowchart TD
 
 ## Deferred Research: Sector Transition and Recommendation
 
+[Plan 031 — Market Waves and Technical Setups](../plans/031-market-waves-and-technical-setups.md)
+proposes reusing per-symbol computations for sectors, named ecosystems and
+ad hoc baskets, with an explicit benchmark for relative strength. Current
+wave classification and group ranking come first, followed by historical
+transition frequencies. Sector Transition remains parked while those
+empirical baselines are defined and measured.
+
 Status: **parked research prototype**. This track is not part of the locked Signal V1 delivery sequence and must not silently expand Signal V1 scope. Existing Sector Wave components can be reused after Signal V1 stabilization, but transition decisions remain private/internal research outputs unless product/legal approval explicitly makes them user-facing.
 
 ### Activation Boundary

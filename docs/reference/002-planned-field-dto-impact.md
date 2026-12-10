@@ -106,6 +106,11 @@ Every implementation slice records types, nullability, units/timezone, defaults,
 
 ## Plan impact and delivery boundaries
 
+[Plan 031](../plans/031-market-waves-and-technical-setups.md#fielddto-inventory-and-bounded-delivery)
+lists research-only setup, group and outcome fields. A later typed Parquet
+Map and JSON horizon object are approval-gated candidates. Existing Signal
+History return fields keep their current shape and units.
+
 [Plan 030 I11/I12](../plans/030-static-graph-dispatch-planner.md#listing-history-work-items)
 records the Platform-owned VSDC evidence and current/historical listing schema,
 dated resolver, accepted-intent compatibility and VERSIONED merge-base admission.

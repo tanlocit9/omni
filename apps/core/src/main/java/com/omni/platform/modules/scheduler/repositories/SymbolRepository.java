@@ -1,6 +1,5 @@
 package com.omni.platform.modules.scheduler.repositories;
 
-import java.util.Collection;
 import java.util.List;
 
 import org.springframework.data.jpa.repository.Modifying;
@@ -14,16 +13,6 @@ import com.omni.platform.shared.repositories.BaseRepository;
 
 @Repository
 public interface SymbolRepository extends BaseRepository<Symbol> {
-
-    @Query(
-            nativeQuery = true,
-            value =
-                    """
-                        SELECT COUNT(id) FROM symbols
-                        WHERE is_active = true
-                          AND exchange = :exchange
-                        """)
-    Integer countByExchange(@Param("exchange") String exchange);
 
     @Query(
             nativeQuery = true,
@@ -52,20 +41,6 @@ public interface SymbolRepository extends BaseRepository<Symbol> {
             @Param("code") String code,
             @Param("exchange") String exchange,
             @Param("metaJson") String metaJson);
-
-    @Modifying
-    @Query(
-            nativeQuery = true,
-            value =
-                    """
-                        UPDATE symbols
-                        SET is_active = false, updated_at = now()
-                        WHERE exchange = :exchange
-                          AND is_active = true
-                          AND code NOT IN (:codes)
-                        """)
-    void deactivateMissing(
-            @Param("exchange") String exchange, @Param("codes") Collection<String> codes);
 
     default List<SymbolKeyProjection> findBySectorCodesAndLevel(
             String[] sectorCodes, int sectorLevel) {

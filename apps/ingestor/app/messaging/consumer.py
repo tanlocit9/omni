@@ -21,6 +21,7 @@ from py_common.storage.registry import StorageProviderRegistry
 from app.handlers.intraday_eod import process_intraday_eod_message
 from app.handlers.stock_prices import process_stock_price_message
 from app.handlers.symbols import process_sync_symbols_message
+from app.handlers.vsdc_listings import consume_listing_requests
 from app.settings import Settings, settings
 from app.stocks.base import StockClient
 from app.stocks.client_factory import close_cached_clients, get_or_create_client
@@ -34,6 +35,7 @@ class IngestorKafkaRoutingService:
     def __init__(self, app_settings: Settings = settings) -> None:
         self._settings = app_settings
         self._consumers: list[AIOKafkaConsumer] = []
+        self._listing_consumer: AIOKafkaConsumer | None = None
         self._producer: AIOKafkaProducer | None = None
         self._status_publisher: JobStatusPublisher | None = None
         self._default_client: StockClient | None = None
@@ -79,8 +81,7 @@ class IngestorKafkaRoutingService:
 
     async def _consume_jobs(self) -> None:
         tasks = [
-            asyncio.create_task(consume_job_records(consumer, self._route_message))
-            for consumer in self._consumers
+            asyncio.create_task(self._consume(consumer)) for consumer in self._consumers
         ]
         try:
             done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
@@ -97,6 +98,15 @@ class IngestorKafkaRoutingService:
             await self._stop_kafka_clients(self._consumers, self._producer)
         finally:
             await close_cached_clients()
+
+    async def _consume(self, consumer: AIOKafkaConsumer) -> None:
+        if consumer is self._listing_consumer:
+            assert self._producer is not None
+            await consume_listing_requests(
+                consumer, self._producer, self._settings.topics.topic_import_listings
+            )
+        else:
+            await consume_job_records(consumer, self._route_message)
 
     @staticmethod
     async def _stop_kafka_clients(
@@ -135,10 +145,17 @@ class IngestorKafkaRoutingService:
                             self._settings.kafka, topics, group_id=group_id
                         )
                     )
+                listing_consumer = KafkaClientFactory.create_consumer(
+                    self._settings.kafka,
+                    self._settings.topics.topic_sync_listings,
+                    group_id=ConsumerGroup.INGESTOR.for_topic("listing-sync"),
+                )
+                consumers.append(listing_consumer)
                 producer = KafkaClientFactory.create_producer(self._settings.kafka)
                 for consumer in consumers:
                     await consumer.start()
                 await producer.start()
+                self._listing_consumer = listing_consumer
                 return consumers, producer
             except (Exception, asyncio.CancelledError) as exc:
                 logger.warning(

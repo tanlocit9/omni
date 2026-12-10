@@ -6,6 +6,11 @@ Canonical protobuf schemas remain under `proto`; generated Java/Python output is
 build output and is never hand-edited. Producers, consumers and fixtures evolve
 together through the declared contracts targets.
 
+`NormalizedListingBatch` defines the current Ingestor-to-Platform listing
+handoff. `ReviewedListingBatch` remains available for replay of version 1. The
+JSON transport is documented in the
+[Kafka contract](../../docs/data/001-kafka-contracts.md#topic-import-listings).
+
 The bounded goals API is owned by Platform, not by these protobuf definitions.
 Its new dataPolicy replaces HTTP rerun/force and travels through the existing
 metadata envelope as backfillPolicy.dataPolicy plus verifyEodParquet. No protobuf

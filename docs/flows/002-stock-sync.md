@@ -1,5 +1,85 @@
 # Stock Sync Flow
 
+I11 syncs current VSDC observations and transfer history into Platform's dated
+listing timeline. I12 has an internal Platform preview that derives EOD candidates
+from that timeline. Storage admission and dispatch remain planned.
+
+Planned [listing-aware EOD backfill](../plans/030-static-graph-dispatch-planner.md#eod-listing-history-follow-up)
+resolves exchange and ticker per business date from Platform's VSDC-backed
+timeline of current and historical listings, then publishes the existing EOD
+command through the outbox. For this branch, listing eligibility comes from
+the timeline, without a `symbols.is_active` membership check. The branch omits
+a fresh Symbols ancestor and waits if the target lacks a compatible, accepted,
+non-empty VERSIONED merge base. The current worker and scheduled dependency
+tree below continue to apply.
+
+<a id="listing-sync"></a>
+
+## Sync listings from VSDC
+
+Open **Operations → Listings** and select **Sync Listings**. Platform accepts
+the request with an operator-scoped `Idempotency-Key` and commits the execution
+and scheduler outbox entry together. Console displays the request ID after that
+commit. The scheduler claims the outbox entry and publishes to
+`topic-sync-listings`. Ingestor fetches the paginated VSDC securities directory and
+transfer table, normalizes the observations, and returns them over
+`topic-import-listings`. Platform resolves identities and writes eligible facts
+to PostgreSQL. Invalid rows are skipped independently. Look up the request ID in
+Platform and Ingestor logs for applied revisions or skipped items. Ingestor sends
+a completion message after its result batches on the same Kafka partition.
+Platform records completion after processing the preceding batches. Identical
+evidence can be replayed safely.
+
+Automatic directory observations retain the capture date and venue as source
+evidence. The transfer table provides VSDC effective dates. Explicit exchange
+notices received through the curated batch path supply the last and first
+trading sessions and confirmed interruption dates. Unproven dates remain
+`UNKNOWN`. This operation writes listing metadata only.
+
+<a id="reviewed-listing-batch"></a>
+
+## Reviewed listing batch
+
+The reviewed JSON fallback accepts exchange notices or curated VSDC records.
+Ingestor normalizes ticker, ISIN, venue, status and
+dates before publishing observations to Kafka. Each observation keeps its
+original source payload, URL and retrieval timestamp. Platform resolves the
+internal IDs, validates the batch with `dryRun`, applies eligible events and
+serves the dated timeline from PostgreSQL. This path handles listing metadata.
+
+Use the [synthetic source fixture](../../libs/contracts/fixtures/reviewed-listing-source.json)
+as the input format. The file has an `observations` array. Use `DIRECTORY` for a
+current observation, `TRANSFER` for a VSDC effective date, and `EXCHANGE_NOTICE`
+for explicit last/first sessions and any confirmed `noTradeDates`. Each session
+date produces a fact for that date only. A transfer record alone leaves session
+coverage unknown. Ingestor derives `batchId`; Platform derives the event and
+fact IDs and reuses security/listing IDs from storage where available.
+
+The Ingestor target validates and normalizes the file without Kafka by default.
+Pass an absolute path because Nx runs the target from `apps/ingestor`.
+
+```powershell
+nx run ingestor:publish-listing-batch --args='C:/data/reviewed-listings.json'
+```
+
+For an approved rollout, provision `topic-sync-listings` for Platform to publish
+and Ingestor to consume. Provision `topic-import-listings` for Ingestor to
+publish and Platform to consume. If the old
+`topic-import-reviewed-listings` was used, pause its publisher and drain pending
+records with the old Platform version before switching. Kafka tracks offsets per
+topic and partition, so the consumer group starts on the new topic independently.
+Stop the old Platform version, apply V28, and start the matching Platform and
+Ingestor versions before publishing the normalized batch. Pass
+`--publish` in the target arguments once Platform is ready. Check the result by
+batch ID. Kafka producer acknowledgment confirms delivery to Kafka. Successful
+application logs the revisions, and batches requiring review log a warning.
+Replay the same file after a transient failure. Review unresolved events before
+resubmitting them.
+
+Retain Platform support for the `VSDC` source and `SYNC_LISTINGS` job type during a
+rollback after the first request has been accepted. Those values are persisted in
+the existing scheduler tables.
+
 ## I10 output publication
 
 For enrolled EOD attempts, Ingestor checks day-scoped output evidence before

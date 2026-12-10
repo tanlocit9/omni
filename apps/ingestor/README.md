@@ -70,6 +70,10 @@ Symbol classification warnings now emit SUCCESS with logged and persisted
 ## What this service DOES
 
 - Consumes stock-price and symbol sync Kafka jobs.
+- Fetches the VSDC directory and transfer table on a
+  [listing sync request](../../docs/flows/002-stock-sync.md#listing-sync) and
+  publishes normalized batches to Platform. The reviewed batch target accepts
+  additional evidence such as exchange notices.
 - Fetches market data from configured provider clients.
 - Derives S3 paths from shared path builders.
 - Reads, merges, deduplicates, and writes Parquet files.

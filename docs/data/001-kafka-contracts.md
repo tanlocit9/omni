@@ -207,9 +207,11 @@ flowchart LR
   Kafka -->|topic-sync-symbols| Ingestor
   Ingestor -->|topic-sync-job-status| Kafka
   Ingestor -->|topic-upsert-symbols| Kafka
+  Ingestor -->|topic-import-listings| Kafka
   Ingestor -->|topic-upsert-sectors| Kafka
   Kafka -->|topic-sync-job-status| Platform
   Kafka -->|topic-upsert-symbols| Platform
+  Kafka -->|topic-import-listings| Platform
   Kafka -->|topic-upsert-sectors| Platform
 
   Platform -->|topic-sync-indicators| Kafka
@@ -323,6 +325,32 @@ diagnostics, not an authoritative completeness or membership-removal contract.
 | Consumer         | Platform scheduler symbol upsert consumer                                  |
 | Purpose          | Send symbol snapshot/upsert results back to Platform-owned database state. |
 | Related database | [Symbols](003-database.md#symbols)                                         |
+
+### topic-sync-listings
+
+The scheduler publishes an outbox-backed `ListingSyncCommand` with
+`schemaVersion: 1`, a UUID `requestId` and the same UUID as `executionId`.
+Ingestor consumes with a dedicated group, fetches the paginated VSDC sources and
+commits the request offset after Kafka acknowledges the results and completion. See the
+[listing contract](../../libs/contracts/proto/omni/contracts/job/v1/reviewed_listing_batch.proto).
+
+### topic-import-listings
+
+Ingestor publishes normalized source observations to Platform using the JSON
+field names from [NormalizedListingBatch](../../libs/contracts/proto/omni/contracts/job/v1/reviewed_listing_batch.proto).
+Schema version `2` carries the batch UUID and 1–10 observations within 256 KiB.
+The publisher sends one record on a stable key. Platform maps source observations
+to security, listing and event identities. Legacy `ReviewedListingBatch` records
+with schema version `1` still decode with their original IDs. For results carrying
+`syncRequestId`, Platform applies eligible observations and logs rejected items.
+Automatic directory observations are stored as evidence. A schema version `3`
+`ListingSyncCompletion` on the same partition settles the corresponding execution
+after the preceding result batches have been handled.
+For batches without that correlation ID, all dry-run results must be applicable
+or duplicate before Platform applies the batch. `ListingConsumer` uses a
+factory in Platform's shared `KafkaConsumerConfig` to commit per record and
+retry import failures before offset commit. Importer event receipts make a committed prefix
+safe to replay. This topic has no EOD command or dataset output.
 
 ### topic-upsert-sectors
 

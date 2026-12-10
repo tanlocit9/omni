@@ -22,16 +22,11 @@ public class Symbol extends BaseEntity {
 
     public static final List<String> META_JSON_ALLOWED_KEYS =
             List.of(
-                    "companyName",
                     "listedDate",
-                    "sectorTaxonomy",
-                    "sectorLevel",
-                    "sourceSectorCode",
                     "sectorLv1Code",
                     "sectorLv2Code",
                     "sectorLv3Code",
-                    "sectorLv4Code",
-                    "classificationUpdatedAt");
+                    "sectorLv4Code");
 
     @Column(nullable = false, length = 50)
     private String code;

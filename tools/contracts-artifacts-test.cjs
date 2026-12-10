@@ -12,11 +12,16 @@ const expectedArtifacts = [
   'libs/contracts/gen/java/com/omni/contracts/job/v1/WorkerCompletionEvent.java',
   'libs/contracts/gen/java/com/omni/contracts/job/v1/WorkerCompletionStatus.java',
   'libs/contracts/gen/java/com/omni/contracts/job/v1/RegisteredWorkScope.java',
+  'libs/contracts/gen/java/com/omni/contracts/job/v1/ReviewedListingBatch.java',
+  'libs/contracts/gen/java/com/omni/contracts/job/v1/NormalizedListingBatch.java',
+  'libs/contracts/gen/java/com/omni/contracts/job/v1/ListingSyncCommand.java',
+  'libs/contracts/gen/java/com/omni/contracts/job/v1/ListingSyncCompletion.java',
   'libs/contracts/gen/python/omni/contracts/common/v1/dataset_pb2.py',
   'libs/contracts/gen/python/omni/contracts/common/v1/execution_pb2.py',
   'libs/contracts/gen/python/omni/contracts/job/v1/job_command_pb2.py',
   'libs/contracts/gen/python/omni/contracts/job/v1/job_status_pb2.py',
   'libs/contracts/gen/python/omni/contracts/job/v1/output_registration_pb2.py',
+  'libs/contracts/gen/python/omni/contracts/job/v1/reviewed_listing_batch_pb2.py',
 ];
 
 const missing = expectedArtifacts.filter(

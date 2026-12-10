@@ -1,5 +1,6 @@
 package com.omni.platform.modules.scheduler.consumers;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -9,6 +10,7 @@ import java.util.UUID;
 
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.context.ApplicationEventPublisher;
 
 import com.omni.platform.modules.scheduler.entities.JobExecutionHistory;
@@ -75,6 +77,59 @@ class SymbolUpsertConsumerTest {
         verify(symbols, times(2)).upsertOne(eq("MBB"), eq("HOSE"), anyString());
         verifyNoMoreInteractions(symbols);
         verifyNoInteractions(jobs);
+    }
+
+    @Test
+    void legacyReplayTrimsTheProjectionAndPreservesExecutionMetadata() {
+        var symbols = mock(SymbolRepository.class);
+        var jobs = mock(JobService.class);
+        var child = new JobExecutionHistory();
+        var mapper = new JsonMapper();
+        when(jobs.createChildExecution(any(), any(), any(), any())).thenReturn(child);
+        var consumer =
+                new SymbolUpsertConsumer(
+                        mock(ApplicationEventPublisher.class), symbols, jobs, mapper);
+        var parent = UUID.randomUUID();
+        var payload =
+                """
+                {"exchange":"HOSE","expectedCount":1,"actualCount":1,
+                 "parentExecutionId":"%s","detectedAt":"2035-01-02T12:00:00Z",
+                 "symbols":[{"code":"MBB","exchange":"HOSE","companyName":"Example Bank",
+                             "sectorTaxonomy":"ICB","sectorLevel":2,"sourceSectorCode":"1234",
+                             "classificationUpdatedAt":"2035-01-02T11:00:00Z",
+                             "listedDate":"2020-01-02","sectorLv2Code":"BANK",
+                             "meta":{"companyName":"Legacy name","sourceSectorCode":"OLD",
+                                     "sectorLv1Code":"FINANCE"}}]}
+                """
+                        .formatted(parent);
+
+        consumer.handleSymbolUpsert(record(payload));
+        consumer.handleSymbolUpsert(record(payload));
+
+        var projection = ArgumentCaptor.forClass(String.class);
+        verify(symbols, times(2)).upsertOne(eq("MBB"), eq("HOSE"), projection.capture());
+        var expected =
+                mapper.readTree(
+                        """
+                {"listedDate":"2020-01-02","sectorLv1Code":"FINANCE","sectorLv2Code":"BANK"}
+                """);
+        assertThat(projection.getAllValues())
+                .allSatisfy(value -> assertThat(mapper.readTree(value)).isEqualTo(expected));
+        verify(jobs, times(2))
+                .markExecutionSuccess(
+                        eq(child),
+                        eq(1),
+                        eq(0),
+                        any(),
+                        argThat(
+                                meta ->
+                                        "ICB".equals(meta.get("sectorTaxonomy"))
+                                                && "2".equals(meta.get("sectorLevel"))
+                                                && "1234".equals(meta.get("sourceSectorCode"))
+                                                && "2035-01-02T11:00:00Z"
+                                                        .equals(
+                                                                meta.get(
+                                                                        "classificationUpdatedAt"))));
     }
 
     @Test

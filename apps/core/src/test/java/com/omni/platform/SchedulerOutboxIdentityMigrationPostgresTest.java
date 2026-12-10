@@ -35,7 +35,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Testcontainers
 @Timeout(120)
 class SchedulerOutboxIdentityMigrationPostgresTest {
-    private static final String LATEST_SCHEMA_VERSION = "27";
+    private static final String LATEST_SCHEMA_VERSION = "28";
 
     @Container
     static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16-alpine");

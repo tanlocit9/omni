@@ -1,5 +1,28 @@
 # Database
 
+[V28 listing metadata](../../database/migrations/V28__create_reviewed_listing_timeline.sql)
+stores reviewed closed and current listing evidence under one Platform security
+identity. Its four tables store security identity, listing identity, import
+events and dated facts. Each event retains its source, digest and unique positive
+revision. The importer serializes writers with a PostgreSQL transaction advisory
+lock. The resolver uses half-open coverage and revision intervals, with revision
+zero representing the empty timeline before any event.
+V28 creates `security_listing` and `security_listing_exchange_code_idx` directly.
+Reapplying after a draft V28 rollback requires the schema and Flyway history to
+be at V27. The manual drop script only removes listing objects.
+Platform is the writer for all four tables. The Ingestor publisher supplies
+normalized VSDC observations and reviewed evidence through the
+[batch topic](001-kafka-contracts.md#topic-import-listings).
+VSDC current venue/status observations, transfer effective dates, and confirmed
+session boundaries each retain their own evidence. The planned I12 branch will
+use confirmed coverage for the requested business date.
+`symbols.is_active` still serves the existing catalog consumers. I12 uses the
+reviewed timeline for listing eligibility, and replay of the `SYNC_SYMBOLS`
+projection cannot reopen a confirmed listing period.
+Retire `symbols.is_active` and `meta_json.listedDate` only after their remaining
+scheduled, sector and catalog consumers and writers have migrated. Follow the
+[field cleanup in Plan 030](../plans/030-static-graph-dispatch-planner.md#listing-field-cleanup).
+
 P14-I10 is completed for the approved PostgreSQL-only session scope. See the
 [November 24 closure](../reference/019-i10-review-20261111.md#november-24-owner-verified-completion).
 Dated delivery checkpoints retain their original evidence. TD-018 and TD-020
@@ -408,6 +431,18 @@ migration is claimed. JobRun V12/V13 and execution/outbox history are unchanged.
 | Purpose        | Stores Platform query/projection state for tradable symbols.                                                                                                                 |
 | Related source | [`apps/core/src/main/java/com/omni/platform/modules/scheduler/entities/Symbol.java`](../../apps/core/src/main/java/com/omni/platform/modules/scheduler/entities/Symbol.java) |
 | Upsert topic   | [`topic-upsert-symbols`](001-kafka-contracts.md#topic-upsert-symbols)                                                                                                        |
+
+The Platform projection records `listedDate` and `sectorLv1Code` through
+`sectorLv4Code` in `meta_json`. The symbol-upsert payload and execution metadata
+continue to carry their existing fields.
+
+For existing rows, the [projection cleanup](../../database/maintenance/remove-retired-symbol-projection-keys.sql)
+removes `companyName`, `sectorTaxonomy`, `sectorLevel`, `sourceSectorCode` and
+`classificationUpdatedAt` from the top level of `symbols.meta_json`. This is a
+separate data migration outside Flyway startup. Run it only after old Platform
+symbol writers have been upgraded or stopped. Export the affected metadata first
+if it is needed for rollback. The cleanup can be repeated without changing rows
+that lack the retired keys.
 
 ### Sectors
 

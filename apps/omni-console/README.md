@@ -10,6 +10,12 @@ retire active legacy JSON discovery. Console keeps existing Query/Platform read
 APIs; catalog availability now follows registered PostgreSQL evidence. Missing
 catalog rows do not prove physical data absence or justify another attempt's proof.
 
+## Listing sync
+
+Use **Operations → Listings → Sync Listings** to queue VSDC acquisition. The
+request ID confirms Platform committed the request to the scheduler outbox. See the
+[listing sync flow](../../docs/flows/002-stock-sync.md#listing-sync).
+
 ## Create a goal request in Console - November 19
 
 For ranged goals, **Date range** groups the start/end inputs in one box. Enter

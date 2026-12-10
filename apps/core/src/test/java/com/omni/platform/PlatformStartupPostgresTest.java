@@ -32,6 +32,7 @@ import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.core.type.classreading.MetadataReader;
 import org.springframework.core.type.classreading.MetadataReaderFactory;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
 import org.springframework.kafka.config.KafkaListenerEndpointRegistry;
 import org.testcontainers.containers.PostgreSQLContainer;
@@ -91,6 +92,7 @@ class PlatformStartupPostgresTest {
             JobDefinition retained = find(repository, SEEDS.getFirst());
             retainedId = retained.getId();
             assertManualTriggerDeferred(first, retainedId);
+            assertListingImport(first);
             retained.setTitle("stale seed title");
             retained.setConfigJson(Map.of("stale", true));
             retained.setFallbackSources(List.of(DataSource.TCBS));
@@ -140,6 +142,139 @@ class PlatformStartupPostgresTest {
             assertThat(retained.getClaimedBy()).isEqualTo("startup-test-owner");
             assertThat(retained.getClaimedAt()).isEqualTo(CLAIMED_AT);
             assertThat(retained.getClaimUntil()).isEqualTo(CLAIMED_AT.plusSeconds(120));
+        }
+    }
+
+    private void assertListingImport(ConfigurableApplicationContext context) throws Exception {
+        int port = context.getEnvironment().getRequiredProperty("local.server.port", Integer.class);
+        String path = "http://127.0.0.1:" + port + "/api/v1/jobs/listing-import";
+        String file =
+                """
+                {"observations":[{"kind":" transfer ","isin":"vn000000uix1","code":" uix ",
+                "fromExchange":"hnx","toExchange":"hsx","effectiveOn":"25/11/2026",
+                "sourceUrl":"https://example.test/uix","retrievedAt":"2026-12-07T03:00:00Z",
+                "rawPayload":"Synthetic operator-reviewed transfer"},
+                {"kind":"exchange_notice","isin":"vn000000uix1","code":"uix",
+                "fromExchange":"hnx","toExchange":"hsx","lastSessionOn":"24/11/2026",
+                "firstSessionOn":"2026-11-26","noTradeDates":["25/11/2026"],
+                "sourceUrl":"https://example.test/uix-notice","retrievedAt":"2026-12-07T03:00:00Z",
+                "rawPayload":"Synthetic notice"},
+                {"kind":"directory","isin":"vn000000uix1","code":"uix","exchange":"hose",
+                "status":"Đang giao dịch","observedOn":"2026-11-27",
+                "sourceUrl":"https://example.test/uix-directory","retrievedAt":"2026-12-07T03:00:00Z",
+                "rawPayload":"Synthetic directory"}]}
+                """;
+        var request =
+                (java.util.function.BiFunction<String, String, HttpRequest.Builder>)
+                        (suffix, body) ->
+                                HttpRequest.newBuilder(URI.create(path + suffix))
+                                        .timeout(Duration.ofSeconds(10))
+                                        .header("Content-Type", "application/json")
+                                        .POST(HttpRequest.BodyPublishers.ofString(body));
+        var json = context.getBean("jsonMapper", tools.jackson.databind.json.JsonMapper.class);
+        var jdbc = context.getBean(JdbcTemplate.class);
+        try (var client = HttpClient.newHttpClient()) {
+            var handler = HttpResponse.BodyHandlers.ofString();
+            assertThat(client.send(request.apply("/preview", file).build(), handler).statusCode())
+                    .isEqualTo(401);
+            for (String invalid :
+                    List.of(
+                            "{}",
+                            "[]",
+                            "{\"observations\":null}",
+                            "{\"observations\":[]}",
+                            "{\"observations\":[7]}",
+                            "{\"observations\":[" + "{},".repeat(10) + "{}]}")) {
+                assertThat(
+                                client.send(
+                                                request.apply("/preview", invalid)
+                                                        .header("X-Omni-User", "listing-operator")
+                                                        .build(),
+                                                handler)
+                                        .statusCode())
+                        .isEqualTo(400);
+            }
+            assertThat(
+                            client.send(
+                                            request.apply("/preview", " ".repeat(256 * 1024 + 1))
+                                                    .header("X-Omni-User", "listing-operator")
+                                                    .build(),
+                                            handler)
+                                    .statusCode())
+                    .isEqualTo(413);
+            var preview =
+                    client.send(
+                            request.apply("/preview", file)
+                                    .header("X-Omni-User", "listing-operator")
+                                    .build(),
+                            handler);
+            assertThat(preview.statusCode()).isEqualTo(200);
+            var previewBody = json.readTree(preview.body());
+            assertThat(previewBody.path("items").get(0).path("status").asText())
+                    .isEqualTo("APPLICABLE");
+            assertThat(
+                            jdbc.queryForObject(
+                                    "SELECT count(*) FROM listing_security WHERE isin='VN000000UIX1'",
+                                    Long.class))
+                    .isZero();
+            var token = previewBody.path("previewToken").asText();
+            var denied =
+                    client.send(
+                            request.apply("/apply", file)
+                                    .header("X-Omni-User", "other-operator")
+                                    .header("X-Listing-Preview", token)
+                                    .build(),
+                            handler);
+            assertThat(denied.statusCode()).isEqualTo(409);
+            var changed =
+                    client.send(
+                            request.apply("/apply", file + " ")
+                                    .header("X-Omni-User", "listing-operator")
+                                    .header("X-Listing-Preview", token)
+                                    .build(),
+                            handler);
+            assertThat(changed.statusCode()).isEqualTo(409);
+            var applied =
+                    client.send(
+                            request.apply("/apply", file)
+                                    .header("X-Omni-User", "listing-operator")
+                                    .header("X-Listing-Preview", token)
+                                    .build(),
+                            handler);
+            assertThat(applied.statusCode()).isEqualTo(200);
+            var result = json.readTree(applied.body());
+            assertThat(result.path("batchId")).isEqualTo(previewBody.path("batchId"));
+            assertThat(result.path("revisions").size()).isEqualTo(3);
+            var replay =
+                    client.send(
+                            request.apply("/preview", file)
+                                    .header("X-Omni-User", "listing-operator")
+                                    .build(),
+                            handler);
+            assertThat(json.readTree(replay.body()).path("items").get(0).path("status").asText())
+                    .isEqualTo("DUPLICATE");
+            var conflictingFile = file.replace("Synthetic notice", "Changed exchange evidence");
+            var conflict =
+                    client.send(
+                            request.apply("/preview", conflictingFile)
+                                    .header("X-Omni-User", "listing-operator")
+                                    .build(),
+                            handler);
+            var conflictBody = json.readTree(conflict.body());
+            assertThat(conflictBody.path("items").get(1).path("status").asText())
+                    .isEqualTo("CONFLICT");
+            var blocked =
+                    client.send(
+                            request.apply("/apply", conflictingFile)
+                                    .header("X-Omni-User", "listing-operator")
+                                    .header(
+                                            "X-Listing-Preview",
+                                            conflictBody.path("previewToken").asText())
+                                    .build(),
+                            handler);
+            assertThat(blocked.statusCode()).isEqualTo(409);
+            assertThat(json.readTree(blocked.body()).path("detail").asText())
+                    .contains("Resolve the items that need review");
         }
     }
 

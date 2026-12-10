@@ -1,5 +1,57 @@
 # Omni Release Notes
 
+## 2026-12-10 - Sync VSDC listings from Omni Console
+
+**Operations → Listings → Sync Listings** queues VSDC acquisition. Ingestor
+fetches current and historical listing observations and returns them to Platform
+for PostgreSQL persistence. The scheduler outbox delivers the idempotent request,
+and Console displays its ID once Platform commits it. Invalid rows are isolated,
+and VSDC directory status is retained as evidence without confirming sessions.
+[Listing sync](docs/flows/002-stock-sync.md#listing-sync).
+
+## 2026-12-09 - Align listing import names
+
+Ingestor publishes with `publish-listing-batch` to `topic-import-listings`.
+V28 creates the listing table as `security_listing`. See the
+[rollout procedure](docs/flows/002-stock-sync.md#reviewed-listing-batch).
+
+## 2026-12-08 - Deliver reviewed listing batches from Ingestor
+
+Ingestor normalizes a curated VSDC batch and publishes observations to Kafka.
+Platform assigns timeline identities and validates the batch using the existing
+importer.
+[Reviewed listing batch](docs/flows/002-stock-sync.md#reviewed-listing-batch).
+
+## 2026-12-08 - Preview historical EOD membership
+
+Platform can preview dated EOD candidates from a pinned reviewed listing
+revision. Confirmed suspension days are excluded, and unknown membership holds
+the request. Durable intent and dispatch remain open in
+[P14-I12](docs/plans/030-static-graph-dispatch-planner.md#historical-eod-admission).
+
+## 2026-12-08 - Add reviewed listing timeline source
+
+P14-I11 adds forward migration V28, an internal reviewed-evidence importer and
+date resolution at an exact evidence revision. The import event carries its
+revision, and a transaction advisory lock serializes imports. The real-data batch
+and owner review remain open. P14-I12 owns EOD integration.
+[Plan 030](docs/plans/030-static-graph-dispatch-planner.md#listing-history-work-items).
+
+## 2026-12-07 - Retire unused symbol projection metadata
+
+Platform stops storing five unused fields in `symbols.meta_json`. The symbol
+upsert payload and execution metadata keep their existing fields. The separate
+data cleanup is documented in the [database guide](docs/data/003-database.md#symbols).
+
+## 2026-12-07 - Plan historical listings and EOD backfill
+
+Plan 030 registers pending P14-I11 for reviewed VSDC current and historical
+listing metadata and P14-I12 for Platform-only EOD backfill admission. The MZG
+probe confirmed that VND returned prices from both exchanges and that the
+current cold-start cutoff would retain UPCOM rows in a HOSE request. I12 gates
+dispatch on a compatible, accepted, non-empty VERSIONED merge base.
+[Plan 030](docs/plans/030-static-graph-dispatch-planner.md#eod-listing-history-follow-up).
+
 ## 2026-12-06 - Add opt-in Analyzer Indicator concurrency
 
 `INDICATOR_KAFKA_CONCURRENCY` controls a bounded Analyzer Indicator worker pilot

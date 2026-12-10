@@ -5,6 +5,8 @@ kafka:
     topic-sync-intraday-eod: topic-sync-intraday-eod
     topic-sync-symbols: topic-sync-symbols
     topic-upsert-symbols: topic-upsert-symbols
+    topic-import-listings: topic-import-listings
+    topic-sync-listings: topic-sync-listings
     topic-upsert-sectors: topic-upsert-sectors
     topic-sync-job-status: topic-sync-job-status
     topic-sync-indicators: topic-sync-indicators

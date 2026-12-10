@@ -1,5 +1,381 @@
 # Plan 030 — Static Graph & DispatchPlanner
 
+<a id="eod-listing-history-follow-up"></a>
+
+## EOD listing history and historical backfill
+
+P14-I11 is `verification_pending` with a local implementation of the listing
+timeline, one-click VSDC acquisition and dated resolver. Retained-environment
+verification remains open. P14-I12 is `pending` and depends on I11. The
+[increment registry](roadmap/implementation-increments.md) owns status and order.
+General Plan 028 rollout and manual job triggering remain deferred.
+
+### Goal
+
+Resolve each business date in an EOD backfill to the exchange where the security
+was eligible to trade. Platform owns current and historical listings, Work
+Expansion and admission.
+The existing Ingestor consumes the current EOD command as published.
+
+### Outcome
+
+P14-I11 delivers VSDC current-market observations and historical transfer
+events from Ingestor to Platform through Kafka. Platform validates the evidence,
+including exchange notices for session boundaries, and stores one PostgreSQL
+listing timeline per security. P14-I12 expands covered dates using that timeline
+and prepares exact-day EOD work through Platform's existing claims and outbox.
+The first slice admits only work with a compatible, accepted, non-empty
+VERSIONED merge base.
+
+### Provider evidence
+
+- The [VSDC securities directory](https://vsdc.vn/vi/is) exposes ticker, ISIN,
+  security name, trading venue and status for the current observation. A
+  read-only form submission on 2026-12-10 returned the first 10 of 1,625
+  effective equity records for HOSE, HNX and UPCOM.
+- The [VSDC transfer table](https://vsdc.vn/vi/tra-cuu-thong-ke/TK_MACK_CHUYENSAN?tab=4)
+  displayed an issuer/ticker lookup, pagination controls and 10 of 884 records
+  when inspected. The HIO row linked to [notice 202191](https://vsdc.vn/vi/ad1/202191).
+  Read-only form submissions on 2026-12-10 returned pages 1 and 2, with 10
+  rows each. Both sources use the website's session-bound form and pagination.
+  A supported bulk export or API, the final page and full catalogue retrieval
+  remain unverified. [PID's July 28, 2015 notice](https://vsdc.vn/vi/ad1/28394)
+  is an observed historical example. Earliest coverage and continuity remain open.
+- MZG moved from UPCOM to HOSE. The [last UPCOM session was June 19](https://www.phs.vn/quan-he-co-dong/lan-song-roi-san-upcom-thang-62026-sang-loc-tu-nhien-hay-buoc-dem-nang-hang/6410670),
+  the [VSDC effective date was June 23](https://vsdc.vn/vi/ad/197138),
+  and [HOSE confirmed July 2 as its first session](https://staticfile.hsx.vn/Uploads/UploadDocuments/2473763/20260625%20-%20MZG%20-%20TB%20vv%20niem%20yet%20va%20ngay%20giao%20dich%20dau%20tien.pdf).
+- A read-only VCI chart request for MZG returned HTTP 403. The existing VCI
+  adapter has no EOD implementation. Read-only requests to the VND price
+  endpoint with ticker MZG returned HTTP 200 and reported `floor`=`UPCOM`
+  on June 19 and `HOSE` on July 2. No June 23 row was returned. Use exchange
+  evidence to classify that gap.
+- For July 2, VND returned 188 rows when requested with the existing-partition
+  limit. Exact-day filtering retained the one HOSE row. With the empty-partition
+  limit of 10,000, VND returned 506 rows, and applying the current date cutoff
+  retained 397 UPCOM rows and one HOSE row. These were read-only HTTP checks
+  with filtering outside the worker. No Omni job or output publication ran.
+
+<a id="listing-history-work-items"></a>
+
+### Field/DTO Inventory and Bounded Delivery
+
+| Task                                | Owner and surface                                                                                  | Change and compatibility                                                                                                                                                                                                                                                                                                                                          |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| I11.a — Sync VSDC listing evidence  | Console, Platform command, Kafka and Ingestor                                                          | Fetch the current directory and historical transfers on an operator request. Publish bounded normalized batches containing original fields, source URL, optional notice ID and retrieval time. Preserve stable event IDs on replay. |
+| I11.b — Persist listing timeline    | Platform and forward Flyway migration under `database/migrations`                                  | ADD, HIGH. Candidate fields are stable `security_id`, verified ISIN, listing ID, exchange and code, confirmed coverage for closed and current periods, and interruption evidence. Store `vsdc_effective_date` separately from nullable last/first session dates (`date`). Enforce non-overlap for a security and unambiguous use of an exchange/ticker on a date. |
+| I11.c — Dry-run and apply           | Platform internal import                                                                           | ADD, HIGH. Report valid, duplicate, conflicting, incomplete and out-of-scope events. Pin the reviewed input by digest and revalidate before applying. Reconcile observations, close and open periods, and record interruptions transactionally. Identical evidence replays as a no-op for confirmed periods. Preserve disagreements for review.                   |
+| I11.d — Resolve by date             | Platform internal resolver                                                                         | DERIVED, HIGH. Resolve `(security_id, businessDate)` to a confirmed listing, confirmed no-trade interval, or `UNKNOWN` with evidence references. An optional exchange filter restricts the confirmed listing per date. Use current and closed periods from the same timeline. Keep the `symbols` projection on its existing write path.                           |
+| I12.a — Prepare historical EOD work | Platform `WorkExpansion`, `GraphWorkExpansion`, request validation and `SyncStockPriceJobProducer` | SEMANTIC, HIGH. Reuse the resolver for an internal preview and preparation fixture. Freeze membership, listing evidence/version and the resolved `symbolKey` with the accepted intent. Preserve older intent decoding and replay. Reuse the current EOD command and `businessDate`.                                                                               |
+| I12.b — Guard claim and publish     | Platform admission, VERSIONED storage authority and existing outbox                                | SEMANTIC, HIGH. Check usable merge-base evidence at preparation and revalidate at claim before outbox publication. Freeze the accepted base for the attempt. Missing, empty, unpinned, incompatible or unproven bases wait. Deployable cold-start handling needs its own scope decision.                                                                          |
+
+#### P14-I11 — Import and resolve current and historical listings
+
+[V28](../../database/migrations/V28__create_reviewed_listing_timeline.sql) adds
+Platform-owned security IDs, immutable listing IDs, evidence receipts and
+revisioned facts, including the `security_listing` table. The internal
+`ListingTimelineImporter` accepts reviewed input
+with stable event IDs. `dryRun` takes a read-only snapshot and simulates earlier
+accepted events in batch order. `apply` revalidates the selected plan while
+holding a transaction advisory lock and commits each event and its facts together.
+The import event carries the unique positive revision, and revision zero denotes
+empty history. A retry of a committed event returns its original revision. A stale
+plan requires a new review. The resolver reads the exact pinned revision and
+returns the evidence event ID when a day is confirmed. The plan is an in-process
+object. After a process restart, prepare a fresh dry-run from the same stable
+event IDs and review the remaining events. An ISIN disagreement goes to review,
+and the importer preserves the stored identity binding.
+
+**Operations → Listings → Sync Listings** accepts one operator-scoped idempotent
+request and stores a `SYNC_LISTINGS` execution and scheduler outbox entry. The
+dispatcher sends `ListingSyncCommand` to `topic-sync-listings`. Ingestor fetches both VSDC sources and
+publishes bounded schema version 2 batches to `topic-import-listings` with the
+request ID. Platform assigns or reuses timeline IDs, applies eligible facts
+through the existing importer and logs rejected rows. The automatic directory
+path retains venue and capture date as evidence and leaves session confirmation
+to independent evidence. An ordered completion message settles the execution
+after the result batches are processed. Console reports durable acceptance
+when the outbox entry commits. The reviewed CLI remains available for exchange
+notices and accepts the same source format. Previously emitted schema version 1
+events still decode. See the [operator flow](../flows/002-stock-sync.md#listing-sync).
+
+The change spans Console, Platform, Ingestor, the shared Kafka contract and topic
+configuration. The existing scheduler tables store requests and the V28 tables
+store listing evidence. The VSDC definition has scheduling disabled. Analyzer, Query
+Service, EOD dispatch, Parquet and READY have no new dependency on the sync
+command. Deployment requires matching Platform and Ingestor versions with the
+command and result topics provisioned.
+
+Initial data review candidates (2026-12-08). The first six rows are transfer
+evidence. Their VSDC dates do not confirm exchange sessions. FPT is a current
+venue observation candidate. Capture the raw source with its retrieval time and
+digest, reconcile exchange notices where needed, and review the exact events
+before applying a batch.
+
+| Code | ISIN | VSDC observation or transfer effective date |
+| --- | --- | --- |
+| MZG | `VN000000MZG3` | UPCOM → HOSE, 2026-06-23. [VSDC notice](https://vsdc.vn/vi/ad/197138) |
+| HIO | `VN000000HIO3` | UPCOM → HOSE, 2026-11-09. [VSDC notice](https://vsdc.vn/vi/ad1/202191) |
+| VGC | `VN000000VGC3` | HNX → HOSE, 2019-05-22. [VSDC notice](https://vsdc.vn/vi/ad/56206) |
+| PID | `VN000000PID9` | HNX → UPCOM, 2015-07-28. [VSDC notice](https://vsdc.vn/vi/ad1/28394) |
+| VLF | `VN000000VLF6` | HOSE → UPCOM, 2016-05-09. [VSDC notice](https://vsdc.vn/vi/ad/32882) |
+| HTG | `VN000000HTG6` | UPCOM → HOSE, 2023-11-02. [VSDC notice](https://www.vsd.vn/vi/ad/162940) |
+| FPT | `VN000000FPT1` | HOSE in the observed directory entry. [VSDC securities record](https://vsdc.vn/vi/s-detail/166) |
+
+- [ ] Collect current venue/status observations and reviewed historical
+      transfer events. Preserve both source payloads with retrieval timestamps
+      and link them by verified identity to one `security_id`. Include a
+      current-only observation, with no transfer event, in the first fixture.
+      Send missing or conflicting identities to review.
+- [ ] Keep trading-session boundaries and confirmed interruptions separate from
+      the VSDC effective date. With only that date, store the evidence and leave
+      unproven boundary dates `UNKNOWN`. Report coverage per security and interval.
+- [ ] Maintain closed periods and the confirmed current period in the same
+      timeline. Record the current observation's as-of date. When a first session
+      or start date is unknown, keep dates before the observation outside
+      confirmed coverage unless separate evidence establishes them. Missing or
+      stale observations go to review before changing a confirmed period.
+- [ ] Implement the forward migration, dry-run/apply and the internal resolver.
+      Keep the catalog upsert and `SYNC_SYMBOLS` path as they operate today.
+      A replayed catalog observation has no authority to reopen listing history.
+
+<a id="historical-eod-admission"></a>
+
+#### P14-I12 — Expand, admit and publish historical EOD
+
+The internal `HistoricalEodPreview` resolves one security over the existing
+bounded EOD date range at a supplied listing revision. It reports the dated
+evidence, excludes confirmed no-trade days, and holds the request if any date
+has unknown or conflicting evidence. The EOD producer builds candidates from
+the resolved venue and ticker without reading `symbols`. These candidates are
+preview only. Durable intent, admission and outbox publication remain open.
+
+V26 storage heads identify the immutable version and generation for an exchange
+and ticker partition. Existing READY proofs cover exact registered work. Claim
+admission still needs evidence that binds the selected physical merge base to
+the reviewed security and listing period, including ticker reuse. This needs
+an approved evidence model before the historical path may create attempts.
+
+The local `P14-I12-preview-20261208` check passed 52 tests across timeline,
+expansion and producer compatibility. `HistoricalEodPreview` covered 30 of 31
+lines and 13 of 16 branches. This check exercises candidate generation before
+admission. The producer compatibility tests cover the existing command path.
+
+- [ ] Use a bounded internal Platform path to exercise preview and preparation.
+      The current operator backfill controller has no direct EOD goal. Console
+      exposure or a public API goal requires a separate contract decision.
+- [ ] Exclude confirmed no-trade days before work creation and report an
+      all-excluded request. Hold unknown or conflicting membership before
+      dispatch. Use one I11 timeline for historical and current listing periods.
+      Resolve a confirmed date to the existing
+      `EXCHANGE-CODE` symbol key and omit the fresh `SYNC_SYMBOLS` ancestor only
+      for this bounded historical EOD path.
+- [ ] Use the VSDC-backed timeline and reviewed exchange evidence as the sole
+      authority for listing status and venue in this path. Preview, request
+      validation and expansion must bypass `symbols.is_active` membership checks.
+      A missing or inactive catalog row must not exclude a confirmed listing.
+      An active catalog row must not admit work for a closed, conflicting or
+      unknown listing on the requested date. Keep the catalog flag for callers
+      outside this slice, including the existing scheduled and sector paths.
+- [ ] Gate on an accepted, non-empty, listing-compatible VERSIONED merge base.
+      Define sufficient evidence against the existing storage proof authority
+      before enabling admission. Do not infer compatibility from object
+      existence or a partition READY pointer. Keep work waiting if the effective
+      base can enter Ingestor's bootstrap branch. Preserve pinned bytes, prior
+      accepted READY and work membership across claim, failure and retry.
+- [ ] Publish existing commands through Platform's claims and outbox. Keep the
+      scheduled topology, direct Symbols edges for Intraday EOD and Symbol
+      Features, and downstream goals on their existing paths.
+
+<a id="listing-field-cleanup"></a>
+
+#### Cleanup after changing listing authority
+
+The first projection cleanup retires `companyName`, `sectorTaxonomy`,
+`sectorLevel`, `sourceSectorCode` and `classificationUpdatedAt` from
+`symbols.meta_json`, plus the unused `countByExchange` and `deactivateMissing`
+repository methods. The [database guide](../data/003-database.md#symbols)
+documents the separate data migration and old-writer rollout boundary.
+
+- [ ] In I12, remove any superseded membership and `listedDate` fallback
+      logic owned only by the new historical EOD path. Review its DTO fields,
+      SQL aliases, helpers and tests for remaining callers before deleting them.
+      Keep the existing EOD command shape and accepted-intent replay compatible.
+- [ ] Inventory the remaining readers and writers of `symbols.is_active` and
+      `symbols.meta_json.listedDate`. Scheduled work context, job preparation,
+      sector selection and catalog queries still read the active flag.
+      Sector calendar coverage still reads `listedDate`. Both are retirement
+      candidates once their consumers use the reviewed timeline. Keep
+      `exchange`, `code` and catalog/sector metadata while their consumers
+      still use them. Check the caller inventory before treating any other
+      field as obsolete.
+- [ ] Before removing a persisted field, migrate its remaining consumers under
+      an approved scope, stop writing it, and verify compatibility with replayed
+      payloads, existing data and any deployed version that can overlap the
+      migration. Remove dead entity fields, queries and indexes with a forward
+      migration or a version-compatible JSON cleanup after those checks.
+      Old Kafka field compatibility stays in place while old messages can replay.
+      Record any cleanup still blocked by an active consumer or a separate rollout.
+
+### Dataset Outputs
+
+I11 writes listing metadata only. Eligible I12 work writes the existing
+`eod/{exchange}/{code}.parquet` partitions through the current exact-day merge,
+validation and READY-last path. No new dataset is introduced.
+
+### Metadata Outputs
+
+I11 exposes verified security/listing identity, closed and current periods,
+confirmed date coverage, interruption or unknown status, and evidence references.
+I12 persists the listing decision with the accepted request and preserves
+existing output and attempt identities.
+
+### Algorithm Feature Outputs
+
+No algorithm feature outputs change.
+
+### Algorithms Unlocked
+
+No algorithms are unlocked by this slice.
+
+### Contract Impact
+
+I11 adds PostgreSQL metadata and a versioned reviewed batch Kafka contract.
+I12 changes the internal persisted intent.
+Version and test the new intent fields with previously accepted intents and
+commands. Public Java/Python APIs, Kafka and service-to-service protobuf,
+object-storage manifests, storage paths and dataset ownership stay at their
+current versions for EOD.
+Keep new admission diagnostics within
+existing internal responses until a public contract is approved.
+
+### Repository Guidance Updates
+
+Update the roadmap, database guide, stock sync flow, Kafka contract and Release
+Notes. Ingestor owns reviewed batch delivery and Platform owns the PostgreSQL
+timeline. The existing EOD handler, provider adapter and payload keep their
+interfaces. Console provides the private preview and apply form. Analyzer does
+not consume listing events. Query Service
+can validate existing partition refs in the EOD fixture using aliases and
+`UNION ALL` scoped by listing periods. Shared configuration adds the listing
+topic. Listing import writes database metadata
+only. Operations gain a reviewed metadata import procedure. Retained import,
+data repairs, service activation and
+deployment require their own authorization. Existing agent guidance applies.
+
+### Verification
+
+December 8 local verification recorded `P14-I11-local-20261208` PASS for the
+focused Platform target (30 tests, zero failures or skips).
+`ListingTimelinePostgresTest` covers the V28 schema, importer preview/apply,
+dated lookup, evidence validation, retry, concurrency and rollback. JaCoCo
+reports 99.0% line and 82.8% branch coverage for `ListingTimelineImporter`, and
+100% line and branch coverage for `ListingTimelineResolver`. The focused run
+also covers the existing outbox migration and symbol projection regressions.
+The reviewed real-data batch, retained database rollout and owner review are
+separate from these disposable PostgreSQL results.
+
+The revised four-table V28 passed `P14-I11-v28-consolidation` locally with 28
+tests, zero failures and zero skips. It covers the forward migration, empty
+revision zero, pinned lookup, replay, concurrent writes, rollback and historical
+EOD preview. Importer coverage was 292/295 lines and 154/186 branches. Resolver
+coverage was 24/24 lines and 7/7 branches.
+
+The local `P14-I11-reviewed-kafka-batch` check passed 18 Platform and 9 Ingestor
+tests. The publisher test preserves the source bytes. Platform applies the same
+fixture on isolated PostgreSQL and tests malformed payloads, replay, review
+warnings and retry propagation. Publisher coverage was 97.7% line and 92.9%
+branch, and consumer coverage was 51/52 lines and 24/24 branches. Buf validated
+the fixture against the proto and the contracts test verified generated
+Java/Python artifacts. These checks exercised the two sides separately, with a
+mocked publisher and direct consumer invocation.
+
+The local `P14-I11-reviewed-kafka-e2e` check passed with an isolated Kafka broker
+and PostgreSQL. The Ingestor CLI published the fixture to the broker, the
+Platform listener committed offsets after handling both delivery and replay,
+and the resolver returned HNX, confirmed no-trade and HOSE for the three dates.
+Replay preserved the revision and three dated facts. Run the focused check with
+`nx run platform:test-listing-import-integration` after `nx run ingestor:sync`.
+The real VSDC batch remains open.
+
+`P14-I11-normalized-listing` passed 30 Platform tests, 10 Ingestor tests and
+protobuf generation. The live local broker test used source observations with
+no Platform IDs. The VSDC transfer alone resolved as unknown before the exchange
+notice was applied, both venues shared a Platform-generated security ID, and
+replay retained the same revisions and dated facts. The mapper covered 101/101
+lines and 62/70 branches. This evidence uses a synthetic batch.
+
+`P14-I11-listing-names` was the local check for the earlier two-migration draft.
+It passed 30 Platform and 10 Ingestor tests. The integration test used
+`topic-import-listings` on an isolated broker, and the renamed Ingestor target
+validated the synthetic source fixture without publishing it.
+
+`P14-I11-v28-squash` passed 27 Platform tests. The PostgreSQL upgrade test
+applied the consolidated V28 to a V27 database and checked `security_listing`,
+its lookup index and the foreign key from `listing_day_fact`. The isolated
+Kafka integration also passed on the consolidated schema.
+
+`P14-I11-listing-console-verified` passed 171 Console tests, the Console build,
+and three Platform startup tests. The focused HTTP scenario used isolated
+PostgreSQL and verified operator authentication, bounded uploads, a read-only
+preview, preview binding, apply, replay and conflict rejection. The controller
+covered 101/109 lines and 48/51 branches. Console lint also passed.
+
+`P14-I11-vsdc-one-click` records the local Kafka and PostgreSQL integration
+with simulated VSDC HTTP, including a Platform command, Ingestor result
+publication and persistence of current and transfer observations. Ingestor
+unit tests also cover pagination and retry before offset commit. Console tests
+cover the one-click request and its result/error states. The Console build and
+contract checks pass locally. The live VSDC evidence is limited to the page
+samples listed above.
+
+`P14-I11-sync-hardening` verifies the HTTP request through the scheduler outbox,
+Kafka, simulated VSDC HTTP and isolated PostgreSQL. It covers idempotent request
+acceptance, malformed rows alongside valid evidence, and late observations for a
+previous venue. The existing Symbols/EOD chain runs independently against
+isolated infrastructure. Full VSDC acquisition and retained-environment
+verification remain open.
+
+- I11: use isolated PostgreSQL to verify forward migration, resolution across
+  old and current periods, current-only observation coverage, dry-run parity,
+  same-evidence replay, catalog replay, overlapping ranges, ticker reuse,
+  concurrent import and rollback on a partial failure.
+- I12: verify internal preview/preparation parity, no Symbols ancestor in the
+  bounded branch, exact output identity, claim-time base eligibility, immutable
+  replay, scheduled-edge regression and failure preservation. Use existing
+  worker and Query paths in a disposable fixture to verify exact-day results.
+- Cleanup: check application queries and writers, diagnostics SQL and stored
+  dependencies before removing a field. Verify old-intent/message replay and,
+  for physical removals, test upgrade from the previous supported schema in
+  an isolated database.
+- Map critical import, resolver and admission branches to focused Platform Nx
+  tests and obtain at least 80% line and 80% branch coverage per critical
+  component. Record attributable verification with `tools/check_result.py`.
+  Provider HTTP observations above are separate from implementation evidence.
+
+### Acceptance Criteria
+
+- [ ] **I11:** In a disposable stack, ZXT resolves to HNX on November 23–24,
+      confirmed no-trade on November 25, and HOSE on November 26–27, 2026. Both
+      listings share one security ID and the HOSE period is current as-of the
+      fixture observation. Re-import and catalog replay preserve the confirmed
+      HNX close. A current-only observation resolves on its supported date. An
+      unproven earlier date and unproven effective-date-only bounds are `UNKNOWN`.
+- [ ] **I12:** With two compatible pinned non-empty bases, preview and
+      preparation produce exactly four matching exchange/day work items without
+      a Symbols ancestor. November 25 has no work, outbox publish or READY.
+      Query returns the four dates through existing READY refs and validated
+      listing periods. Missing exact-day provider data leaves coverage incomplete
+      and preserves the last accepted version.
+- [ ] **I12:** A confirmed historical listing still resolves with an inactive or
+      missing `symbols` row. A stale active `symbols` row cannot override a closed
+      period, confirmed interruption or `UNKNOWN` date. A confirmed current
+      listing resolves independently of the catalog flag.
+- [ ] **I12:** A missing, empty, incompatible or unproven base leaves the
+      affected scope waiting before dispatch, including a base that fails
+      revalidation at claim. The mixed-exchange cold-start fixture produces no
+      EOD publication for the gated work. Replay uses the frozen listing and
+      base, and scheduled or downstream paths retain their barriers.
+
 November 24 completion: [owner-verified I10 closure](../reference/019-i10-review-20261111.md#november-24-owner-verified-completion)
 records parent PASS 28/28, reconciled graph/source/test/coverage and explicit owner
 review. The owner removed mandatory verifier ID; optional legacy attribution and

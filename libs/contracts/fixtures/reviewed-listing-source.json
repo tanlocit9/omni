@@ -1,0 +1,41 @@
+{
+  "observations": [
+    {
+      "kind": " transfer ",
+      "isin": "vn000000kfx1",
+      "code": " kfx ",
+      "fromExchange": " hnx ",
+      "toExchange": "hsx",
+      "effectiveOn": "25/11/2026",
+      "sourceUrl": "https://example.test/kfx-vsdc-transfer",
+      "noticeId": "KFX-VSDC-TEST",
+      "retrievedAt": "2026-12-07T10:00:00+07:00",
+      "rawPayload": "Synthetic VSDC transfer evidence"
+    },
+    {
+      "kind": "exchange_notice",
+      "isin": "vn000000kfx1",
+      "code": "kfx",
+      "fromExchange": "hnx",
+      "toExchange": "hose",
+      "lastSessionOn": "24/11/2026",
+      "firstSessionOn": "26/11/2026",
+      "noTradeDates": ["25/11/2026"],
+      "sourceUrl": "https://example.test/kfx-exchange-notice",
+      "noticeId": "KFX-EXCHANGE-TEST",
+      "retrievedAt": "2026-12-07T03:00:00Z",
+      "rawPayload": "Synthetic exchange confirmation"
+    },
+    {
+      "kind": "directory",
+      "isin": "vn000000kfx1",
+      "code": "kfx",
+      "exchange": "hose",
+      "status": "Đang giao dịch",
+      "observedOn": "27/11/2026",
+      "sourceUrl": "https://example.test/kfx-directory",
+      "retrievedAt": "2026-12-07T03:00:00Z",
+      "rawPayload": "Synthetic current directory record"
+    }
+  ]
+}

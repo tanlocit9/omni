@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "batchId": "ba720000-0000-4000-8000-000000000001",
+  "events": [
+    {
+      "eventId": "ba720000-0000-4000-8000-000000000002",
+      "securityId": "ba720000-0000-4000-8000-000000000003",
+      "isin": "VN000000KFX1",
+      "evidence": {
+        "kind": "EXCHANGE_NOTICE",
+        "sourceUrl": "https://example.test/kfx-transfer",
+        "noticeId": "KFX-TEST",
+        "effectiveOn": "2026-11-25",
+        "retrievedAt": "2026-12-07T03:00:00Z",
+        "rawPayload": "Synthetic reviewed listing evidence"
+      },
+      "retireFactIds": [],
+      "facts": [
+        {
+          "factId": "ba720000-0000-4000-8000-000000000004",
+          "listingId": "ba720000-0000-4000-8000-000000000005",
+          "exchange": "HNX",
+          "code": "KFX",
+          "startsOn": "2026-11-23",
+          "endsBefore": "2026-11-25"
+        },
+        {
+          "factId": "ba720000-0000-4000-8000-000000000006",
+          "startsOn": "2026-11-25",
+          "endsBefore": "2026-11-26"
+        },
+        {
+          "factId": "ba720000-0000-4000-8000-000000000007",
+          "listingId": "ba720000-0000-4000-8000-000000000008",
+          "exchange": "HOSE",
+          "code": "KFX",
+          "startsOn": "2026-11-26",
+          "endsBefore": "2026-11-28"
+        }
+      ]
+    }
+  ]
+}

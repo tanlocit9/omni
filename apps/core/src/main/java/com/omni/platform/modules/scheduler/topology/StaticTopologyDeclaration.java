@@ -15,7 +15,7 @@ public record StaticTopologyDeclaration(
     /** Expansion edges use effective strategy; persisted V1 paths keep their old bindings. */
     public static List<JobType> upstreamTypes(JobType type, Map<String, Object> parameters) {
         return switch (type) {
-            case SYNC_SYMBOLS, SYNC_METADATA -> List.of();
+            case SYNC_SYMBOLS, SYNC_METADATA, SYNC_LISTINGS -> List.of();
             case SYNC_STOCK_PRICE -> List.of(JobType.SYNC_SYMBOLS);
             case SYNC_INDICATORS -> List.of(JobType.SYNC_STOCK_PRICE);
             case SYNC_SIGNALS -> {

@@ -168,6 +168,10 @@ def kafka_settings():
         minio=SimpleNamespace(bucket="unused"),
         default_stock_source="test",
         kafka_retry_interval_seconds=0,
+        topics=SimpleNamespace(
+            topic_sync_listings="topic-sync-listings",
+            topic_import_listings="topic-import-listings",
+        ),
     )
 
 
@@ -194,25 +198,33 @@ async def test_startup_retains_first_batch_and_retries_client_start_failure(
     monkeypatch,
 ):
     service = IngestorKafkaRoutingService(kafka_settings())
-    first, failed, symbols, prices = (Consumer([]) for _ in range(4))
+    first, failed, abandoned_listings, symbols, prices, listings = (
+        Consumer([]) for _ in range(6)
+    )
     producer = AsyncMock()
     failed.start.side_effect = RuntimeError("broker unavailable")
     factory = "app.messaging.consumer.KafkaClientFactory."
-    create_consumer = Mock(side_effect=[first, failed, symbols, prices])
+    create_consumer = Mock(
+        side_effect=[first, failed, abandoned_listings, symbols, prices, listings]
+    )
     monkeypatch.setattr(factory + "create_consumer", create_consumer)
     monkeypatch.setattr(factory + "create_producer", Mock(return_value=producer))
     actual_consumers, actual_producer = await service._start_kafka_clients()
-    assert actual_consumers == [symbols, prices] and actual_producer is producer
+    assert (
+        actual_consumers == [symbols, prices, listings] and actual_producer is producer
+    )
     assert [call.args[1] for call in create_consumer.call_args_list] == [
         ["topic-sync-symbols"],
         ["topic-sync-stock-prices", "topic-sync-intraday-eod"],
+        "topic-sync-listings",
     ] * 2
     assert {call.kwargs["group_id"] for call in create_consumer.call_args_list} == {
-        ConsumerGroup.INGESTOR.for_topic("sync-jobs")
+        ConsumerGroup.INGESTOR.for_topic("sync-jobs"),
+        ConsumerGroup.INGESTOR.for_topic("listing-sync"),
     }
-    for abandoned in (first, failed):
+    for abandoned in (first, failed, abandoned_listings):
         abandoned.stop.assert_awaited_once()
-    for consumer in (first, failed, symbols, prices):
+    for consumer in (first, failed, abandoned_listings, symbols, prices, listings):
         consumer.getmany.assert_not_awaited()
 
 
@@ -315,14 +327,19 @@ async def test_cancel_during_initial_kafka_connection_closes_all_owned_resources
     monkeypatch,
 ):
     service = IngestorKafkaRoutingService(kafka_settings())
-    consumer, other, producer = AsyncMock(), AsyncMock(), AsyncMock()
+    consumer, other, listings, producer = (
+        AsyncMock(),
+        AsyncMock(),
+        AsyncMock(),
+        AsyncMock(),
+    )
     consumer.start.side_effect = asyncio.CancelledError()
     close = AsyncMock()
     monkeypatch.setattr("app.messaging.consumer.get_or_create_client", Mock())
     monkeypatch.setattr("app.messaging.consumer.close_cached_clients", close)
     monkeypatch.setattr(
         "app.messaging.consumer.KafkaClientFactory.create_consumer",
-        Mock(side_effect=[consumer, other]),
+        Mock(side_effect=[consumer, other, listings]),
     )
     monkeypatch.setattr(
         "app.messaging.consumer.KafkaClientFactory.create_producer",
@@ -332,6 +349,7 @@ async def test_cancel_during_initial_kafka_connection_closes_all_owned_resources
         await service.run()
     assert not service.is_running
     other.stop.assert_awaited_once()
+    listings.stop.assert_awaited_once()
     consumer.stop.assert_awaited_once()
     producer.stop.assert_awaited_once()
     close.assert_awaited_once()
@@ -343,13 +361,15 @@ async def test_client_construction_failure_retries_without_polling_or_leaking(
     monkeypatch, failure
 ):
     service = IngestorKafkaRoutingService(kafka_settings())
-    first, abandoned_prices, symbols, prices = (Consumer([]) for _ in range(4))
+    first, abandoned_prices, abandoned_listings, symbols, prices, listings = (
+        Consumer([]) for _ in range(6)
+    )
     producer = AsyncMock()
     factory = "app.messaging.consumer.KafkaClientFactory."
     make_consumer = Mock(
-        side_effect=[RuntimeError("construct"), symbols, prices]
+        side_effect=[RuntimeError("construct"), symbols, prices, listings]
         if failure == "consumer"
-        else [first, abandoned_prices, symbols, prices]
+        else [first, abandoned_prices, abandoned_listings, symbols, prices, listings]
     )
     make_producer = Mock(
         side_effect=[RuntimeError("construct"), producer]
@@ -358,10 +378,14 @@ async def test_client_construction_failure_retries_without_polling_or_leaking(
     )
     monkeypatch.setattr(factory + "create_consumer", make_consumer)
     monkeypatch.setattr(factory + "create_producer", make_producer)
-    assert await service._start_kafka_clients() == ([symbols, prices], producer)
+    assert await service._start_kafka_clients() == (
+        [symbols, prices, listings],
+        producer,
+    )
     if failure == "producer":
         first.stop.assert_awaited_once()
         abandoned_prices.stop.assert_awaited_once()
+        abandoned_listings.stop.assert_awaited_once()
     symbols.getmany.assert_not_awaited()
     prices.getmany.assert_not_awaited()
 

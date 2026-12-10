@@ -1,5 +1,11 @@
 # Omni — Consolidated Implementation Roadmap
 
+[P14-I11 and P14-I12](../030-static-graph-dispatch-planner.md#eod-listing-history-follow-up)
+are sequenced. I11 is `verification_pending` with one-click VSDC sync,
+a Platform importer and a dated resolver. I12 remains `pending` and covers Platform EOD backfill
+expansion and admission for eligible VERSIONED merge bases. See the
+[implementation work items](../030-static-graph-dispatch-planner.md#listing-history-work-items).
+
 ## I10 completed - November 24
 
 [P14-I10 completion](../../reference/019-i10-review-20261111.md#november-24-owner-verified-completion)
@@ -198,7 +204,7 @@ This table makes the roadmap hierarchy visible in one place. Status values are c
 | Deferred owner-gated                    | P11 — Cross-service observability                 | [Plan 024](../024-polyglot-correlation-structured-logging.md)                                      | `pending`: P11-I1, P11-I2, P11-I3, P11-I4, P11-I5                                  | Deferred under TD-011; not autonomously selectable.                                                                                                                                                          |
 | Deferred owner-gated                    | P12 — Worker throughput and writer batching       | [Plan 027](../027-concurrent-workers-and-writer-batching.md)                                       | `pending`: P12-I1, P12-I2, P12-I3, P12-I4                                          | Ingestor's two-loop baseline is merged. Full P12 requires owner reactivation and the P13-I1 measurement gate.                                                                                                |
 | Milestone 1 — Operator trust            | P13 — Operator Trust Console                      | [Plan 029](../029-operator-trust-console.md)                                                       | `pending`: P13-I1, P13-I2, P13-I3, P13-I4                                          | Basic operations/shell remain active; P13-I3 retains its owner-decision gate.                                                                                                                                |
-| Milestone 1 — Scheduler topology        | P14 — Static Graph & DispatchPlanner              | [Plan 030](../030-static-graph-dispatch-planner.md)                                                | `completed`: P14-I1–I5/I7/I8/I9/I10; I6 superseded                                 | I2 static contract; I3 JobRun preparation; I4 guarded admission; I5 diagnostics/read-model handoff; I7 legacy cleanup; I8 expansion; I9 graph/shared-work/consolidation; I10 metadata registration/watchdog. |
+| Milestone 1 — Scheduler topology        | P14 — Static Graph & DispatchPlanner              | [Plan 030](../030-static-graph-dispatch-planner.md)                                                | `completed`: P14-I1–I5/I7/I8/I9/I10; I6 superseded. `verification_pending`: P14-I11. `pending`: P14-I12 | I2 static contract; I3 JobRun preparation; I4 guarded admission; I5 diagnostics/read-model handoff; I7 legacy cleanup; I8 expansion; I9 graph/shared-work/consolidation; I10 metadata registration/watchdog. |
 
 Rules for reading the catalog:
 
@@ -319,7 +325,7 @@ P9-I5 provider health, arbitrary SQL expansion, broad Dataset Explorer polish, c
 | [`docs/plans/024-polyglot-correlation-structured-logging.md`](../024-polyglot-correlation-structured-logging.md)               | Deferred Phase 11 supporting plan       | P11-I1 through P11-I5; canonical registry owns status and execution order                                       |
 | [`docs/plans/027-concurrent-workers-and-writer-batching.md`](../027-concurrent-workers-and-writer-batching.md)                 | Deferred Phase 12 supporting plan       | P12-I1 through P12-I4; owner reactivation and measured baseline required                                        |
 | [`docs/plans/029-operator-trust-console.md`](../029-operator-trust-console.md)                                                 | Phase 13 supporting implementation plan | P13-I1 through P13-I4; basic operations retain explicit dependencies; JobRun graph presentation consumes P14-I5 |
-| [`docs/plans/030-static-graph-dispatch-planner.md`](../030-static-graph-dispatch-planner.md)                                   | Active Milestone 1 epic                 | P14-I1 through P14-I10; canonical registry owns story status, dependencies, and order                           |
+| [`docs/plans/030-static-graph-dispatch-planner.md`](../030-static-graph-dispatch-planner.md)                                   | Active Milestone 1 epic                 | P14-I1 through P14-I12; canonical registry owns story status, dependencies, and order                           |
 | [`docs/reference/001-algorithm-feature-catalog.md`](../../reference/001-algorithm-feature-catalog.md)                          | Supporting reference                    | Phase 9 and Phase 10 feature naming                                                                             |
 
 ## Deferred follow-ups

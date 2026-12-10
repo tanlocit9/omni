@@ -49,6 +49,8 @@ class TopicSettings(BaseSettings):
     topic_sync_intraday_eod: str = Field(default="topic-sync-intraday-eod")
     topic_sync_symbols: str = Field(default="topic-sync-symbols")
     topic_upsert_symbols: str = Field(default="topic-upsert-symbols")
+    topic_import_listings: str = Field(default="topic-import-listings")
+    topic_sync_listings: str = Field(default="topic-sync-listings")
     topic_upsert_sectors: str = Field(default="topic-upsert-sectors")
     sync_job_status_topic: str = Field(default="topic-sync-job-status")
     topic_sync_indicators: str = Field(default="topic-sync-indicators")
@@ -355,6 +357,13 @@ class BaseAppSettings(BaseSettings):
         self.topics.topic_upsert_symbols = topics_cfg.get(
             "topic-upsert-symbols",
             self.topics.topic_upsert_symbols,
+        )
+        self.topics.topic_import_listings = topics_cfg.get(
+            "topic-import-listings",
+            self.topics.topic_import_listings,
+        )
+        self.topics.topic_sync_listings = topics_cfg.get(
+            "topic-sync-listings", self.topics.topic_sync_listings
         )
         self.topics.topic_upsert_sectors = topics_cfg.get(
             "topic-upsert-sectors",

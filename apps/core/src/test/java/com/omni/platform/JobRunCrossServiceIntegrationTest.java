@@ -126,11 +126,26 @@ class JobRunCrossServiceIntegrationTest {
             String workerMetadataMode)
             throws Exception {
         directory = Files.createTempDirectory("omni-p14-integration-");
+        kafka = startKafka();
+        int kafkaPort = kafka.getMappedPort(9092);
+        database = new PostgreSQLContainer<>("postgres:16-alpine");
+        database.start();
+        startServices(
+                overlapControls,
+                graphExpansion,
+                enrollment,
+                globalReader,
+                versionedStorage,
+                workerMetadataMode,
+                kafkaPort);
+    }
+
+    static GenericContainer<?> startKafka() throws Exception {
         int kafkaPort;
         try (var socket = new ServerSocket(0)) {
             kafkaPort = socket.getLocalPort();
         }
-        kafka =
+        var broker =
                 new GenericContainer<>(DockerImageName.parse("confluentinc/cp-kafka:7.6.0"))
                         .withExposedPorts(9092)
                         .withEnv("KAFKA_NODE_ID", "1")
@@ -154,15 +169,25 @@ class JobRunCrossServiceIntegrationTest {
                         .withEnv("CLUSTER_ID", "MkU3OEVBNTcwNTJENDM2Qk")
                         .waitingFor(Wait.forLogMessage(".*Kafka Server started.*", 1))
                         .withStartupTimeout(Duration.ofSeconds(90));
-        kafka.setPortBindings(List.of("127.0.0.1:" + kafkaPort + ":9092"));
-        kafka.start();
-        database = new PostgreSQLContainer<>("postgres:16-alpine");
-        database.start();
+        broker.setPortBindings(List.of("127.0.0.1:" + kafkaPort + ":9092"));
+        broker.start();
+        return broker;
+    }
+
+    private static void startServices(
+            boolean overlapControls,
+            boolean graphExpansion,
+            boolean enrollment,
+            boolean globalReader,
+            boolean versionedStorage,
+            String workerMetadataMode,
+            int kafkaPort)
+            throws Exception {
         String access = "test-" + UUID.randomUUID().toString().substring(0, 8);
         String secret = UUID.randomUUID().toString();
         String minioImage =
-                System.getenv().getOrDefault(
-                        "OMNI_INTEGRATION_MINIO_IMAGE", "quay.io/minio/minio:latest");
+                System.getenv()
+                        .getOrDefault("OMNI_INTEGRATION_MINIO_IMAGE", "quay.io/minio/minio:latest");
         minio =
                 new GenericContainer<>(DockerImageName.parse(minioImage))
                         .withExposedPorts(9000)

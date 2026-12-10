@@ -200,18 +200,11 @@ public class SymbolUpsertConsumer extends AbstractConsumer {
             record.meta().forEach((key, value) -> MetadataUtils.putIfPresent(meta, key, value));
         }
 
-        MetadataUtils.putIfPresent(meta, "companyName", record.companyName());
         MetadataUtils.putIfPresent(meta, "listedDate", record.listedDate());
-        MetadataUtils.putIfPresent(meta, "sectorTaxonomy", record.sectorTaxonomy());
-        MetadataUtils.putIfPresent(meta, "sectorLevel", record.sectorLevel());
-        MetadataUtils.putIfPresent(meta, "sourceSectorCode", record.sourceSectorCode());
         MetadataUtils.putIfPresent(meta, "sectorLv1Code", record.sectorLv1Code());
         MetadataUtils.putIfPresent(meta, "sectorLv2Code", record.sectorLv2Code());
         MetadataUtils.putIfPresent(meta, "sectorLv3Code", record.sectorLv3Code());
         MetadataUtils.putIfPresent(meta, "sectorLv4Code", record.sectorLv4Code());
-        MetadataUtils.putIfPresent(
-                meta, "classificationUpdatedAt", record.classificationUpdatedAt());
-
         meta.keySet().retainAll(Symbol.META_JSON_ALLOWED_KEYS);
         return meta;
     }

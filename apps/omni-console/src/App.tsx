@@ -5,9 +5,16 @@ import { DatasetExplorer } from './components/DatasetExplorer';
 import { JobsPanel } from './components/JobsPanel';
 import { SqlConsole } from './components/SqlConsole';
 import { DashboardPage } from './dashboard/DashboardPage';
+import { ListingSyncView } from './operations/ListingSyncView';
 import { WorkOperations, type WorkView } from './operations/WorkOperations';
 
-type View = 'explorer' | 'sql' | 'jobs' | 'dashboard' | WorkView;
+type View =
+  | 'explorer'
+  | 'sql'
+  | 'jobs'
+  | 'dashboard'
+  | 'listing-import'
+  | WorkView;
 
 function isWorkView(view: View): view is WorkView {
   return (
@@ -27,6 +34,7 @@ const navigationGroups: {
     items: [
       { id: 'requests', label: 'Requests' },
       { id: 'backfill', label: 'Backfill' },
+      { id: 'listing-import', label: 'Listings' },
       { id: 'jobs', label: 'Job Definitions' },
       { id: 'diagnostics', label: 'Diagnostics' },
       { id: 'work', label: 'Work Operations' },
@@ -141,6 +149,7 @@ export function App() {
         )}
         {view === 'sql' && <SqlConsole manifest={manifest} />}
         {view === 'jobs' && <JobsPanel onOpenWork={() => navigate('work')} />}
+        {view === 'listing-import' && <ListingSyncView />}
         {isWorkView(view) && (
           <WorkOperations
             view={view}

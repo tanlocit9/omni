@@ -1,0 +1,83 @@
+syntax = "proto3";
+
+package omni.contracts.job.v1;
+
+option java_multiple_files = true;
+option java_package = "com.omni.contracts.job.v1";
+
+// Kafka uses the JSON field names. Stable UUIDs must be reused on replay.
+message ReviewedListingBatch {
+  uint32 schema_version = 1;
+  string batch_id = 2;
+  repeated ReviewedListingEvent events = 3;
+}
+
+message ReviewedListingEvent {
+  string event_id = 1;
+  string security_id = 2;
+  string isin = 3;
+  ReviewedListingEvidence evidence = 4;
+  repeated string retire_fact_ids = 5;
+  repeated ReviewedListingFact facts = 6;
+}
+
+message ReviewedListingEvidence {
+  string kind = 1; // DIRECTORY, TRANSFER or EXCHANGE_NOTICE
+  string source_url = 2;
+  optional string notice_id = 3;
+  optional string observed_on = 4; // ISO date
+  optional string effective_on = 5; // ISO date
+  string retrieved_at = 6; // ISO instant
+  string raw_payload = 7;
+}
+
+message ReviewedListingFact {
+  string fact_id = 1;
+  // Listing fields are absent for a confirmed interruption.
+  optional string listing_id = 2;
+  optional string exchange = 3;
+  optional string code = 4;
+  string starts_on = 5; // Inclusive ISO date
+  string ends_before = 6; // Exclusive ISO date
+}
+
+// Schema version 2 carries source observations. Platform assigns timeline IDs.
+message NormalizedListingBatch {
+  uint32 schema_version = 1;
+  string batch_id = 2;
+  repeated NormalizedListingObservation observations = 3;
+  optional string sync_request_id = 4;
+}
+
+message ListingSyncCommand {
+  uint32 schema_version = 1;
+  string request_id = 2;
+  optional string execution_id = 3; // Present for outbox-backed commands.
+}
+
+// Schema version 3 is sent after all observation batches on the same partition.
+message ListingSyncCompletion {
+  uint32 schema_version = 1;
+  string sync_request_id = 2;
+  uint32 rejected_count = 3;
+  uint32 published_count = 4;
+}
+
+message NormalizedListingObservation {
+  string kind = 1;
+  string isin = 2;
+  string code = 3;
+  optional string exchange = 4;
+  optional string from_exchange = 5;
+  optional string to_exchange = 6;
+  optional string status = 7;
+  optional string observed_on = 8;
+  optional string effective_on = 9;
+  optional string last_session_on = 10;
+  optional string first_session_on = 11;
+  repeated string no_trade_dates = 12;
+  string source_url = 13;
+  optional string notice_id = 14;
+  string retrieved_at = 15;
+  string raw_payload = 16;
+}

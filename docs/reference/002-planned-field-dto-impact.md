@@ -106,6 +106,14 @@ Every implementation slice records types, nullability, units/timezone, defaults,
 
 ## Plan impact and delivery boundaries
 
+[Plan 030 I11/I12](../plans/030-static-graph-dispatch-planner.md#listing-history-work-items)
+records the Platform-owned VSDC evidence and current/historical listing schema,
+dated resolver, accepted-intent compatibility and VERSIONED merge-base admission.
+I11 implements the internal reviewed event, fact and revision contract in V28.
+Accepted EOD intent changes remain scoped to I12.
+The [field cleanup](../plans/030-static-graph-dispatch-planner.md#listing-field-cleanup)
+tracks legacy status/date fields until their remaining consumers have migrated.
+
 | Owner plan                                                                   | Fields / DTO surface                                                                                                                                               | Kind and impact                                | Behavior change / minimum boundary                                                                                                                                                                                     |
 | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [011](../plans/011-telegram-notification-format-modernization.md), P8-I1/I2  | NotificationRequest classification through NotificationKind; optional typed content; existing channel/type/severity/metadata                                       | ADD/UNRESOLVED, MEDIUM                         | Renderer selection, HTML safety, length and sound policy. First classify without changing delivery; renderer families and routing cutover are separate slices. No Kafka expansion inferred.                            |

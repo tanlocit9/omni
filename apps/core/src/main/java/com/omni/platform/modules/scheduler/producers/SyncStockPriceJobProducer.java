@@ -8,6 +8,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import com.omni.platform.modules.scheduler.constants.JobConfigMapper;
 import com.omni.platform.modules.scheduler.constants.SyncStockPriceConfig;
@@ -15,6 +16,7 @@ import com.omni.platform.modules.scheduler.entities.JobDefinition.JobType;
 import com.omni.platform.modules.scheduler.entities.JobDefinition;
 import com.omni.platform.modules.scheduler.entities.JobExecutionHistory;
 import com.omni.platform.modules.scheduler.expansion.WorkExpansion;
+import com.omni.platform.modules.scheduler.messaging.ExpandedJobMessage;
 import com.omni.platform.modules.scheduler.messaging.KafkaMessage;
 import com.omni.platform.modules.scheduler.messaging.SymbolJobMessage;
 import com.omni.platform.modules.scheduler.repositories.JobExecutionHistoryRepository;
@@ -102,15 +104,6 @@ public class SyncStockPriceJobProducer extends JobProducer {
                         symbol -> {
                             LocalDate businessDate =
                                     WorkExpansion.workDay(jobExecutionHistory, timestamps);
-                            Instant fromOffset =
-                                    businessDate.atStartOfDay(WorkExpansion.ZONE).toInstant();
-                            Instant toOffset =
-                                    businessDate
-                                            .plusDays(1)
-                                            .atStartOfDay(WorkExpansion.ZONE)
-                                            .toInstant()
-                                            .minusSeconds(1);
-
                             Map<String, Object> metadata = new HashMap<>();
                             if (job.getConfigJson() != null) {
                                 metadata.putAll(job.getConfigJson());
@@ -126,19 +119,58 @@ public class SyncStockPriceJobProducer extends JobProducer {
 
                             return new KafkaMessage(
                                     symbol.symbolKey(),
-                                    new SymbolJobMessage(
-                                            job.getId(),
+                                    command(
+                                            job,
                                             childJobExcutionHistory.getId(),
                                             jobExecutionHistory.getId(),
-                                            job.getSource().toString(),
-                                            WorkType.SYMBOL,
                                             symbol.symbolKey(),
-                                            symbol.symbolKey(),
-                                            fromOffset,
-                                            toOffset,
+                                            businessDate,
                                             metadata));
                         })
                 .toList();
+    }
+
+    /** Builds a preview for a symbol key already resolved by the reviewed timeline. */
+    public ExpandedJobMessage previewHistoricalWork(
+            JobDefinition job, String symbolKey, LocalDate day, WorkExpansion.Plan expansion) {
+        var effective = WorkExpansion.definition(job, expansion, day);
+        var metadata = new HashMap<>(effective.getConfigJson());
+        metadata.put("workBusinessDate", day.toString());
+        var command =
+                command(
+                        effective,
+                        UUID.randomUUID(),
+                        UUID.randomUUID(),
+                        symbolKey,
+                        day,
+                        WorkExpansion.freeze(metadata));
+        var parameters = WorkExpansion.parameters(command, expansion.config());
+        return new ExpandedJobMessage(
+                command,
+                getJobType().name(),
+                day,
+                parameters,
+                WorkExpansion.identity(getJobType(), WorkType.SYMBOL, symbolKey, day, parameters));
+    }
+
+    private static SymbolJobMessage command(
+            JobDefinition job,
+            UUID executionId,
+            UUID parentId,
+            String symbolKey,
+            LocalDate day,
+            Map<String, Object> metadata) {
+        return new SymbolJobMessage(
+                job.getId(),
+                executionId,
+                parentId,
+                job.getSource().toString(),
+                WorkType.SYMBOL,
+                symbolKey,
+                symbolKey,
+                day.atStartOfDay(WorkExpansion.ZONE).toInstant(),
+                day.plusDays(1).atStartOfDay(WorkExpansion.ZONE).toInstant().minusSeconds(1),
+                metadata);
     }
 
     @Override

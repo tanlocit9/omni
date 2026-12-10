@@ -91,7 +91,8 @@ public class JobDefinition extends AuditableEntity {
         SSI,
         FIREANT,
         VND,
-        ANALYZER
+        ANALYZER,
+        VSDC
     }
 
     public enum JobType {
@@ -106,6 +107,7 @@ public class JobDefinition extends AuditableEntity {
         SECTOR_TRANSITION_ANALYZE,
         SECTOR_TRANSITION_EVALUATE_OUTCOMES,
         SYNC_INTRADAY_EOD,
-        SYNC_METADATA
+        SYNC_METADATA,
+        SYNC_LISTINGS
     }
 }

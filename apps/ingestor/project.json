@@ -43,6 +43,15 @@
         "verbose": false
       }
     },
+    "publish-listing-batch": {
+      "cache": false,
+      "executor": "@nxlv/python:run-commands",
+      "options": {
+        "command": "uv run python -m app.messaging.reviewed_listings",
+        "cwd": "{projectRoot}",
+        "forwardAllArgs": true
+      }
+    },
     "lint": {
       "cache": true,
       "executor": "@nxlv/python:run-commands",

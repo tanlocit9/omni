@@ -93,12 +93,11 @@ does not verify host setup or worker execution.
 ### Agent Runner
 
 Use the [`agent-runner`](../../.agents/skills/agent-runner/SKILL.md) skill
-to estimate work locally and run scoped text jobs through 9Router with explicit
-approval. Estimates can be requested on their own. Each text job can supply its own
-system prompt. The skill's local `.env` can provide the API key, default
-model route and loopback gateway URL. See the
-[runner configuration](../../.agents/skills/agent-runner/SKILL.md#configure-the-local-gateway)
-for defaults and override precedence.
+to estimate work locally and run scoped text jobs through an approved model
+gateway. Estimates can be requested on their own. Each text job can
+supply its own system prompt. The skill's local `.env` is required and supplies
+the API key, model route and gateway URL. See the
+[runner configuration](../../.agents/skills/agent-runner/SKILL.md#configure-the-model-gateway).
 The runner defaults to a network-free dry run. When `--send` is enabled,
 the gateway can forward prompts to upstream providers. For reviews, Codex
 prepares the excerpts and verifies the findings against local evidence.

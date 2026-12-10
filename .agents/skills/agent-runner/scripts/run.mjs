@@ -13,6 +13,7 @@ const maxInputBytes = 64 * 1024;
 const maxPromptBytes = 24 * 1024;
 const maxResponseBytes = 128 * 1024;
 const timeoutMs = 45_000;
+const modelPattern = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$/;
 
 function validPrompt(value) {
   return (
@@ -31,7 +32,7 @@ function parseJob(role, value, allowedKeys, fallbackModel) {
     typeof value !== 'object' ||
     Object.keys(value).some((key) => !allowedKeys.includes(key)) ||
     typeof model !== 'string' ||
-    !/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$/.test(model) ||
+    !modelPattern.test(model) ||
     !validPrompt(value.prompt) ||
     (Object.hasOwn(value, 'systemPrompt') && !validPrompt(value.systemPrompt))
   ) {
@@ -78,15 +79,13 @@ export function parseInput(text, fallbackModel = defaultModel) {
 
 function parseEndpoint(value) {
   const parsed = URL.canParse(value) ? new URL(value) : null;
-  const loopback = ['127.0.0.1', 'localhost', '[::1]'].includes(parsed?.hostname);
   if (
     !parsed ||
     !/^https?:\/\/[^/]/i.test(value) ||
     /[\s\\@?#]/.test(value) ||
-    !parsed.pathname.endsWith('/chat/completions') ||
-    !loopback
+    !parsed.pathname.endsWith('/chat/completions')
   ) {
-    throw new Error('Expected a full loopback HTTP(S) chat/completions URL.');
+    throw new Error('Expected a full HTTP(S) chat/completions URL.');
   }
   return parsed.href;
 }
@@ -181,7 +180,6 @@ export async function runJobs(
 async function main(args) {
   let send = false;
   let path;
-  let endpointOverride;
   for (let index = 0; index < args.length; index++) {
     if (args[index] === '--send' && !send) {
       send = true;
@@ -192,16 +190,11 @@ async function main(args) {
       !args[index + 1].startsWith('--')
     ) {
       path = args[++index];
-    } else if (
-      args[index] === '--endpoint' &&
-      !endpointOverride &&
-      args[index + 1] &&
-      !args[index + 1].startsWith('--')
-    ) {
-      endpointOverride = args[++index];
+    } else if (args[index] === '--endpoint') {
+      throw new Error('Set OMNI_MODEL_GATEWAY_URL in the agent-runner .env file.');
     } else {
       throw new Error(
-        'Usage: node run.mjs [--input task.json] [--endpoint URL] [--send]'
+        'Usage: node run.mjs [--input task.json] [--send]'
       );
     }
   }
@@ -209,23 +202,44 @@ async function main(args) {
     new URL('../.env', import.meta.url),
     'utf8'
   ).catch((error) => {
-    if (error.code === 'ENOENT') return '';
+    if (error.code === 'ENOENT') {
+      throw new Error('Missing agent-runner .env file. Create it from .env.example and fill in the gateway settings.');
+    }
     throw new Error('Unable to read the agent-runner .env file.');
   });
   const localEnv = parseEnv(envFile.replace(/^\uFEFF/, ''));
-  const endpoint = parseEndpoint(
-    endpointOverride ??
-      process.env.OMNI_9ROUTER_URL ??
-      localEnv.OMNI_9ROUTER_URL ??
-      defaultEndpoint
-  );
+  const gatewaySetting = (setting) => {
+    const name = `OMNI_MODEL_GATEWAY_${setting}`;
+    const legacyName = `OMNI_9ROUTER_${setting}`;
+    const value = (localEnv[name] ?? localEnv[legacyName])?.trim();
+    if (!value) throw new Error(`Set ${name} in the agent-runner .env file.`);
+    return value;
+  };
+  const url = gatewaySetting('URL');
+  const model = gatewaySetting('MODEL');
+  const key = gatewaySetting('API_KEY');
+  if (!modelPattern.test(model)) {
+    throw new Error('Set a valid OMNI_MODEL_GATEWAY_MODEL in the agent-runner .env file.');
+  }
+  if (!/^[\x21-\x7e]+$/.test(key)) {
+    throw new Error('Set a valid OMNI_MODEL_GATEWAY_API_KEY in the agent-runner .env file. The key must use printable ASCII without spaces.');
+  }
+  let endpoint;
+  try {
+    endpoint = parseEndpoint(url);
+  } catch (error) {
+    throw new Error(`Invalid OMNI_MODEL_GATEWAY_URL in the agent-runner .env file. ${error.message}`);
+  }
   const jobs = parseInput(
     await readBounded(
       path ? createReadStream(path) : process.stdin,
       maxInputBytes
     ),
-    process.env.OMNI_9ROUTER_MODEL ?? localEnv.OMNI_9ROUTER_MODEL
+    model
   );
+  if (jobs.some((job) => job.model !== model)) {
+    throw new Error('Job models must match OMNI_MODEL_GATEWAY_MODEL in the agent-runner .env file.');
+  }
   if (!send) {
     console.log(
       JSON.stringify(
@@ -246,14 +260,6 @@ async function main(args) {
       )
     );
     return;
-  }
-  const key = (
-    process.env.OMNI_9ROUTER_API_KEY ?? localEnv.OMNI_9ROUTER_API_KEY
-  )?.trim();
-  if (!key) {
-    throw new Error(
-      'Set OMNI_9ROUTER_API_KEY in the agent-runner .env file or your environment before using --send.'
-    );
   }
   const results = await runJobs(jobs, key, fetch, endpoint);
   console.log(JSON.stringify({ mode: 'send', endpoint, results }, null, 2));

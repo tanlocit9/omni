@@ -31,9 +31,11 @@ after(() => {
   rmdirSync(fixtureDirectory);
 });
 
-const cliEnv = { ...process.env, OMNI_9ROUTER_API_KEY: '' };
-delete cliEnv.OMNI_9ROUTER_MODEL;
-delete cliEnv.OMNI_9ROUTER_URL;
+const cliEnv = { ...process.env };
+for (const setting of ['API_KEY', 'MODEL', 'URL']) {
+  delete cliEnv[`OMNI_MODEL_GATEWAY_${setting}`];
+  delete cliEnv[`OMNI_9ROUTER_${setting}`];
+}
 
 test('preserves the legacy job format and accepts a Windows UTF-8 BOM', () => {
   assert.deepEqual(parseInput('\uFEFF' + JSON.stringify(task)), jobs);
@@ -75,46 +77,95 @@ test('accepts independent roles and prompts and rejects invalid job lists', () =
   }
 });
 
-test('dry-run entrypoint never prints prompts or requires a key', () => {
-  const result = spawnSync(process.execPath, [entrypoint], {
-    encoding: 'utf8',
-    input: JSON.stringify(task),
-    env: cliEnv,
-  });
-  assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.stdout.includes('fixture'), false);
-  const preview = JSON.parse(result.stdout);
-  assert.equal(preview.endpoint, 'http://127.0.0.1:20128/v1/chat/completions');
-  assert.deepEqual(
-    preview.jobs.map((x) => x.model),
-    [task.backend.model, task.ui.model]
+const fixtureEndpoint = 'https://gateway.example.invalid/router/v1/chat/completions';
+const fixtureSettings = {
+  OMNI_MODEL_GATEWAY_URL: fixtureEndpoint,
+  OMNI_MODEL_GATEWAY_MODEL: 'local-model',
+  OMNI_MODEL_GATEWAY_API_KEY: 'fixture-key',
+};
+const cliInput = JSON.stringify([
+  { role: 'summary', prompt: 'user fixture', systemPrompt: 'system fixture' },
+]);
+const conflictingEnv = {
+  ...cliEnv,
+  OMNI_MODEL_GATEWAY_URL: 'http://localhost:3032/v1/chat/completions',
+  OMNI_MODEL_GATEWAY_MODEL: 'shell-model',
+  OMNI_MODEL_GATEWAY_API_KEY: 'shell-fixture-key',
+  OMNI_9ROUTER_API_KEY: 'old-shell-fixture-key',
+};
+
+function writeSettings(settings) {
+  writeFileSync(
+    envFile,
+    '\uFEFF' +
+      Object.entries(settings)
+        .map(([key, value]) => key + '="' + value + '"')
+        .join('\r\n')
   );
+}
+
+function runCli(args = [], { input = cliInput, mockFetch } = {}) {
+  const preloads = mockFetch
+    ? ['--import', 'data:text/javascript,' + encodeURIComponent(mockFetch)]
+    : [];
+  return spawnSync(process.execPath, [...preloads, entrypoint, ...args], {
+    encoding: 'utf8',
+    input,
+    env: conflictingEnv,
+  });
+}
+
+test('requires the skill .env even when all settings exist in the shell', () => {
+  rmSync(envFile, { force: true });
+  for (const args of [[], ['--send']]) {
+    const result = runCli(args);
+    assert.equal(result.status, 2);
+    assert.equal(result.stdout, '');
+    assert.match(result.stderr, /Missing agent-runner \.env file/);
+  }
 });
 
-test('dry run reports a custom endpoint and prompt sizes without exposing text', () => {
-  const endpoint = 'http://localhost:8787/router/v1/chat/completions';
-  const input = JSON.stringify([
-    {
-      role: 'summary',
-      model: 'provider/model',
-      prompt: 'user fixture',
-      systemPrompt: 'system fixture',
-    },
-  ]);
-  const result = spawnSync(
-    process.execPath,
-    [entrypoint, '--endpoint', endpoint],
-    { encoding: 'utf8', input, env: cliEnv }
-  );
+test('rejects missing, blank and invalid .env settings without exposing their values', () => {
+  for (const [setting, value] of [
+    ['OMNI_MODEL_GATEWAY_URL', undefined],
+    ['OMNI_MODEL_GATEWAY_MODEL', undefined],
+    ['OMNI_MODEL_GATEWAY_API_KEY', undefined],
+    ['OMNI_MODEL_GATEWAY_API_KEY', ''],
+    ['OMNI_MODEL_GATEWAY_API_KEY', 'secret-\u00e9'],
+    ['OMNI_MODEL_GATEWAY_MODEL', 'invalid model'],
+    ...[
+      'gateway.example.invalid/v1/chat/completions',
+      'ftp://gateway.example.invalid/v1/chat/completions',
+      'http://user:pass@localhost/v1/chat/completions',
+      'http://localhost/v1/chat/completions?token=secret',
+      'http://localhost/v1/chat/completions#fragment',
+      'http://localhost/v1/models',
+    ].map((endpoint) => ['OMNI_MODEL_GATEWAY_URL', endpoint]),
+  ]) {
+    const settings = { ...fixtureSettings };
+    if (value === undefined) delete settings[setting];
+    else settings[setting] = value;
+    writeSettings(settings);
+    const result = runCli();
+    assert.equal(result.status, 2);
+    assert.equal(result.stdout, '');
+    assert.ok(result.stderr.includes(setting));
+    assert.ok(!result.stderr.includes('secret'));
+  }
+});
+
+test('dry-run takes gateway settings from the skill .env and hides the key and prompts', () => {
+  writeSettings(fixtureSettings);
+  const result = runCli();
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stdout.includes('fixture'), false);
   assert.deepEqual(JSON.parse(result.stdout), {
     mode: 'dry-run',
-    endpoint,
+    endpoint: fixtureEndpoint,
     jobs: [
       {
         role: 'summary',
-        model: 'provider/model',
+        model: 'local-model',
         promptBytes: 12,
         systemPromptBytes: 14,
       },
@@ -122,97 +173,53 @@ test('dry run reports a custom endpoint and prompt sizes without exposing text',
   });
 });
 
-test('invalid endpoints, missing keys and unknown arguments fail closed', () => {
-  for (const args of [
-    ['--send'],
-    ['--endpoint'],
-    ['--unknown'],
-    ['--endpoint', 'https://example.invalid/v1/chat/completions'],
-    ['--endpoint', 'http://localhost.evil.invalid/v1/chat/completions'],
-    ['--endpoint', 'http://user:pass@localhost/v1/chat/completions'],
-    ['--endpoint', 'http://localhost/v1/chat/completions?token=secret'],
-    ['--endpoint', 'http://localhost/v1/chat/completions#fragment'],
-    ['--endpoint', 'http://localhost/v1/models'],
+test('rejects CLI endpoint and task model overrides', () => {
+  writeSettings(fixtureSettings);
+  const otherModel = JSON.stringify([
+    { role: 'summary', prompt: 'Summarize.', model: 'other-model' },
+  ]);
+  for (const [args, input, error] of [
+    [['--endpoint', fixtureEndpoint], cliInput, /OMNI_MODEL_GATEWAY_URL/],
+    [['--unknown'], cliInput, /Usage/],
+    [[], otherModel, /Job models must match/],
+    [[], JSON.stringify(task), /Job models must match/],
   ]) {
-    const result = spawnSync(process.execPath, [entrypoint, ...args], {
-      encoding: 'utf8',
-      input: JSON.stringify(task),
-      env: cliEnv,
-    });
+    const result = runCli(args, { input });
     assert.equal(result.status, 2);
     assert.equal(result.stdout, '');
-    assert.equal(result.stderr.includes('secret'), false);
+    assert.match(result.stderr, error);
   }
 });
 
-test('loads the skill .env and supports shell and per-run overrides', () => {
-  const endpoint = 'http://localhost:3030/v1/chat/completions';
-  const input = JSON.stringify([
-    { role: 'default', prompt: 'First' },
-    { role: 'explicit', model: 'explicit-model', prompt: 'Second' },
-  ]);
-  writeFileSync(
-    envFile,
-    '\uFEFF' +
-      [
-        'OMNI_9ROUTER_API_KEY="fixture-key"',
-        'OMNI_9ROUTER_MODEL=local-model',
-        `OMNI_9ROUTER_URL=${endpoint}`,
-      ].join('\r\n')
-  );
+test('send uses the remote endpoint, model and credential from the skill .env', () => {
+  writeSettings(fixtureSettings);
+  const mockFetch = [
+    'globalThis.fetch = async (url, request) => {',
+    '  if (url !== ' + JSON.stringify(fixtureEndpoint) + ' ||',
+    "      request.headers.Authorization !== 'Bearer fixture-key' ||",
+    "      JSON.parse(request.body).model !== 'local-model') {",
+    "    throw new Error('Unexpected request');",
+    '  }',
+    "  return Response.json({choices: [{finish_reason: 'stop', message: {content: 'Done'}}]});",
+    '};',
+  ].join('\n');
+  const result = runCli(['--send'], { mockFetch });
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.equal(result.stdout.includes('fixture-key'), false);
+  assert.equal(JSON.parse(result.stdout).results[0].requestedModel, 'local-model');
+});
 
-  const env = { ...cliEnv };
-  delete env.OMNI_9ROUTER_API_KEY;
-  const preview = spawnSync(process.execPath, [entrypoint], {
-    encoding: 'utf8',
-    input,
-    env,
+test('preserves previous variable names within the skill .env', () => {
+  writeSettings({
+    OMNI_9ROUTER_URL: fixtureEndpoint,
+    OMNI_9ROUTER_MODEL: 'existing-model',
+    OMNI_9ROUTER_API_KEY: 'fixture-key',
   });
+  const preview = runCli();
   assert.equal(preview.status, 0, preview.stderr);
-  assert.equal(preview.stdout.includes('fixture-key'), false);
   const plan = JSON.parse(preview.stdout);
-  assert.equal(plan.endpoint, endpoint);
-  assert.deepEqual(plan.jobs.map(({ model }) => model), [
-    'local-model',
-    'explicit-model',
-  ]);
-
-  const override = 'http://localhost:3031/v1/chat/completions';
-  const fakeFetch = `globalThis.fetch = async (url, request) => {
-    if (url !== ${JSON.stringify(override)} ||
-        request.headers.Authorization !== 'Bearer fixture-key') {
-      throw new Error('Unexpected request');
-    }
-    return Response.json({
-      choices: [{ finish_reason: 'stop', message: { content: 'Done' } }],
-    });
-  };`;
-  const sent = spawnSync(
-    process.execPath,
-    [
-      '--import',
-      `data:text/javascript,${encodeURIComponent(fakeFetch)}`,
-      entrypoint,
-      '--endpoint',
-      override,
-      '--send',
-    ],
-    {
-      encoding: 'utf8',
-      input,
-      env: {
-        ...env,
-        OMNI_9ROUTER_MODEL: 'shell-model',
-        OMNI_9ROUTER_URL: 'http://localhost:3032/v1/chat/completions',
-      },
-    }
-  );
-  assert.equal(sent.status, 0, sent.stderr || sent.stdout);
-  assert.equal(sent.stdout.includes('fixture-key'), false);
-  assert.deepEqual(
-    JSON.parse(sent.stdout).results.map(({ requestedModel }) => requestedModel),
-    ['shell-model', 'explicit-model']
-  );
+  assert.equal(plan.endpoint, fixtureEndpoint);
+  assert.equal(plan.jobs[0].model, 'existing-model');
 });
 
 test('sends each job with the explicit route or Codex by default', async () => {

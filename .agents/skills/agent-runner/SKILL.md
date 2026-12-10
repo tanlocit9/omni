@@ -1,12 +1,12 @@
 ---
 name: agent-runner
-description: Estimate and split work from a short prompt, or run scoped text jobs through a local 9Router gateway. Use for pre-run work estimates, requested 9Router calls, and parallel model comparisons, including read-only Omni reviews.
+description: Estimate and split work from a short prompt, or run scoped text jobs through a model gateway. Use for pre-run estimates, requested parallel model runs, and read-only Omni reviews.
 ---
 
 # Agent Runner
 
-Estimate work locally and run bounded text jobs through 9Router. Codex owns
-repository edits, local verification, integration, and the final answer.
+Estimate work locally and run bounded text jobs through a model gateway.
+Codex owns repository edits, local verification, integration, and the final answer.
 
 ## Estimate the work
 
@@ -26,9 +26,9 @@ docs when available and keep the estimate proportional to the request.
 
 For an estimate-only request, return the estimate without invoking the runner.
 
-## Split jobs for 9Router
+## Split jobs for the model gateway
 
-For a 9Router run, split the work into independent text jobs that can be
+For a gateway run, split the work into independent text jobs that can be
 answered from the supplied context. Give each job a goal, relevant excerpts or
 inputs, and an acceptance criterion. The runner sends those prompts and collects
 the model responses.
@@ -38,8 +38,8 @@ A fully specified request to run text prompts can go straight to input preparati
 ## Prepare the input
 
 Use a UTF-8 JSON file outside the worktree or pipe the JSON through stdin.
-Choose a unique `role` and provide a user `prompt`. Set `model` explicitly
-when the user requests another route, and supply `systemPrompt` when useful.
+Choose a unique `role` and provide a user `prompt`. Supply `systemPrompt` when
+useful. Every job in a run uses the model configured in `.env`.
 
 ```json
 [
@@ -57,29 +57,29 @@ when the user requests another route, and supply `systemPrompt` when useful.
 
 The runner accepts 1–8 jobs, up to 64 KiB of input JSON and 24 KiB per prompt.
 The legacy `{"backend":{"model":"…","prompt":"…"},"ui":{"model":"…","prompt":"…"}}`
-format still requires explicit routes and uses the existing Omni review system
-prompt.
+format uses the existing Omni review system prompt. Explicit job models must
+match `.env`.
 
 For a repository review, follow the repo instructions and include only the
 relevant excerpts, file paths, and contract context. Keep secrets, private
 data, full diffs, and unrelated files out of the payload. Check gateway-side
 fallback settings when the underlying model identity matters.
 
-## Configure the local gateway
+## Configure the model gateway
 
-Use Node.js 22 or later. Copy [`.env.example`](.env.example) to `.env` in
-this skill directory and fill in the values locally. The runner loads this
-optional UTF-8 file automatically. Git ignores `.env`. Keep the key out of
-prompts and task JSON.
+Use Node.js 22 or later. The UTF-8 `.env` in this skill directory is the
+only source of gateway configuration, including for dry-run. The file must
+contain these three settings:
 
-- `OMNI_9ROUTER_API_KEY` is required for `--send`.
-- `OMNI_9ROUTER_MODEL` sets the default route for jobs in the array format.
-  An explicit job `model` takes precedence. The built-in route is `Codex`.
-- `OMNI_9ROUTER_URL` sets the gateway URL. The built-in URL is
-  `http://127.0.0.1:20128/v1/chat/completions`. The `--endpoint` flag takes
-  precedence.
+- `OMNI_MODEL_GATEWAY_API_KEY` is the gateway credential.
+- `OMNI_MODEL_GATEWAY_MODEL` is the route for every job in the run.
+- `OMNI_MODEL_GATEWAY_URL` is the full chat completions URL of a local or remote gateway.
 
-Shell environment variables take precedence over values in `.env`.
+The runner accepts the previous setting names within the same `.env`. Shell
+variables and command-line arguments cannot override the file. If `.env` is
+missing or a setting is missing or invalid, stop and tell the user what to fix.
+Point them to [`.env.example`](.env.example) as needed. Never print the key,
+copy credentials into prompts, or silently create or edit `.env`.
 
 ## Run and check the results
 
@@ -89,10 +89,10 @@ Shell environment variables take precedence over values in `.env`.
    node .agents/skills/agent-runner/scripts/run.mjs --input task.json
    ```
 
-   A custom endpoint must be a full loopback HTTP(S) URL ending in
-   `/chat/completions`, without credentials,
-   query parameters, or fragments. Dry-run prints the endpoint, roles, model
-   routes, and prompt byte counts without contacting the gateway.
+   The endpoint must be a full HTTP(S) URL ending in `/chat/completions`.
+   Embedded credentials, query parameters, and fragments are rejected. Dry-run
+   validates `.env` and prints the endpoint, roles, model routes, and prompt
+   byte counts without contacting the gateway.
 2. Before adding `--send`, obtain approval for the exact prompt text
    (including any system prompt), endpoint, and model routes unless the user
    already approved that content and those destinations. The gateway can

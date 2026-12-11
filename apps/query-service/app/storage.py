@@ -1,9 +1,12 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+import asyncio
+from collections.abc import Callable
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
+from minio.error import S3Error
 from py_common.storage.adapters import create_minio_client
 from py_common.storage.adapters.minio import MinioStorageAdapter
 from py_common.storage.global_metadata import (
@@ -13,6 +16,7 @@ from py_common.storage.global_metadata import (
 )
 from py_common.storage.providers import StorageProvider
 from py_common.storage.registry import StorageProviderRegistry
+from urllib3.exceptions import HTTPError
 
 from app.models import DatasetRef
 from app.settings import QueryServiceSettings
@@ -40,12 +44,23 @@ class DatasetResolver:
         reader: GlobalMetadataReader,
         settings: QueryServiceSettings,
         parquet_storage=None,
+        stat_version: Callable[[str, str], str | None] | None = None,
     ) -> None:
         self._reader = reader
         self._settings = settings
         self._parquet_storage = parquet_storage
+        self._stat_version = stat_version
 
     async def resolve_many(self, refs: list[DatasetRef]) -> list[ResolvedDataset]:
+        resolved = await self.resolve_metadata_many(refs)
+        return [
+            await self.load_resolved(ref.dataset, item)
+            for ref, item in zip(refs, resolved, strict=True)
+        ]
+
+    async def resolve_metadata_many(
+        self, refs: list[DatasetRef]
+    ) -> list[ResolvedDataset]:
         document = await self._reader.read()
         resolved = []
         for ref in refs:
@@ -56,7 +71,6 @@ class DatasetResolver:
                 raise ValueError(
                     f"Dataset {ref.dataset!r} current version no longer matches request"
                 )
-            frame = None
             if getattr(manifest, "canonicalPath", None) is not None:
                 if self._settings.query_storage_scheme != "s3":
                     raise ValueError(
@@ -65,32 +79,72 @@ class DatasetResolver:
                     )
                 if self._parquet_storage is None:
                     raise ValueError("Snapshot validation is unavailable")
-                frame = await self._parquet_storage.read_bound_dataframe(
-                    ref.dataset, manifest, manifest.dataVersion
-                )
-                if manifest.workScope or manifest.workProofs:
-                    from py_common.storage.work_rows import select_rows
-
-                    scopes = [p["workScope"] for p in manifest.workProofs] or [
-                        manifest.workScope
-                    ]
-                    keys = {
-                        tuple(sorted(k.items()))
-                        for scope in scopes
-                        for k in scope["rowKeys"]
-                    }
-                    frame = select_rows(
-                        ref.dataset, frame, {"rowKeys": [dict(k) for k in sorted(keys)]}
-                    )
             resolved.append(
                 ResolvedDataset(
                     view_name=ref.view_name,
                     manifest=manifest,
                     paths=[self._physical_path(manifest.path)],
-                    frame=frame,
                 )
             )
         return resolved
+
+    async def load_resolved(
+        self, dataset: str, resolved: ResolvedDataset
+    ) -> ResolvedDataset:
+        manifest = resolved.manifest
+        if getattr(manifest, "canonicalPath", None) is None:
+            return resolved
+        frame = await self._parquet_storage.read_bound_dataframe(
+            dataset, manifest, manifest.dataVersion
+        )
+        if manifest.workScope or manifest.workProofs:
+            from py_common.storage.work_rows import select_rows
+
+            scopes = [proof["workScope"] for proof in manifest.workProofs] or [
+                manifest.workScope
+            ]
+            keys = {
+                tuple(sorted(row_key.items()))
+                for scope in scopes
+                for row_key in scope["rowKeys"]
+            }
+            frame = select_rows(
+                dataset, frame, {"rowKeys": [dict(key) for key in sorted(keys)]}
+            )
+        return replace(resolved, frame=frame)
+
+    def cache_coordinates(
+        self, datasets: list[ResolvedDataset]
+    ) -> set[tuple[str, str]]:
+        coordinates: set[tuple[str, str]] = set()
+        if self._stat_version is None:
+            return coordinates
+        for dataset in datasets:
+            manifest = dataset.manifest
+            if not manifest.canonicalPath or not manifest.storageVersionId:
+                return set()
+            coordinates.add((manifest.path, manifest.storageVersionId))
+            for proof in manifest.workProofs:
+                version = proof.get("storageVersionId")
+                if not version:
+                    return set()
+                coordinates.add((manifest.path, version))
+        return coordinates
+
+    async def cached_bytes_available(self, coordinates: set[tuple[str, str]]) -> bool:
+        """Check all immutable objects behind a previously validated cache entry."""
+        if not coordinates or self._stat_version is None:
+            return False
+        for path, version in sorted(coordinates):
+            try:
+                actual_version = await asyncio.to_thread(
+                    self._stat_version, path, version
+                )
+            except OSError, HTTPError, S3Error:
+                return False
+            if actual_version != version:
+                return False
+        return True
 
     def _physical_path(self, logical_path: str) -> str:
         if logical_path.startswith("/") or ".." in logical_path.split("/"):
@@ -216,4 +270,14 @@ def build_metadata_services(
         snapshot_paths=settings.stock_data_paths,
     )
     reader = metadata_reader(settings)
-    return DatasetResolver(reader, settings, parquet), DatasetCatalogService(reader)
+    client = create_minio_client(settings.minio)
+
+    def stat_version(path: str, version: str) -> str | None:
+        return client.stat_object(
+            settings.minio.bucket, path, version_id=version
+        ).version_id
+
+    return (
+        DatasetResolver(reader, settings, parquet, stat_version),
+        DatasetCatalogService(reader),
+    )

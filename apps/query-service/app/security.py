@@ -15,6 +15,17 @@ class ValidatedSql:
     sql: str
     root_kind: str
 
+    def supports_result_cache(self) -> bool:
+        if self.root_kind not in {"select", "union"}:
+            return False
+        statement = parse(self.sql, read="duckdb")[0]
+        if statement.find(exp.TableSample):
+            return False
+        return all(
+            type(function) in {exp.Count, exp.Max, exp.Min, exp.Sum, exp.Avg}
+            for function in statement.find_all(exp.Func)
+        )
+
 
 _ALLOWED_ROOTS = {"select", "union", "describe", "explain", "show"}
 _FORBIDDEN_NODE_KEYS = {

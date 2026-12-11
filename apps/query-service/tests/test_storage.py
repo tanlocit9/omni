@@ -136,6 +136,7 @@ async def test_scoped_query_filters_ready_rows_and_keeps_the_validated_buffer(
         },
         coverageDates=["2026-11-02"],
         canonicalPath=original.path,
+        storageVersionId="first",
     )
     document = replace(document, datasets=[replace(section, partitions=[proof])])
     if aggregate:
@@ -144,16 +145,18 @@ async def test_scoped_query_filters_ready_rows_and_keeps_the_validated_buffer(
             workScope=None,
             workProofs=[
                 {
+                    "storageVersionId": "first",
                     "workScope": {
                         "atomicWorkId": "work:" + "a" * 64,
                         "rowKeys": [{"date": "2026-11-02"}],
-                    }
+                    },
                 },
                 {
+                    "storageVersionId": "second",
                     "workScope": {
                         "atomicWorkId": "work:" + "b" * 64,
                         "rowKeys": [{"date": "2026-11-03"}],
-                    }
+                    },
                 },
             ],
         )
@@ -165,14 +168,32 @@ async def test_scoped_query_filters_ready_rows_and_keeps_the_validated_buffer(
         }
     )
     parquet = AsyncMock(read_bound_dataframe=AsyncMock(return_value=checked))
+    inspected = []
+
+    def stat_version(path, version):
+        inspected.append((path, version))
+        return None if version == "missing" else version
+
     resolver = DatasetResolver(
         AsyncMock(read=AsyncMock(return_value=document)),
         QueryServiceSettings(query_storage_scheme="s3"),
         parquet,
+        stat_version,
     )
-    resolved = await resolver.resolve_many(
-        [DatasetRef(dataset="eod", partition={"exchange": "hose"})]
+    ref = DatasetRef(dataset="eod", partition={"exchange": "hose"})
+    [metadata] = await resolver.resolve_metadata_many([ref])
+    assert metadata.manifest == proof
+    assert metadata.frame is None
+    assert await resolver.cached_bytes_available(resolver.cache_coordinates([metadata]))
+    assert inspected == (
+        [(proof.path, "first"), (proof.path, "second")]
+        if aggregate
+        else [(proof.path, "first")]
     )
+    parquet.read_bound_dataframe.assert_not_awaited()
+    assert not await resolver.cached_bytes_available({(proof.path, "missing")})
+
+    resolved = await resolver.resolve_many([ref])
     assert resolved[0].frame["close"].tolist() == ([10, 20] if aggregate else [10])
     parquet.read_bound_dataframe.assert_awaited_once_with("eod", proof, HASH)
 

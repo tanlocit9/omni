@@ -1,4 +1,5 @@
 import asyncio
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -18,9 +19,24 @@ SCHEMA_HASH = "sha256:" + "b" * 64
 class FakeResolver:
     def __init__(self, dataset: ResolvedDataset) -> None:
         self.dataset = dataset
+        self.loads = 0
 
-    async def resolve_many(self, refs: list[DatasetRef]) -> list[ResolvedDataset]:
+    async def resolve_metadata_many(
+        self, refs: list[DatasetRef]
+    ) -> list[ResolvedDataset]:
         return [self.dataset]
+
+    async def load_resolved(
+        self, dataset: str, resolved: ResolvedDataset
+    ) -> ResolvedDataset:
+        self.loads += 1
+        return resolved
+
+    def cache_coordinates(self, datasets):
+        return {("fixture.parquet", "v1")}
+
+    async def cached_bytes_available(self, coordinates: set[tuple[str, str]]) -> bool:
+        return True
 
 
 class CollectingAuditSink:
@@ -287,9 +303,8 @@ async def test_query_cache_is_optional_and_evicts_without_reusing_another_sql(
         tmp_path, query_cache_max_entries=capacity, query_max_concurrency=1
     )
     executor = CountingExecutor(settings)
-    manager = QueryManager(
-        FakeResolver(_dataset(tmp_path)), executor, settings, CollectingAuditSink()
-    )
+    resolver = FakeResolver(_dataset(tmp_path))
+    manager = QueryManager(resolver, executor, settings, CollectingAuditSink())
     await manager.start()
     await manager.start()  # Repeated startup must not create extra worker pools.
     try:
@@ -305,6 +320,58 @@ async def test_query_cache_is_optional_and_evicts_without_reusing_another_sql(
             await _wait_for_state(manager, record.query_id, QueryState.SUCCEEDED)
             assert manager.result(record.query_id)[1].rows == [{"code": "VCB"}]
         assert executor.calls == expected_calls
+        assert resolver.loads == expected_calls
+    finally:
+        await manager.stop()
+
+
+@pytest.mark.asyncio
+async def test_query_cache_checks_current_binding_and_scopes_hits_by_actor(tmp_path):
+    class VerifiedResolver(FakeResolver):
+        binding_available = True
+        bytes_missing = False
+
+        async def cached_bytes_available(self, coordinates):
+            return self.binding_available
+
+        async def load_resolved(self, dataset, resolved):
+            if self.bytes_missing:
+                raise FileNotFoundError("immutable fixture missing")
+            return await super().load_resolved(dataset, resolved)
+
+    settings = _settings(tmp_path, query_max_concurrency=2)
+    resolver = VerifiedResolver(_dataset(tmp_path))
+    manager = QueryManager(
+        resolver, SuccessfulExecutor(settings), settings, CollectingAuditSink()
+    )
+    request = QueryRequest(
+        sql="SELECT * FROM eod", datasets=[DatasetRef(dataset="eod")]
+    )
+
+    async def submit(actor: str):
+        record = await manager.submit(request, actor)
+        await _wait_for_state(manager, record.query_id, QueryState.SUCCEEDED)
+
+    await manager.start()
+    try:
+        await asyncio.gather(submit("owner"), submit("owner"))
+        assert resolver.loads == 1
+        await submit("other")
+        assert resolver.loads == 2
+        resolver.dataset = replace(
+            resolver.dataset,
+            manifest=replace(
+                resolver.dataset.manifest, dataVersion="sha256:" + "c" * 64
+            ),
+        )
+        await submit("owner")
+        assert resolver.loads == 3
+        resolver.binding_available = False
+        await submit("owner")
+        assert resolver.loads == 4
+        resolver.bytes_missing = True
+        record = await manager.submit(request, "owner")
+        await _wait_for_state(manager, record.query_id, QueryState.FAILED)
     finally:
         await manager.stop()
 
@@ -344,7 +411,7 @@ async def test_reader_failure_finishes_without_exposing_internal_error_or_result
     settings = _settings(tmp_path)
     audit = CollectingAuditSink()
     resolver = AsyncMock()
-    resolver.resolve_many.side_effect = RuntimeError("internal reader detail")
+    resolver.resolve_metadata_many.side_effect = RuntimeError("internal reader detail")
     manager = QueryManager(resolver, SuccessfulExecutor(settings), settings, audit)
     await manager.start()
     try:

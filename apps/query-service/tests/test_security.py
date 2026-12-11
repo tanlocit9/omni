@@ -30,3 +30,17 @@ def test_rejects_side_effects_and_physical_sources(sql: str) -> None:
 def test_rejects_undeclared_table() -> None:
     with pytest.raises(SqlRejectedError, match="undeclared"):
         validate_read_only_sql("SELECT * FROM secrets", {"eod"})
+
+
+@pytest.mark.parametrize(
+    "sql, cacheable",
+    [
+        ("SELECT code FROM eod ORDER BY code", True),
+        ("SELECT count(*) FROM eod", True),
+        ("SELECT random() FROM eod", False),
+        ("SELECT current_timestamp FROM eod", False),
+        ("SELECT * FROM eod TABLESAMPLE 10 PERCENT", False),
+    ],
+)
+def test_result_cache_excludes_volatile_sql(sql, cacheable):
+    assert validate_read_only_sql(sql, {"eod"}).supports_result_cache() == cacheable

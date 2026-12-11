@@ -7,6 +7,7 @@ import logging
 import uuid
 from collections import OrderedDict
 from contextlib import suppress
+from weakref import WeakValueDictionary
 
 from app.audit import AuditSink, QueryAuditEvent
 from app.executor import DuckDBExecutor, QueryPayload
@@ -14,7 +15,7 @@ from app.models import QueryRequest, QueryState, QueryStatusResponse
 from app.query_store import QueryStore, StoredQuery
 from app.security import SqlRejectedError, validate_read_only_sql
 from app.settings import QueryServiceSettings
-from app.storage import DatasetResolver
+from app.storage import DatasetResolver, ResolvedDataset
 
 logger = logging.getLogger(__name__)
 
@@ -44,7 +45,9 @@ class QueryManager:
         self._worker_id = str(uuid.uuid4())
         self._workers: list[asyncio.Task[None]] = []
         self._stopping = asyncio.Event()
-        self._cache: OrderedDict[str, QueryPayload] = OrderedDict()
+        self._cache: OrderedDict[str, tuple[QueryPayload, int]] = OrderedDict()
+        self._cache_bytes = 0
+        self._cache_locks = WeakValueDictionary[str, asyncio.Lock]()
 
     async def start(self) -> None:
         if self._workers:
@@ -141,7 +144,8 @@ class QueryManager:
         data_versions: dict[str, str] = {}
         error: str | None = None
         try:
-            datasets = await self._resolver.resolve_many(record.request.datasets)
+            refs = record.request.datasets
+            datasets = await self._resolver.resolve_metadata_many(refs)
             scan_bytes = sum(item.manifest.totalBytes for item in datasets)
             if scan_bytes > self._settings.query_max_scan_bytes:
                 raise ValueError("Query exceeds the configured scan limit")
@@ -152,29 +156,13 @@ class QueryManager:
                 record.request.row_limit or self._settings.query_default_row_limit,
                 self._settings.query_max_row_limit,
             )
-            cache_key = self._cache_key(record, row_limit, data_versions)
-            payload = self._cache.get(cache_key)
-            if payload is None:
-                try:
-                    payload = await asyncio.wait_for(
-                        self._executor.execute(
-                            record.query_id,
-                            record.validated_sql,
-                            datasets,
-                            record.request.parameters,
-                            row_limit,
-                        ),
-                        timeout=self._settings.query_timeout_seconds,
-                    )
-                except TimeoutError:
-                    self._executor.cancel(record.query_id)
-                    state = QueryState.TIMED_OUT
-                    error = "Query exceeded the configured timeout"
-                else:
-                    state = QueryState.SUCCEEDED
-                    self._store_cache(cache_key, payload)
+            try:
+                payload = await self._execute_claim(record, datasets, row_limit)
+            except TimeoutError:
+                self._executor.cancel(record.query_id)
+                state = QueryState.TIMED_OUT
+                error = "Query exceeded the configured timeout"
             else:
-                self._cache.move_to_end(cache_key)
                 state = QueryState.SUCCEEDED
         except asyncio.CancelledError:
             self._executor.cancel(record.query_id)
@@ -226,24 +214,101 @@ class QueryManager:
             )
         )
 
+    async def _execute_claim(
+        self, record: StoredQuery, datasets: list[ResolvedDataset], row_limit: int
+    ) -> QueryPayload:
+        coordinates = self._resolver.cache_coordinates(datasets)
+        if (
+            not coordinates
+            or not self._settings.query_cache_max_entries
+            or not record.validated_sql.supports_result_cache()
+        ):
+            return await self._load_and_execute(record, datasets, row_limit)
+        key = self._cache_key(record, row_limit, datasets)
+        lock = self._cache_locks.setdefault(key, asyncio.Lock())
+        async with lock:
+            entry = self._cache.get(key)
+            if entry is not None and await self._resolver.cached_bytes_available(
+                coordinates
+            ):
+                if key in self._cache:
+                    self._cache.move_to_end(key)
+                return entry[0]
+            payload = await self._load_and_execute(record, datasets, row_limit)
+            self._store_cache(key, payload)
+            return payload
+
+    async def _load_datasets(
+        self, record: StoredQuery, datasets: list[ResolvedDataset]
+    ) -> list[ResolvedDataset]:
+        return [
+            await self._resolver.load_resolved(ref.dataset, dataset)
+            for ref, dataset in zip(record.request.datasets, datasets, strict=True)
+        ]
+
+    async def _load_and_execute(
+        self, record: StoredQuery, datasets: list[ResolvedDataset], row_limit: int
+    ) -> QueryPayload:
+        return await self._execute(
+            record, await self._load_datasets(record, datasets), row_limit
+        )
+
+    async def _execute(
+        self, record: StoredQuery, datasets: list[ResolvedDataset], row_limit: int
+    ) -> QueryPayload:
+        return await asyncio.wait_for(
+            self._executor.execute(
+                record.query_id,
+                record.validated_sql,
+                datasets,
+                record.request.parameters,
+                row_limit,
+            ),
+            timeout=self._settings.query_timeout_seconds,
+        )
+
     @staticmethod
     def _cache_key(
-        record: StoredQuery, row_limit: int, data_versions: dict[str, str]
+        record: StoredQuery, row_limit: int, datasets: list[ResolvedDataset]
     ) -> str:
         identity = {
+            "actor": record.actor,
             "sql": record.validated_sql.sql,
             "parameters": record.request.parameters,
             "rowLimit": row_limit,
-            "dataVersions": data_versions,
+            "datasets": [
+                {
+                    "ref": ref.model_dump(),
+                    "view": item.view_name,
+                    "paths": item.paths,
+                    "version": item.manifest.dataVersion,
+                    "schema": item.manifest.schemaHash,
+                    "storageVersion": getattr(item.manifest, "storageVersionId", None),
+                    "workScope": getattr(item.manifest, "workScope", None),
+                    "workProofs": getattr(item.manifest, "workProofs", []),
+                }
+                for ref, item in zip(record.request.datasets, datasets, strict=True)
+            ],
         }
         return hashlib.sha256(
             json.dumps(identity, sort_keys=True, default=str).encode()
         ).hexdigest()
 
     def _store_cache(self, key: str, payload: QueryPayload) -> None:
-        if self._settings.query_cache_max_entries == 0:
+        weight = len(payload.arrow) + len(
+            json.dumps(payload.rows, default=str).encode("utf-8")
+        )
+        if weight > self._settings.query_max_result_bytes:
             return
-        self._cache[key] = payload
+        previous = self._cache.get(key)
+        if previous is not None:
+            self._cache_bytes -= previous[1]
+        self._cache[key] = (payload, weight)
+        self._cache_bytes += weight
         self._cache.move_to_end(key)
-        while len(self._cache) > self._settings.query_cache_max_entries:
-            self._cache.popitem(last=False)
+        while (
+            len(self._cache) > self._settings.query_cache_max_entries
+            or self._cache_bytes > self._settings.query_max_result_bytes
+        ):
+            _, (_, evicted_weight) = self._cache.popitem(last=False)
+            self._cache_bytes -= evicted_weight

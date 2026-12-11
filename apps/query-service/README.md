@@ -14,6 +14,13 @@ scan route in app/api.py. Use `nx run query-service:sync` and
 includes it with HMR; the current Docker application Compose file does not.
 Configure private Platform proof API access and storage credentials server-side.
 
+The [P15-I3 implementation checkpoint](../../docs/plans/032-indicators-correctness-scale-and-query.md#first-implementation-checkpoint)
+adds a process-local result cache for eligible SQL over immutable versions.
+Each hit resolves current READY metadata and checks the exact stored versions
+before reusing a result calculated from validated bytes. The ordinary read
+path applies when immutable coordinates are unavailable. Retained runtime
+performance verification is pending.
+
 Discovery and row resolution use PostgreSQL-only registered proofs. Reads validate
 logical work/date/version and the exact bytes supplied to DuckDB; missing evidence
 or API/byte failure is unavailable/error, never legacy JSON fallback. Current

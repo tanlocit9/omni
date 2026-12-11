@@ -30,6 +30,15 @@ Analyzer validates Parquet before eligible READY, exact lineage and prior
 accepted versions are preserved. Query Service and Console consume approved
 results. No direct worker DB or retired JSON fallback.
 
+Research visualization may start offline alongside algorithm development,
+using disposable fixtures and point-in-time replay. Production Console and
+Query contracts remain separately gated. Define a channel-neutral structured
+report with version, event identity, exact lineage, units and explicit missing
+evidence; render previews independently of delivery. Analyzer owns research
+facts, not Telegram formatting or API calls. Telegram delivery is deferred
+and requires an approved adapter, authorization, deduplication and retry policy.
+No new notification service or transport contract is approved.
+
 ## Alternatives
 
 Extending directional Signal enum conflates direction and entry suitability.

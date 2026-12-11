@@ -43,6 +43,120 @@ Estimates total 26–41 person-days, not commitments. MS-01..05 precede MS-06..0
 Market Wave can proceed independently after approval. Logistic regression and
 Markov follow empirical baselines. DCA, intraday and automated orders are excluded.
 
+### Console and report delivery amendment
+
+All tasks remain proposed and unscheduled. MS-09 is split into early offline
+research visualization and later production UI; MS-10 is additive. Estimates
+above exclude additional UI prototype and reporting effort; re-estimate after
+inspection of existing Console components and contracts.
+
+| Task | Deliverable and acceptance | Dependency |
+| --- | --- | --- |
+| MS-09A | Market Structure Chart: adjusted/raw price basis and units, confirmed swing markers, support/resistance bands, HH/HL/LH/LL, entry/target/invalidation overlays; accessible table alternative and as-of cutoff. | MS-03..05 for offline prototype; MS-08 for production |
+| MS-09B | Research Lab: compare trailing extrema, pivot and causal ZigZag; parameter controls, versioned runs, replay slider, confirmation delay, prefix invariance, sample counts and outcome distributions. Use disposable fixtures/results; no production write or future leakage. | Start alongside MS-03; add MS-04..07 results as available |
+| MS-09C | Entry Scanner: filter by exchange, liquidity, setup status, strategy, freshness and risk/reward; sortable results, explainable ranking, drill-down to chart and evidence. No unvalidated probability ranking. | MS-06..07 offline; MS-08 production |
+| MS-10A | Channel-neutral structured report with explicit units, as-of date, instrument identity, setup ID/status, strategy/version, input lineage, structure, zones, barriers, reasons, historical evidence and missing states. | MS-06; evidence added after MS-07 |
+| MS-10B | Render compact plain text and Telegram-compatible preview, copy manually from Console; escape markup, deterministic formatting, no secrets, no fabricated metrics. | MS-10A |
+| MS-10C | Telegram delivery: deferred, separate owner approval, inspect existing notification capabilities before deciding adapter ownership. | MS-10B and approved runtime contract |
+
+Console information architecture: Scanner overview -> instrument detail/chart ->
+Research Lab replay. Desktop chart plus detail panel; narrow viewport stacked
+chart and evidence. Show loading, empty, stale, partial, error and insufficient
+data states. Preserve keyboard navigation, non-color status cues, chart/table
+alternatives, URL filters and reproducible run identity. Reuse existing design
+system and chart library where feasible; no new dependency or route contract
+approved. Inspect actual Console routes/components before implementation.
+Research prototype may use a disposable local harness rather than production
+Console; no browser-to-storage or browser-to-Kafka access.
+
+Report candidate fields (offline, not a transport contract): report_version
+string, event_id string, setup_id string, instrument_id string, as_of date,
+generated_at timestamp, event_type enum, setup_status enum, strategy_version
+string, input_versions map, price_basis enum, currency string, price_unit
+string, current_price nullable decimal, entry_low/high nullable decimal,
+target/invalidation nullable decimal, reward_risk nullable decimal ratio with
+reference entry and cost assumption, structure_state enum, zones list,
+reason_codes list, evidence nullable object (horizon, eligible/resolved counts,
+outcome rates, uncertainty and cost assumptions), freshness/status enum.
+Null values render as unavailable, never zero. Keep report identity stable
+for identical event/version; distinguish event occurrence from render time.
+
+Candidate events SETUP_DETECTED, SETUP_CONFIRMED, ENTRY_ZONE_REACHED,
+SETUP_INVALIDATED, TARGET_REACHED, DAILY_DIGEST. EOD-only events describe
+observed daily bars, not live alerts or fills. Same-bar ambiguity stays explicit.
+Digest has its own identity and cutoff. Delivery later needs deduplication,
+retry/backoff, rate limits, destination authorization, opt-in, secret handling
+and audit; no Telegram API calls in Analyzer. No notification service mandated.
+
+Example preview (synthetic, prices in VND thousands per share):
+
+```text
+Omni | GMD | SUPPORT_REBOUND_V1 | WATCHING
+As of: illustrative only
+Price: 47.80 | Structure: Sideways
+Support: 46.80–47.50 | Resistance: 49.50–50.00
+Entry zone: 47.00–47.50 | Target: 49.50 | Invalidation: 46.00
+Reward/Risk: 2.50 at 47.00, before costs
+Evidence: insufficient data
+Reason: near prior support; rebound not confirmed
+Research only; not an order or recommendation.
+```
+
+Verify chart cutoff, confirmation date vs pivot date, price basis, missing data,
+keyboard and narrow viewport; scanner filters/sort and stale states; golden
+message snapshots, escaping, length, nulls, deterministic identity and ambiguous
+outcomes. No live delivery tests until approved.
+
+### Architecture evolution (conceptual, not deployed)
+
+```mermaid
+flowchart TD
+ subgraph BEFORE["Before - existing analytical direction"]
+ A[EOD] --> B[Indicators]
+ B --> C[Directional Signals]
+ C --> D[Console]
+ end
+ subgraph AFTER["After - proposed entry research"]
+ E[EOD] --> F[Indicators]
+ E --> G[Market Structure]
+ F --> H[Entry Setup]
+ G --> H
+ W[Market Wave - optional] -.-> H
+ H --> I[Historical Evaluation]
+ H --> J[Structured Report]
+ I --> J
+ G --> K[Research Lab]
+ I --> K
+ J --> L[Scanner and Chart]
+ J --> M[Message Preview]
+ M -.-> N[Telegram - deferred]
+ end
+```
+
+### Implementation dependencies (proposed)
+
+```mermaid
+flowchart TD
+ A[MS-01 Data] --> B[MS-02 Volatility]
+ B --> C[MS-03 Swings]
+ C --> D[MS-04 Zones]
+ D --> E[MS-05 Structure]
+ E --> F[MS-06 Setup]
+ F --> G[MS-07 Evaluation]
+ C --> R[MS-09B Offline Lab]
+ D --> R
+ G --> R
+ F --> Q[MS-10A Report]
+ Q --> T[MS-10B Preview]
+ G --> H{Owner approval}
+ H --> I[MS-08 Publication]
+ I --> J[MS-09A/C Production UI]
+ T -.-> U[MS-10C Telegram - deferred]
+```
+
+Solid arrows denote prerequisites; dashed edges denote optional/deferred work.
+Telegram requires separate approval; the diagram does not authorize delivery.
+
 ### Candidate feature and DTO inventory
 
 All fields are disposable local research candidates, not persisted or transport

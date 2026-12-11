@@ -1,5 +1,20 @@
 # Omni Release Notes
 
+## 2026-12-09 - Split Indicators increments and defer multi-replica work
+
+[Plan 032](docs/plans/032-indicators-correctness-scale-and-query.md) registers
+P15-I1 replay, P15-I2 backfill efficiency and P15-I3 query caching as
+approval-gated work. I3 can run independently of the compute path. The
+former scale slice moves to
+[TD-011](docs/technical-debt/011-deferred-observability-capacity-and-realtime.md#indicator-horizontal-scale).
+
+## 2026-12-09 - Plan Indicators correctness, scale and query
+
+[Plan 032](docs/plans/032-indicators-correctness-scale-and-query.md) records
+the current source baseline and proposes replay parity and measurement,
+followed by less repeated computation and I/O, version-aware query caching
+and multi-replica publication verification.
+
 ## 2026-12-10 - Sync VSDC listings from Omni Console
 
 **Operations → Listings → Sync Listings** queues VSDC acquisition. Ingestor

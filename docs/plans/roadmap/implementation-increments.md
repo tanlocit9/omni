@@ -367,6 +367,9 @@ See [`automation-rules.md`](automation-rules.md) for allowed statuses, execution
 | P14-I10 | Output metadata registration and execution watchdog                | completed            | critical | [P14-I9]              | [P14-I11]                                                | [apps/core, apps/analyzer, apps/ingestor, apps/query-service, apps/omni-console, libs/py-common, libs/contracts, database, configs, docs] | autonomous        | false                   | null                                      | null                                     |
 | P14-I11 | VSDC listing sync and historical metadata                          | verification_pending | high     | [P14-I10]             | [P14-I12]                                                | [apps/core, apps/ingestor, apps/omni-console, libs/contracts, libs/py-common, configs, database, docs]                                       | approval_required | true                    | null                                      | null                                     |
 | P14-I12 | Listing-aware historical EOD admission                             | pending              | high     | [P14-I11]             | []                                                       | [apps/core, docs]                                                                                                                        | approval_required | true                    | null                                      | null                                     |
+| P15-I1  | Indicators replay parity and baseline | in_progress | high | [] | [P15-I2] | [apps/analyzer, apps/core] | approval_required | true | null | null |
+| P15-I2  | Indicators same-symbol backfill efficiency | pending | high | [P15-I1] | [] | [apps/analyzer, libs/py-common] | approval_required | true | null | null |
+| P15-I3  | Version-aware Query Service cache | verification_pending | high | [] | [] | [apps/query-service] | approval_required | true | null | null |
 
 I7 local completion — 2026-10-25: source-bound gate PASS 8/8, 444 tests /
 67 suites, ten migration/upgrade/concurrency cases and all 31 critical Java
@@ -693,6 +696,13 @@ Each phase file must express its increments with the template in [`templates/inc
 Do not combine a data contract migration, scheduler concurrency change, deployment authority change, or UI feature in one pull request.
 
 ## Field/DTO impact and task boundaries
+
+[Plan 032](../032-indicators-correctness-scale-and-query.md#implementation-increments)
+defines P15-I1 through P15-I3. P15-I3 is isolated to Query Service and may
+run alongside the Analyzer work after approval while its fixtures use the
+existing READY contract. The primary agent owns shared planning docs.
+[TD-011](../../technical-debt/011-deferred-observability-capacity-and-realtime.md#indicator-horizontal-scale)
+owns the deferred multi-replica work under the existing P12 sequence.
 
 [Plan 031 — Market Waves and Technical Setups](../031-market-waves-and-technical-setups.md)
 is an unscheduled proposal. Its work items have no registry IDs, dependency

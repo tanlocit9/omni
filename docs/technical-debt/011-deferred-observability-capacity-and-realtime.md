@@ -18,6 +18,28 @@ Type: deferred feature / operational hardening. Status: DEFERRED. Priority: cond
 
 Existing source, completed milestones, and historical verification remain intact. Phase 10/11/12 registry IDs retain their implementation/evidence states, but their execution mode is owner-gated; they are not autonomous active work. Proposed dependency order is retained as design context only.
 
+## Indicator horizontal scale
+
+The former Plan 032 scale slice is deferred with P12 under
+[Plan 027](../plans/027-concurrent-workers-and-writer-batching.md) and
+[TD-009](009-python-kafka-worker-throughput-and-offset-safety.md).
+Revisit it after P15-I1 produces representative replay and timing evidence
+and P15-I2 establishes the write path. Existing P12 prerequisites and owner
+approval still govern activation. The Query Service cache increment is
+independent.
+
+- Reuse `nx run platform:test-indicator-benchmark` and extend coverage to
+  two or more Analyzer replicas in an isolated fixture. Measure throughput,
+  lag, contention and failures for independent output keys and same-key
+  daily/backfill overlap. Reuse single-worker pilot evidence as a comparison.
+- Prove one authorized publication per output key across daily, backfill,
+  rebalance, retry and alternative writers. Reject stale writes at the
+  publication boundary, including writes from the former owner. Verify
+  exact lineage, previous READY preservation, bounded queues, no lost rows
+  and contiguous offsets after write, registration or status failure.
+- Document rollback before proposing activation. Evaluate a dedicated writer
+  only if capacity evidence warrants it.
+
 ## Safety exception
 
 Offset ownership, startup-record discard, false terminal status, provider truncation, and identity risks are correctness/security items. They may be promoted as focused fixes on evidence without first implementing all P11 logging, P12 concurrency, or P10 live transport. Deferral does not authorize unsafe acknowledgments, data loss, or exposure of development identity.

@@ -65,6 +65,10 @@ flowchart TD
     P11 --> P12["P12 Worker throughput — deferred debt"]
     P13 -->|"P13-I1 baseline gate"| P12
     Plan031["Plan 031 Market Waves and Technical Setups — proposed, unscheduled"]
+    subgraph P15["P15 Indicators"]
+        P15I1["I1 Replay parity and baseline"] --> P15I2["I2 Same-symbol backfill efficiency"]
+        P15I3["I3 Version-aware query cache"]
+    end
 
     classDef done fill:#d5f5e3,stroke:#198754,color:#111;
     classDef active fill:#fff3cd,stroke:#b58105,color:#111;
@@ -75,9 +79,16 @@ flowchart TD
     class P2,P5,P6,P11,P12,P13 pending;
     class P10 blocked;
     class Plan031 pending;
+    class P15I1,P15I3 active;
+    class P15I2 pending;
 ```
 
 ## Reading the Diagram
+
+- [Plan 032](../032-indicators-correctness-scale-and-query.md) separates
+  Indicators replay, backfill and query caching. The cache increment is
+  independent. [TD-011](../../technical-debt/011-deferred-observability-capacity-and-realtime.md#indicator-horizontal-scale)
+  tracks multi-replica verification.
 
 - [Plan 031](../031-market-waves-and-technical-setups.md) proposes current
   group waves and historical transitions before technical setups, with

@@ -297,6 +297,11 @@ P9-I5 provider health, arbitrary SQL expansion, broad Dataset Explorer polish, c
 
 ## Supporting plan inventory
 
+[Plan 032 — Indicators Correctness, Scale and Query](../032-indicators-correctness-scale-and-query.md)
+tracks replay parity in progress and query cache verification pending.
+P15-I2 same-symbol backfill follows P15-I1. Horizontal scale is deferred in
+[TD-011](../../technical-debt/011-deferred-observability-capacity-and-realtime.md#indicator-horizontal-scale).
+
 [Plan 031 — Market Waves and Technical Setups](../031-market-waves-and-technical-setups.md)
 is proposed and owner-gated. Its internal order is current group waves and
 ranking, historical wave transition frequencies, then short-term setup

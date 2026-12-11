@@ -23,6 +23,9 @@ Keep active Job Operations, manual EOD Data Health and small Market Review in th
 
 P0 is conditional on exposure. P1 correctness precedes capacity decisions when evidence establishes relevance. P2 needs P13-I1 baseline evidence. P3 needs explicit product/operational demand. These are risk priorities, not a promise to implement every item in order; data-loss/security defects may be promoted immediately without a full P11/P12 rollout.
 
+[Indicator horizontal scale](011-deferred-observability-capacity-and-realtime.md#indicator-horizontal-scale)
+is deferred within the P12 capacity scope.
+
 ## Reviewed records
 
 November 18 owner decision: [TD-020](020-session-runtime-operations.md) defers

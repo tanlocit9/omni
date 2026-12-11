@@ -186,6 +186,11 @@ semantics are documented in [CI Quality Gate](development/004-ci-quality-gate.md
 
 ## Planning Map
 
+[Indicators Correctness, Scale and Query](plans/032-indicators-correctness-scale-and-query.md)
+defines approval-gated replay and cache increments that can run in parallel.
+Backfill optimization follows replay. Multi-replica verification is tracked
+in [TD-011](technical-debt/011-deferred-observability-capacity-and-realtime.md#indicator-horizontal-scale).
+
 [Market Waves and Technical Setups](plans/031-market-waves-and-technical-setups.md)
 is an unscheduled research proposal that starts with reusable symbol-to-group
 evaluation and historical wave transitions, followed by short-term setups.

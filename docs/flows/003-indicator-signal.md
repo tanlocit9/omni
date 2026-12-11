@@ -1,5 +1,11 @@
 # Indicator and Signal Flow
 
+[Plan 032](../plans/032-indicators-correctness-scale-and-query.md) records the
+Indicators increments for replay parity, backfill efficiency and query
+caching. [TD-011](../technical-debt/011-deferred-observability-capacity-and-realtime.md#indicator-horizontal-scale)
+holds the deferred multi-replica work.
+
+
 ## I10 output publication
 
 Enrolled Indicator, Signal and Outcome workers validate write scope before

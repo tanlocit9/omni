@@ -36,6 +36,8 @@ This directory is the canonical numbered index for accepted Omni architecture de
 
 | 008 | [Platform-owned PostgreSQL Output Readiness via Kafka](008-postgres-output-readiness.md) | Accepted | PostgreSQL-only proofs, frozen lineage, READY-last; no direct worker DB access | P14-I10; TD-020 session deferrals; P12 stays deferred | [Plan 030 I10](../plans/030-static-graph-dispatch-planner.md#p14-i10--output-metadata-registration-and-execution-watchdog), [Writer plan](../plans/027-concurrent-workers-and-writer-batching.md) |
 
+| 009 | [Point-in-time Market Structure and Entry Research](009-point-in-time-market-structure.md) | Proposed | Causal features, setups and outcomes | Unscheduled; owner-gated | [Plan 031](../plans/031-market-waves-and-technical-setups.md) |
+
 ## Roadmap View
 
 | Roadmap area                                            | Governing ADRs               |
@@ -46,6 +48,8 @@ This directory is the canonical numbered index for accepted Omni architecture de
 | Group C - Portable operations and product (Phases 5-8)  | 001, 003, 004, 007           |
 | Phase 14 - Output readiness                             | 002, 003, 004, 005, 008      |
 | Group D - Higher-frequency market data (Phases 9-10)    | 001, 003, 004, 006           |
+
+| Proposed research (Plan 031) | 004, 006, 008, 009 (Proposed) |
 
 These mappings indicate architectural relevance, not strict phase dependencies. The [canonical roadmap](../plans/roadmap/README.md) and its phase files remain authoritative for ordering and eligibility.
 

@@ -1,5 +1,9 @@
 # Indicator and Signal Flow
 
+December 11 draft: [Plan 031](../plans/031-market-waves-and-technical-setups.md) proposes structure-first entry research,
+with optional wave context. Earlier wave-first descriptions are historical proposal
+context, not the amended order. No scheduling or runtime change; owner review pending.
+
 ## I10 output publication
 
 Enrolled Indicator, Signal and Outcome workers validate write scope before

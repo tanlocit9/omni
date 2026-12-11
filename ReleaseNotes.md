@@ -1,5 +1,9 @@
 # Omni Release Notes
 
+## 2026-12-11 - Draft market structure research amendment
+
+[Plan 031](docs/plans/031-market-waves-and-technical-setups.md) and [proposed ADR-009](docs/adr/009-point-in-time-market-structure.md) describe causal structure-first entry research. Documentation only; no schedule or runtime changes. Graph, static audit and executable checks not run; owner review pending.
+
 ## 2026-12-10 - Sync VSDC listings from Omni Console
 
 **Operations → Listings → Sync Listings** queues VSDC acquisition. Ingestor

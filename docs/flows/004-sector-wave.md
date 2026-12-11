@@ -1,5 +1,9 @@
 # Sector Wave Flow
 
+December 11 draft: [Plan 031](../plans/031-market-waves-and-technical-setups.md) proposes structure-first entry research,
+with optional wave context. Earlier wave-first descriptions are historical proposal
+context, not the amended order. No scheduling or runtime change; owner review pending.
+
 Dispatch guard repair (2026-11-04): Symbol Features requires exact-day EOD;
 Sector Features requires every selected member's exact-day symbol features;
 Backtest requires the selected sectors' exact-day features. Missing partitions or

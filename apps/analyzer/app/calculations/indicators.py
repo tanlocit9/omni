@@ -91,6 +91,12 @@ def calculate_supported_indicators(
             result["rsi14_calculated_at"] = calculated_at
         elif indicator == "MACD":
             macd = ta.macd(source, fast=12, slow=26, signal=9)
+            if macd is None:
+                macd = pd.DataFrame(
+                    index=prepared.index,
+                    columns=["MACD_12_26_9", "MACDs_12_26_9", "MACDh_12_26_9"],
+                    dtype="float64",
+                )
             result["macd"] = macd["MACD_12_26_9"]
             result["macd_signal"] = macd["MACDs_12_26_9"]
             result["macd_hist"] = macd["MACDh_12_26_9"]

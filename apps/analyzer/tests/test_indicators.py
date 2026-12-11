@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import date
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 
@@ -7,6 +8,7 @@ import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
 from py_common.config import SchedulerSettings, StockDataPaths
+from py_common.messaging.atomic_work import atomic_work_id
 from py_common.storage.exceptions import ManifestInvalidError
 from py_common.storage.manifest import ColumnMetadata, DatasetManifest
 from py_common.storage.parquet import ParquetWriteResult
@@ -49,6 +51,32 @@ def _eod_frame(rows: int = 60) -> pd.DataFrame:
             "ad_close": range(1, rows + 1),
             "nm_volume": range(100, 100 + rows),
         }
+    )
+
+
+def _replay_payload(business_date: date, data_version: str | None = None):
+    parameters = {
+        "indicatorSource": "ad_close",
+        "indicators": ["ICHIMOKU", "MA20", "MA50", "MACD", "RSI14"],
+        "source": "ANALYZER",
+        "timeframe": "1d",
+    }
+    return _job_payload(
+        jobType="SYNC_INDICATORS",
+        businessDate=business_date.isoformat(),
+        parameters=parameters,
+        atomicWorkId=atomic_work_id(
+            "SYNC_INDICATORS", "SYMBOL", "HOSE-HPG", business_date, parameters
+        ),
+        metadata={
+            "approvedInputs": [
+                {
+                    "dataset": "eod",
+                    "partition": {"exchange": "hose", "code": "hpg"},
+                    "dataVersion": data_version or _eod_manifest().dataVersion,
+                }
+            ]
+        },
     )
 
 
@@ -233,6 +261,124 @@ def test_calculate_supported_indicators_returns_full_series_columns():
     assert result["ma50"].iloc[49] == pytest.approx(25.5)
     assert result["ichimoku_tenkan"].iloc[7] != result["ichimoku_tenkan"].iloc[7]
     assert result["ichimoku_tenkan"].iloc[8] == pytest.approx(5.0)
+
+
+@pytest.mark.parametrize("rows, macd_values", [(25, 0), (26, 1)])
+def test_macd_warmup_preserves_output_shape(rows, macd_values):
+    result = calculate_supported_indicators(
+        _eod_frame(rows), "ad_close", ["MACD"], _indicator_settings().scheduler
+    )
+
+    assert len(result) == rows
+    assert result["macd"].notna().sum() == macd_values
+    assert result["macd_signal"].isna().all()
+    assert result["macd_hist"].isna().all()
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("cutoff", [54, 85])
+async def test_indicator_day_replay_matches_causal_columns_of_full_history(cutoff):
+    handler, storage, _ = _indicator_handler()
+    frame = _eod_frame(120)
+    frame["date"] = pd.bdate_range("2026-01-01", periods=len(frame))
+    frame["ad_close"] += (frame.index % 7) * 3
+    dates = frame["date"]
+    business_date = dates.iloc[cutoff].date()
+    storage.read_bound_dataframe.return_value = frame
+    storage.read_optional_dataframe.return_value = None
+    payload = _replay_payload(business_date)
+
+    assert await handler.handle(payload) == 1
+    written_frame = storage.write_dataframe.await_args.args[1]
+    row = written_frame.iloc[0]
+    full = calculate_supported_indicators(
+        frame,
+        payload["indicatorSource"],
+        payload["indicators"],
+        _indicator_settings().scheduler,
+    ).iloc[cutoff]
+
+    assert pd.Timestamp(row["date"]).date() == business_date
+    assert row["eod_data_version"] == _eod_manifest().dataVersion
+    expected_ma20 = frame["ad_close"].iloc[cutoff - 19 : cutoff + 1].mean()
+    assert row["ma20"] == pytest.approx(expected_ma20)
+    for column in (
+        "ma20",
+        "ma50",
+        "rsi14",
+        "macd",
+        "macd_signal",
+        "macd_hist",
+        "ichimoku_tenkan",
+        "ichimoku_kijun",
+        "ichimoku_span_a",
+        "ichimoku_span_b",
+    ):
+        if pd.isna(full[column]):
+            assert pd.isna(row[column])
+        else:
+            assert row[column] == pytest.approx(full[column], rel=1e-12, abs=1e-12)
+    # The chart-shifted Chikou is unavailable at the cutoff. Reading its
+    # full-history value here would allow a backfill to see a future close.
+    assert pd.isna(row["ichimoku_chikou"])
+    assert full["ichimoku_chikou"] == frame["ad_close"].iloc[cutoff + 26]
+
+
+@pytest.mark.anyio
+async def test_indicator_replay_rejects_missing_exact_business_date():
+    handler, storage, _ = _indicator_handler()
+    frame = _eod_frame()
+    frame["date"] = pd.bdate_range("2026-01-01", periods=len(frame))
+    business_date = frame["date"].iloc[40].date()
+    storage.read_bound_dataframe.return_value = frame.drop(index=40)
+
+    with pytest.raises(ValueError, match="INPUT_DATE_NOT_COVERED"):
+        await handler.handle(_replay_payload(business_date))
+
+    storage.write_dataframe.assert_not_awaited()
+
+
+@pytest.mark.anyio
+async def test_indicator_replay_only_replaces_the_requested_day_after_eod_correction():
+    original_version = _eod_manifest().dataVersion
+    corrected_version = f"sha256:{'d' * 64}"
+    handler, storage, reader = _indicator_handler()
+    frame = _eod_frame(65)
+    frame["date"] = pd.bdate_range("2026-01-01", periods=len(frame))
+    day = frame["date"].iloc[59].date()
+    next_day = frame["date"].iloc[60].date()
+    storage.read_bound_dataframe.return_value = frame
+    storage.read_optional_dataframe.return_value = None
+
+    await handler.handle(_replay_payload(day))
+    initial = storage.write_dataframe.await_args.args[1]
+    storage.read_optional_dataframe.return_value = initial
+    await handler.handle(_replay_payload(next_day))
+    initial = storage.write_dataframe.await_args.args[1]
+    storage.read_optional_dataframe.return_value = initial
+    await handler.handle(_replay_payload(day))
+    repeat = storage.write_dataframe.await_args.args[1]
+
+    columns = ["date", "ma20", "macd", "eod_data_version"]
+    pd.testing.assert_frame_equal(
+        repeat[columns].reset_index(drop=True), initial[columns].reset_index(drop=True)
+    )
+
+    corrected = frame.copy()
+    corrected.loc[56, "ad_close"] += 20
+    reader.read.return_value = SimpleNamespace(
+        resolve=lambda *_: _eod_manifest(data_version=corrected_version)
+    )
+    storage.read_bound_dataframe.return_value = corrected
+    storage.read_optional_dataframe.return_value = repeat
+    await handler.handle(_replay_payload(day, corrected_version))
+    replay = storage.write_dataframe.await_args.args[1].reset_index(drop=True)
+
+    assert replay["date"].dt.date.tolist() == [day, next_day]
+    assert replay["eod_data_version"].tolist() == [corrected_version, original_version]
+    assert replay.loc[0, "ma20"] == pytest.approx(initial.iloc[0]["ma20"] + 1)
+    assert replay.loc[0, "macd"] != pytest.approx(initial.iloc[0]["macd"])
+    pd.testing.assert_series_equal(replay.iloc[1], initial.iloc[1], check_names=False)
 
 
 @pytest.mark.anyio

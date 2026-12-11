@@ -1,5 +1,9 @@
 # Omni Release Notes
 
+## 2026-12-12 - Draft Plan 031 sequential agent playbook
+
+[Plan 031](docs/plans/031-market-waves-and-technical-setups.md) adds Vietnamese R00–R11 copy-ready checkpoints, proposed dependency and parallel research/UI tracks, model routing and primary/cheap_worker responsibilities, benchmark design and evidence handoff. Documentation only; no schedule, ADR acceptance, runtime or gateway execution. Graph detection, static audit, rendering and executable checks remain pending.
+
 ## 2026-12-11 - Draft research UI and report delivery
 
 Plan 031 adds offline Research Lab, structure chart, scanner, channel-neutral report and message preview; Telegram delivery remains deferred. Proposed ADR-009 clarifies boundaries. Agent plan workflow links architecture-plan-visualizer and owner-gated technical debt proposals. Documentation only; graph/static audit and executable checks pending.

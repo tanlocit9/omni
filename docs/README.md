@@ -1,5 +1,9 @@
 # Omni Documentation
 
+December 11 draft: [Plan 031](plans/031-market-waves-and-technical-setups.md) proposes structure-first entry research,
+with optional wave context. Earlier wave-first descriptions are historical proposal
+context, not the amended order. No scheduling or runtime change; owner review pending.
+
 ## I10 completion - November 24
 
 [Owner-verified I10 completion](reference/019-i10-review-20261111.md#november-24-owner-verified-completion)

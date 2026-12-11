@@ -1,5 +1,9 @@
 # Omni Roadmap Diagram
 
+December 11 draft: [Plan 031](../031-market-waves-and-technical-setups.md) proposes structure-first entry research,
+with optional wave context. Earlier wave-first descriptions are historical proposal
+context, not the amended order. No scheduling or runtime change; owner review pending.
+
 P14-I10 is completed for the approved PostgreSQL-only session scope. See the
 [November 24 closure](../../reference/019-i10-review-20261111.md#november-24-owner-verified-completion).
 Dated delivery checkpoints retain their original evidence. TD-018 and TD-020

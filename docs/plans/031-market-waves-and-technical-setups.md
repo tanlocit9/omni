@@ -5,6 +5,244 @@ Status: **Proposed, owner-gated and unscheduled** (2026-12-07). The
 The work below describes delivery order within this proposal. Scheduling,
 retained data changes and runtime activation each require owner approval.
 
+## December 11 proposed amendment: structure-first entry research
+
+Owner review required. This amendment proposes replacing the wave-first internal
+order with the following research sequence; the original wave workstream below
+remains optional context. No scheduling or implementation is authorized.
+See [proposed ADR-009](../adr/009-point-in-time-market-structure.md).
+
+### Baseline and gaps
+
+Bounded source review at e63aecb21826ff9f164f986b15837e9cc105f3c3: Analyzer indicators normalize adjusted OHLCV
+and compute MA, RSI, MACD and Ichimoku; signals/strategy.py supplies directional
+scores and reasons. Neither establishes executable entry zones. Sector Wave
+calculations include forward returns via negative shifts: outcome labels only,
+never input features. Its handler omits the market benchmark; relative strength
+requires an explicit benchmark. Existing signal evaluation is not evidence of
+a settlement-aware execution simulator. Repository tree review found no dedicated
+market structure module; equivalent functions elsewhere remain to be checked.
+P14-I11 listing history verification and P14-I12 EOD backfill gate universe-wide
+claims, not isolated synthetic research. TD-019 governs historical corrections.
+
+### Bounded delivery (local task IDs, not scheduled increments)
+
+| Task | Scope and acceptance | Estimate |
+| --- | --- | --- |
+| MS-01 | Freeze EOD units, adjusted OHLCV, calendar, listing identity, missing/suspended session policy and input versions; deterministic offline runner and synthetic fixtures. | 2–3 days |
+| MS-02 | True range max(H-L, abs(H-prevClose), abs(L-prevClose)); Wilder ATR14, ATR/close, rolling highs/lows 20/60, volume ratio, return volatility. Explicit warm-up and missing/zero handling. | 1–2 days |
+| MS-03 | Compare trailing extrema, symmetric pivots (initial k=2 each side) and causal ATR ZigZag. Confirm only after right window, deterministic plateau ties, alternating swing policy and provisional last leg. | 3–4 days |
+| MS-04 | ATR-normalized pivot clustering with deterministic ordering and bounded width; independent touch episodes, recency, rebound magnitude, active/broken/expired zones. Compare DBSCAN only if baseline inadequate. | 3–5 days |
+| MS-05 | HH/HL, LH/LL, range, mixed/unknown and structure breaks with ATR tolerance. Break is not automatically reversal. Freeze as-of snapshots and reasons. | 2–3 days |
+| MS-06 | SUPPORT_REBOUND_V1 first; compare TREND_PULLBACK_V1 and RESISTANCE_BREAKOUT_V1 later. Freeze known support, prior high target, invalidation, entry range and versions. | 3–5 days |
+| MS-07 | First-touch T+1..T+X (initial X=5), separate execution simulation: next eligible fill, gaps, fees/tax/slippage, tick/price limits, liquidity and settlement. Report no-fill, ambiguity, missing bars, expiry, MFE/MAE, expectancy and drawdown. | 4–6 days |
+| MS-08 | Separate approval: canonical dataset identity, schema, proof, admission, retries and reader compatibility. | 5–8 days |
+| MS-09 | Separate approval: Query Service and Console chart overlays, as-of replay, reasons, coverage and historical evidence. | 3–5 days |
+
+Estimates total 26–41 person-days, not commitments. MS-01..05 precede MS-06..07.
+Market Wave can proceed independently after approval. Logistic regression and
+Markov follow empirical baselines. DCA, intraday and automated orders are excluded.
+
+### Console and report delivery amendment
+
+All tasks remain proposed and unscheduled. MS-09 is split into early offline
+research visualization and later production UI; MS-10 is additive. Estimates
+above exclude additional UI prototype and reporting effort; re-estimate after
+inspection of existing Console components and contracts.
+
+| Task | Deliverable and acceptance | Dependency |
+| --- | --- | --- |
+| MS-09A | Market Structure Chart: adjusted/raw price basis and units, confirmed swing markers, support/resistance bands, HH/HL/LH/LL, entry/target/invalidation overlays; accessible table alternative and as-of cutoff. | MS-03..05 for offline prototype; MS-08 for production |
+| MS-09B | Research Lab: compare trailing extrema, pivot and causal ZigZag; parameter controls, versioned runs, replay slider, confirmation delay, prefix invariance, sample counts and outcome distributions. Use disposable fixtures/results; no production write or future leakage. | Start alongside MS-03; add MS-04..07 results as available |
+| MS-09C | Entry Scanner: filter by exchange, liquidity, setup status, strategy, freshness and risk/reward; sortable results, explainable ranking, drill-down to chart and evidence. No unvalidated probability ranking. | MS-06..07 offline; MS-08 production |
+| MS-10A | Channel-neutral structured report with explicit units, as-of date, instrument identity, setup ID/status, strategy/version, input lineage, structure, zones, barriers, reasons, historical evidence and missing states. | MS-06; evidence added after MS-07 |
+| MS-10B | Render compact plain text and Telegram-compatible preview, copy manually from Console; escape markup, deterministic formatting, no secrets, no fabricated metrics. | MS-10A |
+| MS-10C | Telegram delivery: deferred, separate owner approval, inspect existing notification capabilities before deciding adapter ownership. | MS-10B and approved runtime contract |
+
+Console information architecture: Scanner overview -> instrument detail/chart ->
+Research Lab replay. Desktop chart plus detail panel; narrow viewport stacked
+chart and evidence. Show loading, empty, stale, partial, error and insufficient
+data states. Preserve keyboard navigation, non-color status cues, chart/table
+alternatives, URL filters and reproducible run identity. Reuse existing design
+system and chart library where feasible; no new dependency or route contract
+approved. Inspect actual Console routes/components before implementation.
+Research prototype may use a disposable local harness rather than production
+Console; no browser-to-storage or browser-to-Kafka access.
+
+Report candidate fields (offline, not a transport contract): report_version
+string, event_id string, setup_id string, instrument_id string, as_of date,
+generated_at timestamp, event_type enum, setup_status enum, strategy_version
+string, input_versions map, price_basis enum, currency string, price_unit
+string, current_price nullable decimal, entry_low/high nullable decimal,
+target/invalidation nullable decimal, reward_risk nullable decimal ratio with
+reference entry and cost assumption, structure_state enum, zones list,
+reason_codes list, evidence nullable object (horizon, eligible/resolved counts,
+outcome rates, uncertainty and cost assumptions), freshness/status enum.
+Null values render as unavailable, never zero. Keep report identity stable
+for identical event/version; distinguish event occurrence from render time.
+
+Candidate events SETUP_DETECTED, SETUP_CONFIRMED, ENTRY_ZONE_REACHED,
+SETUP_INVALIDATED, TARGET_REACHED, DAILY_DIGEST. EOD-only events describe
+observed daily bars, not live alerts or fills. Same-bar ambiguity stays explicit.
+Digest has its own identity and cutoff. Delivery later needs deduplication,
+retry/backoff, rate limits, destination authorization, opt-in, secret handling
+and audit; no Telegram API calls in Analyzer. No notification service mandated.
+
+Example preview (synthetic, prices in VND thousands per share):
+
+```text
+Omni | GMD | SUPPORT_REBOUND_V1 | WATCHING
+As of: illustrative only
+Price: 47.80 | Structure: Sideways
+Support: 46.80–47.50 | Resistance: 49.50–50.00
+Entry zone: 47.00–47.50 | Target: 49.50 | Invalidation: 46.00
+Reward/Risk: 2.50 at 47.00, before costs
+Evidence: insufficient data
+Reason: near prior support; rebound not confirmed
+Research only; not an order or recommendation.
+```
+
+Verify chart cutoff, confirmation date vs pivot date, price basis, missing data,
+keyboard and narrow viewport; scanner filters/sort and stale states; golden
+message snapshots, escaping, length, nulls, deterministic identity and ambiguous
+outcomes. No live delivery tests until approved.
+
+### Architecture evolution (conceptual, not deployed)
+
+```mermaid
+flowchart TD
+ subgraph BEFORE["Before - existing analytical direction"]
+ A[EOD] --> B[Indicators]
+ B --> C[Directional Signals]
+ C --> D[Console]
+ end
+ subgraph AFTER["After - proposed entry research"]
+ E[EOD] --> F[Indicators]
+ E --> G[Market Structure]
+ F --> H[Entry Setup]
+ G --> H
+ W[Market Wave - optional] -.-> H
+ H --> I[Historical Evaluation]
+ H --> J[Structured Report]
+ I --> J
+ G --> K[Research Lab]
+ I --> K
+ J --> L[Scanner and Chart]
+ J --> M[Message Preview]
+ M -.-> N[Telegram - deferred]
+ end
+```
+
+### Implementation dependencies (proposed)
+
+```mermaid
+flowchart TD
+ A[MS-01 Data] --> B[MS-02 Volatility]
+ B --> C[MS-03 Swings]
+ C --> D[MS-04 Zones]
+ D --> E[MS-05 Structure]
+ E --> F[MS-06 Setup]
+ F --> G[MS-07 Evaluation]
+ C --> R[MS-09B Offline Lab]
+ D --> R
+ G --> R
+ F --> Q[MS-10A Report]
+ Q --> T[MS-10B Preview]
+ G --> H{Owner approval}
+ H --> I[MS-08 Publication]
+ I --> J[MS-09A/C Production UI]
+ T -.-> U[MS-10C Telegram - deferred]
+```
+
+Solid arrows denote prerequisites; dashed edges denote optional/deferred work.
+Telegram requires separate approval; the diagram does not authorize delivery.
+
+### Candidate feature and DTO inventory
+
+All fields are disposable local research candidates, not persisted or transport
+contracts. Use validated adjusted prices for structure and tradable unadjusted
+prices or verified conversion for execution; never mix price bases.
+
+| Owner | Candidate fields, types and units | Impact and task |
+| --- | --- | --- |
+| Analyzer volatility | atr_14 float price, atr_pct float ratio, rolling_high/low float price; nullable warm-up | DERIVED/MEDIUM MS-02 |
+| Analyzer pivots | pivot_type enum, pivot_date/confirmed_date date, pivot_price float price, prominence and atr_at_pivot nullable float, algorithm_version string | ADD/HIGH MS-03 |
+| Analyzer zones | zone_low/high/center float price, touch_count int, first/last_touch_date date, mean_rebound_atr nullable float ratio, zone_status enum, strength_score nullable float | ADD/HIGH MS-04 |
+| Analyzer structure | structure_state enum, last_swing_high/low nullable float price, higher_high/low_count int, distance_to_support/resistance_atr nullable float ratio, structure_break nullable enum | DERIVED/HIGH MS-05 |
+| Analyzer setup | setup_id string, pattern_date/confirmed_date date, entry_low/high, target, invalidation float price, reason_codes list, input_versions map, rule_version string | ADD/HIGH MS-06 |
+| Analyzer outcome | horizon int sessions, outcome enum, resolution_date nullable date, elapsed_sessions nullable int, MFE/MAE nullable float ratio | ADD/HIGH MS-07 |
+| Simulation | fill status enum, fill/exit price nullable float, fees/tax/slippage nullable float currency, net_return nullable float ratio | ADD/HIGH MS-07 |
+| Runtime and Query | dataset paths, work IDs, protobuf and API fields unresolved | UNRESOLVED/HIGH MS-08..09 |
+
+Pivot confirmation date must be >= pattern date. Plotting at the pattern date
+does not permit consumption before confirmation. Zone snapshots must use only
+confirmed facts at cutoff; count independent touch episodes rather than consecutive
+bars. Missing is not zero. Setup identity includes instrument, cutoff, rule and
+frozen input versions. Initial rebound hypothesis: confirmed low near known
+support followed by close recovering above a predeclared threshold. Target must
+exceed entry and invalidation be below entry; otherwise NO_SETUP. Freeze parameters
+before holdout. Setup states WATCHING, CONFIRMED, INVALIDATED, EXPIRED, NO_SETUP,
+INSUFFICIENT_DATA are distinct from outcome states. Same-bar double touch is
+AMBIGUOUS; missing earlier bars block first-touch resolution.
+
+### Research verification and acceptance
+
+Compare trailing-low rebound and unconditional matched-horizon baselines. Report
+eligible, issued, resolved, pending, missing, ambiguous and no-fill counts with
+explicit denominators; stratify liquidity and market regime. Use chronological
+train/validation/holdout, purge overlapping outcome windows, point-in-time universe
+and delisted names where available. Report uncertainty and cost sensitivity.
+Probability models must improve held-out calibration versus empirical baseline.
+
+Fixtures: monotonic up/down, equal highs/lows, double bottom, noisy range, gaps,
+corporate actions, listing transfer, missing EOD, suspension, zero volume, warm-up,
+overlapping zones, exact T+1/T+X, late confirmation, double touch, no-fill,
+settlement restriction and corrected inputs. Prefix invariance: appending future
+bars cannot change facts available at earlier cutoff for identical input versions.
+Map critical functions to executed tests; minimum 80% line and branch coverage.
+Inspect declared Nx targets then run analyzer test/lint/coverage; record check_result
+evidence, graph impact/change detection and document audit. No evidence yet.
+
+### Agent handoff and impact matrix
+
+Read AGENTS.md, manage-implementation-plans, ADR-009/006/008, this plan, Plan 030
+listing history, TD-019 and registry. Re-read main before coding. Candidate pure
+modules app/market_structure/{models,volatility,pivots,swings,zones,classification}.py
+and app/entry_setups/{models,evaluator,simulation}.py plus strategies/tests.
+Reuse existing helpers; no empty scaffolding or duplicated indicators.
+
+| Surface | Offline scope | Later publication (separate approval) |
+| --- | --- | --- |
+| Analyzer | Pure calculations and tests | Validated Parquet writes |
+| Platform | No change | Admission, DAG, outbox, proof |
+| Ingestor | No change; verify EOD coverage | Existing EOD owner |
+| Query Service | No change | Exact approved version reads |
+| Console | No change | Overlay and replay |
+| Shared libraries/contracts | No change | Additive compatibility review |
+| PostgreSQL | No change | Existing readiness authority |
+| MinIO | No retained writes | Candidate datasets only |
+| Config/deployment/operations | No change | Versioned parameters and resource review |
+
+Candidate jobs PRECOMPUTE_MARKET_STRUCTURE, DETECT_ENTRY_SETUPS, EVALUATE_ENTRY_SETUPS
+and paths features/market-structure, research/entry-setups, research/entry-outcomes
+are not approved contracts. EOD feeds structure and indicators; both feed setup;
+setup and exact future EOD feed evaluation. Require frozen lineage, atomic work
+identity, READY-last, previous accepted version preservation, retry/late-writer
+tests and compatible producers/consumers. No direct worker DB, JSON fallback or
+browser-to-Kafka. No new service or ML dependency by default.
+
+AGENTS.md, CLAUDE.md and .roo/rules need no policy change for this proposal.
+Architecture, Kafka, data lake, database, deployment and service runtime docs
+retain current behavior because no runtime change is proposed. Reconcile all
+again at publication. No graph execution, static audit, test or CI evidence is
+claimed; agent must complete applicable checks before claiming synchronization.
+
+## Original wave/context workstream (retained)
+
+The following original sections describe the optional wave workstream and
+existing common research semantics. The proposed amendment above takes precedence
+for internal research ordering only, pending owner approval.
+
 ## Goal
 
 Identify the current wave and leading groups from daily EOD data across

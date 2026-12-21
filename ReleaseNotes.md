@@ -5,8 +5,13 @@
 The [migration standard](docs/governance/002-migration-plan-standard.md) adds a
 separate lifecycle and owner-gated retained-operation evidence.
 [MIG-001](docs/migrations/001-minio-to-rustfs.md) proposes evaluation and migration
-from MinIO to RustFS. Documentation only; no increment rescheduling, provider
-adoption, retained-state change or migration execution is claimed.
+from MinIO to RustFS. [MIG-002](docs/migrations/002-spring-boot-4-1-upgrade.md)
+proposes a supported Spring Boot line and independent pgJDBC security assessment;
+[MIG-003](docs/migrations/003-kafka-broker-upgrade.md) proposes a supported Kafka
+broker with retained KRaft/offset safety. Priorities reflect the December 21
+weekly review, not an approved schedule. Documentation only; no increment
+rescheduling, provider adoption, retained-state change or migration execution
+is claimed.
 
 ## 2026-12-09 - Split Indicators increments and defer multi-replica work
 

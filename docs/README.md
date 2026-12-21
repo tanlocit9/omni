@@ -190,7 +190,9 @@ semantics are documented in [CI Quality Gate](development/004-ci-quality-gate.md
 cutover independently of implementation increments. Follow the
 [migration plan standard](governance/002-migration-plan-standard.md) and use the
 [numbered template](governance/003-migration-plan-template.md). MIG-001 (MinIO to
-RustFS) is proposed and unscheduled; no provider change is authorized.
+RustFS), MIG-002 (Spring Boot 4.1) and MIG-003 (Kafka broker upgrade) are proposed
+and unscheduled. [pgJDBC assessment](migrations/002-spring-boot-4-1-upgrade.md#independent-pgjdbc-security-assessment)
+is an independent security maintenance priority; no runtime change is authorized.
 
 [Indicators Correctness, Scale and Query](plans/032-indicators-correctness-scale-and-query.md)
 defines approval-gated replay and cache increments that can run in parallel.

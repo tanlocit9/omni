@@ -99,6 +99,16 @@ This registry covers every non-ADR content document under `docs/`. The navigatio
 | reference/019    | [I10 review and acceptance gates](reference/019-i10-review-20261111.md)                          | Source review, retained pilot and dated acceptance evidence                                      | P14-I10                                              | [Plan 030](plans/030-static-graph-dispatch-planner.md)                                                                                                    |
 | reference/020    | [I10 PostgreSQL-only readiness and JPA schema](reference/020-i10-postgres-only-cutover.md)       | Owner-approved reader defaults, V27 and retirement of legacy JSON                                | P14-I10                                              | [ADR-008](adr/008-postgres-output-readiness.md), [Plan 030](plans/030-static-graph-dispatch-planner.md)                                                   |
 
+## Migration Planning
+
+| No. | Document | Classification | Roadmap mapping |
+| --- | --- | --- | --- |
+| governance/002 | [Migration Plan Standard](governance/002-migration-plan-standard.md) | Canonical migration governance | Cross-cutting; independent of delivery status |
+| governance/003 | [Migration Plan Template](governance/003-migration-plan-template.md) | Reusable migration template | Cross-cutting |
+| migrations/001 | [MIG-001 — MinIO to RustFS](migrations/001-minio-to-rustfs.md) | Proposed migration plan | Unscheduled, owner-gated; Plan 007 and P14-I10 context |
+
+See the [migration registry](migrations/README.md) for migration lifecycle and status.
+
 ## Flow References
 
 | No.       | Document                                                                     | Classification                                                 | Roadmap mapping                                                            | Related documents                                                                                                                                                  |
@@ -205,11 +215,14 @@ Roadmap references include the [cross-phase rules](plans/roadmap/cross-phase-rul
 | Group B - Deterministic contracts and data | `data/001-003`; `plans/002-004`, `plans/023`; `technical-debt/001`                                                                     |
 | Group C - Portable operations and product  | `flows/001`; `deployment/002`; `plans/005-007`, `plans/010`, `plans/012`, `plans/021-022`; `technical-debt/002-003`                    |
 | Group D - Higher-frequency market data     | `data/001-002`; `reference/001`; `flows/002-003`; `plans/008-009`, `plans/021`                                                         |
-| Cross-cutting governance and tooling       | `governance/001`; `reference/002`; `development/001-004`; `plans/011`, `plans/024-026`; `technical-debt/005-007`, `technical-debt/010` |
+| Cross-cutting governance and tooling       | `governance/001-003`; `reference/002`; `development/001-004`; `plans/011`, `plans/024-026`; `technical-debt/005-007`, `technical-debt/010` |
 | Group F - Worker throughput and writer     | `deployment/003`; `plans/027`; `technical-debt/009-010`                                                                                |
 | Group G - Operator trust                   | `architecture/001`; `data/003`; `flows/001`; `plans/029`; retained source from `plans/008-009`                                         |
 | Milestone 1 - Scheduler topology/planning  | `flows/001`; `development/001`; `plans/023`, `plans/028-030`; `technical-debt/012-014`, `technical-debt/017`                           |
 | Historical compatibility                   | `plans/006`, `plans/013`                                                                                                               |
+
+Migration planning (cross-cutting, independently authorized): `migrations/001`;
+see the [migration registry](migrations/README.md). This mapping is not a schedule.
 
 ## Numbering Rules
 

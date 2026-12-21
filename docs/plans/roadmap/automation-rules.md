@@ -14,6 +14,10 @@ boundaries.
 
 ## Source of truth
 
+- [Migration plans](../../migrations/README.md) own retained-state transitions,
+  not increment scheduling. Never select or execute a migration, retained
+  cutover, recovery or decommission through roadmap automation alone.
+
 - Canonical roadmap index: [`README.md`](README.md).
 - Canonical increment registry: [`implementation-increments.md`](implementation-increments.md).
 - Cross-phase definition of done: [`cross-phase-rules.md`](cross-phase-rules.md).

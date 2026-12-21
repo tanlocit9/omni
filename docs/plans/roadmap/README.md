@@ -1,5 +1,9 @@
 # Omni — Consolidated Implementation Roadmap
 
+[Migration plans](../../migrations/README.md) are an independent registry of
+owner-gated retained-state transitions. They are not selectable increments and
+do not change this roadmap's ordering or completion status.
+
 [P14-I11 and P14-I12](../030-static-graph-dispatch-planner.md#eod-listing-history-follow-up)
 are sequenced. I11 is `verification_pending` with one-click VSDC sync,
 a Platform importer and a dated resolver. I12 remains `pending` and covers Platform EOD backfill

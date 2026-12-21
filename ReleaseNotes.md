@@ -1,5 +1,13 @@
 # Omni Release Notes
 
+## 2026-12-21 - Introduce migration planning
+
+The [migration standard](docs/governance/002-migration-plan-standard.md) adds a
+separate lifecycle and owner-gated retained-operation evidence.
+[MIG-001](docs/migrations/001-minio-to-rustfs.md) proposes evaluation and migration
+from MinIO to RustFS. Documentation only; no increment rescheduling, provider
+adoption, retained-state change or migration execution is claimed.
+
 ## 2026-12-09 - Split Indicators increments and defer multi-replica work
 
 [Plan 032](docs/plans/032-indicators-correctness-scale-and-query.md) registers

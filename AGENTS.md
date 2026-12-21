@@ -153,6 +153,14 @@ Read `node_modules/@nx/<plugin>/PLUGIN.md` when relevant and present.
 
 ## Plans and documentation
 
+- Use a [Migration Plan](docs/governance/002-migration-plan-standard.md) for
+  transitions of retained state, storage/provider, or deployed contracts that
+  require coordinated cutover, verification or recovery. Register it under
+  [docs/migrations](docs/migrations/README.md). Implementation completion, PR
+  approval and roadmap automation do not authorize retained migration, cutover,
+  rollback or decommissioning; obtain separate owner authorization for each
+  retained operation. Keep migration lifecycle separate from increment status.
+
 - Follow the [plan standard](docs/governance/001-implementation-plan-standard.md).
   For approved plan decisions and architecture, contract, workflow, or tooling
   changes, use [manage-implementation-plans](.agents/skills/manage-implementation-plans/SKILL.md)

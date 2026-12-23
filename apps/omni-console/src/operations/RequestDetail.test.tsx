@@ -131,6 +131,123 @@ describe('Request detail', () => {
     expect(getAtomicRequestDetail).toHaveBeenCalledTimes(1);
   });
 
+  it('opens on failed and blocked work and lets the operator find a symbol', async () => {
+    vi.mocked(getAtomicRequestDetail).mockResolvedValue({
+      ...detail,
+      members: [
+        { key: 'HOSE-ACB', status: 'FAILED', outbox: 'PUBLISHED' },
+        { key: 'HOSE-FPT', status: 'PENDING', outbox: 'BLOCKED' },
+        { key: 'HOSE-MBB', status: 'BLOCKED', outbox: null },
+        { key: 'HOSE-HPG', status: 'PENDING', outbox: 'PENDING' },
+      ].map(({ key, status, outbox }) => ({
+        ...member,
+        atomicWorkId: `work-${key}`,
+        atomicAttemptId: `attempt-${key}`,
+        executionId: `execution-${key}`,
+        executionStatus: status,
+        outboxStatus: outbox,
+        work: {
+          workKey: key,
+          workType: 'SYMBOL',
+          jobType: 'SYNC_INDICATORS',
+          businessDate: '2026-11-15',
+        },
+      })),
+    });
+    render(
+      <RequestDetail requestId="request-one" standalone onClose={vi.fn()} />
+    );
+    expect(await screen.findByText('1 failed · 2 blocked')).toBeInTheDocument();
+    expect(screen.getByText('HOSE-ACB')).toBeInTheDocument();
+    expect(screen.getByText('HOSE-FPT')).toBeInTheDocument();
+    expect(screen.getByText('HOSE-MBB')).toBeInTheDocument();
+    expect(screen.queryByText('HOSE-HPG')).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Member execution status'), {
+      target: { value: '' },
+    });
+    expect(screen.getByText('HOSE-HPG')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Find member'), {
+      target: { value: 'fpt' },
+    });
+    expect(screen.getByText('HOSE-FPT')).toBeInTheDocument();
+    expect(screen.queryByText('HOSE-ACB')).not.toBeInTheDocument();
+  });
+
+  it('expands structured evidence and direct dependencies for only the selected attempt', async () => {
+    vi.mocked(getAtomicRequestDetail).mockResolvedValue({
+      ...detail,
+      members: [
+        { ...member, executionStatus: 'BLOCKED', upstreamWorkIds: ['eod-one'] },
+        {
+          ...member,
+          atomicWorkId: 'eod-one',
+          atomicAttemptId: 'eod-attempt',
+          reasonCode: 'INPUT_DATE_NOT_COVERED',
+          inputDateEvidence: {
+            requiredDate: '2026-11-15',
+            latestAvailableDate: '2026-11-14',
+          },
+          work: {
+            workKey: 'HOSE-ACB',
+            workType: 'SYMBOL',
+            jobType: 'SYNC_STOCK_PRICE',
+            businessDate: '2026-11-15',
+          },
+        },
+        {
+          ...member,
+          atomicWorkId: 'unrelated',
+          atomicAttemptId: 'unrelated-attempt',
+          reasonCode: null,
+        },
+      ],
+    });
+    render(<RequestDetail requestId="request-one" onClose={vi.fn()} />);
+    const blocked = await screen.findByRole('button', {
+      name: 'View issue details attempt-one',
+    });
+    expect(blocked).toHaveAttribute('aria-expanded', 'false');
+    expect(
+      screen.queryByRole('region', { name: 'Issue details' })
+    ).not.toBeInTheDocument();
+    fireEvent.click(blocked);
+    const issue = screen.getByRole('region', { name: 'Issue details' });
+    expect(
+      within(issue).getByText(/HOSE-ACB · SYNC_STOCK_PRICE/)
+    ).toHaveTextContent('FAILED');
+    expect(within(issue).queryByText('unrelated')).not.toBeInTheDocument();
+    expect(
+      within(issue).getByText(
+        'No invalid row sample was recorded for this attempt.'
+      )
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'View issue details eod-attempt' })
+    );
+    const input = screen.getByRole('region', { name: 'Issue details' });
+    expect(
+      within(input).getByText('Required input date').nextElementSibling
+    ).toHaveTextContent('2026-11-15');
+    expect(
+      within(input).getByText('Latest input date at execution')
+        .nextElementSibling
+    ).toHaveTextContent('2026-11-14');
+    expect(blocked).toHaveAttribute('aria-expanded', 'false');
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'View issue details unrelated-attempt',
+      })
+    );
+    expect(
+      within(screen.getByRole('region', { name: 'Issue details' })).getByText(
+        'No error code recorded.'
+      )
+    ).toBeInTheDocument();
+  });
+
   it.each([401, 403, 404, 503])(
     'reports HTTP %s without presenting empty members as success',
     async (status) => {

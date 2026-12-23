@@ -1,6 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { BackfillDraft, BackfillGoal, BackfillSector } from '../types';
+import type {
+  BackfillDraft,
+  BackfillGoal,
+  BackfillSector,
+  BackfillSystemGroup,
+} from '../types';
 import { getBackfillGoals, getBackfillSectors } from '../api';
+import { BackfillSystemGroupPicker } from '../BackfillSystemGroupPicker';
 import { useSectorDropdown } from '../useSectorDropdown';
 import { CalendarGrid } from './CalendarGrid';
 import { SectorCoverageGrid } from './SectorCoverageGrid';
@@ -95,6 +101,10 @@ export function BackfillCalendar({
   const [goalError, setGoalError] = useState(false);
   const [preset, setPreset] = useState('');
   const [level, setLevel] = useState(2);
+  const [groupMode, setGroupMode] = useState(false);
+  const [systemGroup, setSystemGroup] = useState<BackfillSystemGroup | null>(
+    null
+  );
   const [selectedCodes, setSelectedCodes] = useState<string[]>([]);
   const [catalog, setCatalog] = useState<BackfillSector[] | null>(null);
   const [catalogError, setCatalogError] = useState(false);
@@ -113,6 +123,7 @@ export function BackfillCalendar({
   const sectorDropdown = useSectorDropdown();
 
   useEffect(() => {
+    if (groupMode) return;
     const abort = new AbortController();
     setCatalog(null);
     setCatalogError(false);
@@ -125,7 +136,7 @@ export function BackfillCalendar({
         if (!abort.signal.aborted) setCatalogError(true);
       });
     return () => abort.abort();
-  }, [level, revision]);
+  }, [groupMode, level, revision]);
 
   useEffect(() => {
     const abort = new AbortController();
@@ -158,13 +169,24 @@ export function BackfillCalendar({
       goal,
       level,
       sectors: [...selectedCodes].sort(),
+      systemGroupId: groupMode ? systemGroup?.id : undefined,
       targetDefinitionId,
       bySector,
     }),
-    [month, goal, level, selectedCodes, targetDefinitionId, bySector]
+    [
+      month,
+      goal,
+      level,
+      selectedCodes,
+      targetDefinitionId,
+      bySector,
+      groupMode,
+      systemGroup?.id,
+    ]
   );
+  const waitingForGroup = groupMode && !systemGroup;
   const key = JSON.stringify([filter, revision, refreshToken]);
-  const monthResult = result?.key === key ? result : null;
+  const monthResult = !waitingForGroup && result?.key === key ? result : null;
   const coverage = monthResult?.coverage ?? null;
   const failed = monthResult?.error && !coverage;
   const latestDays = coverage ? [...coverage.days].reverse() : [];
@@ -188,7 +210,7 @@ export function BackfillCalendar({
   const fullMonth = coverage && monthRange(month, coverage.today);
 
   useEffect(() => {
-    if (!filter.targetDefinitionId) return;
+    if (!filter.targetDefinitionId || waitingForGroup) return;
     return pollCalendar(
       (signal) => readCoverage(filter, signal),
       (coverage) => setResult({ key, coverage }),
@@ -199,7 +221,7 @@ export function BackfillCalendar({
           error: true,
         }))
     );
-  }, [filter, key]);
+  }, [filter, key, waitingForGroup]);
 
   const dayDate = day?.day;
   useEffect(() => {
@@ -227,12 +249,13 @@ export function BackfillCalendar({
     dateFrom: string,
     dateTo: string
   ) {
-    if (!targetDefinitionId) return;
+    if (!targetDefinitionId || waitingForGroup) return;
     onBackfill?.({
       goal,
       targetDefinitionId,
-      sectorLevel: level,
-      sectorCodes: [...sectorCodes].sort(),
+      ...(groupMode && systemGroup
+        ? { systemGroup }
+        : { sectorLevel: level, sectorCodes: [...sectorCodes].sort() }),
       dateFrom,
       dateTo,
     });
@@ -268,6 +291,7 @@ export function BackfillCalendar({
           <button
             type="button"
             aria-pressed={bySector}
+            disabled={groupMode}
             onClick={() => setBySector(true)}
           >
             By sector
@@ -310,74 +334,102 @@ export function BackfillCalendar({
           </label>
         )}
         <label>
-          <span>Sector level</span>
+          <span>Phạm vi Calendar</span>
           <select
-            value={level}
+            value={groupMode ? 'system' : 'sectors'}
             onChange={(event) => {
-              setSelectedCodes([]);
-              setLevel(Number(event.target.value));
+              setGroupMode(event.target.value === 'system');
+              setSystemGroup(null);
+              setBySector(false);
+              setInspectedSector(null);
+              setSelected(null);
             }}
           >
-            {[1, 2, 3, 4].map((value) => (
-              <option key={value} value={value}>
-                Level {value}
-              </option>
-            ))}
+            <option value="sectors">Sector theo cấp</option>
+            <option value="system">Nhóm hệ thống</option>
           </select>
         </label>
-        <details className="calendar-sector" ref={sectorDropdown}>
-          <summary aria-label="Filter sectors">
-            {selectedCodes.length === 1
-              ? catalog?.find((sector) => sector.code === selectedCodes[0])
-                  ?.name ?? selectedCodes[0]
-              : selectedCodes.length
-              ? `${selectedCodes.length} sectors`
-              : 'All sectors'}
-          </summary>
-          <div className="calendar-sector-options">
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedCodes([]);
-                const dropdown = sectorDropdown.current;
-                if (dropdown) {
-                  dropdown.open = false;
-                  dropdown.querySelector('summary')?.focus();
-                }
-              }}
-            >
-              All sectors
-            </button>
-            {catalogError && (
-              <button
-                type="button"
-                onClick={() => setRevision((value) => value + 1)}
+        {groupMode ? (
+          <BackfillSystemGroupPicker
+            selected={systemGroup}
+            onSelect={(group) => {
+              setSelected(null);
+              setSystemGroup(group);
+            }}
+          />
+        ) : (
+          <>
+            <label>
+              <span>Sector level</span>
+              <select
+                value={level}
+                onChange={(event) => {
+                  setSelectedCodes([]);
+                  setLevel(Number(event.target.value));
+                }}
               >
-                Retry loading sectors
-              </button>
-            )}
-            {!catalogError && catalog === null && (
-              <span role="status">Loading sectors…</span>
-            )}
-            {catalog?.length === 0 && (
-              <span role="status">No sectors available at this level.</span>
-            )}
-            {catalog?.map((sector) => (
-              <label key={sector.code}>
-                <input
-                  type="checkbox"
-                  checked={selectedCodes.includes(sector.code)}
-                  disabled={
-                    selectedCodes.length >= 100 &&
-                    !selectedCodes.includes(sector.code)
-                  }
-                  onChange={() => toggleSector(sector.code)}
-                />
-                <span>{sector.name}</span>
-              </label>
-            ))}
-          </div>
-        </details>
+                {[1, 2, 3, 4].map((value) => (
+                  <option key={value} value={value}>
+                    Level {value}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <details className="calendar-sector" ref={sectorDropdown}>
+              <summary aria-label="Filter sectors">
+                {selectedCodes.length === 1
+                  ? catalog?.find((sector) => sector.code === selectedCodes[0])
+                      ?.name ?? selectedCodes[0]
+                  : selectedCodes.length
+                  ? `${selectedCodes.length} sectors`
+                  : 'All sectors'}
+              </summary>
+              <div className="calendar-sector-options">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedCodes([]);
+                    const dropdown = sectorDropdown.current;
+                    if (dropdown) {
+                      dropdown.open = false;
+                      dropdown.querySelector('summary')?.focus();
+                    }
+                  }}
+                >
+                  All sectors
+                </button>
+                {catalogError && (
+                  <button
+                    type="button"
+                    onClick={() => setRevision((value) => value + 1)}
+                  >
+                    Retry loading sectors
+                  </button>
+                )}
+                {!catalogError && catalog === null && (
+                  <span role="status">Loading sectors…</span>
+                )}
+                {catalog?.length === 0 && (
+                  <span role="status">No sectors available at this level.</span>
+                )}
+                {catalog?.map((sector) => (
+                  <label key={sector.code}>
+                    <input
+                      type="checkbox"
+                      checked={selectedCodes.includes(sector.code)}
+                      disabled={
+                        selectedCodes.length >= 100 &&
+                        !selectedCodes.includes(sector.code)
+                      }
+                      onChange={() => toggleSector(sector.code)}
+                    />
+                    <span>{sector.name}</span>
+                  </label>
+                ))}
+              </div>
+            </details>
+          </>
+        )}
         <span className="calendar-scope">Coverage uses current listings</span>
         {!bySector && onBackfill && (
           <button
@@ -411,7 +463,9 @@ export function BackfillCalendar({
       )}
       {!failed && !goalError && !coverage && (
         <p role="status">
-          {goals !== null && !targetDefinitionId
+          {waitingForGroup
+            ? 'Chọn nhóm hệ thống để xem coverage.'
+            : goals !== null && !targetDefinitionId
             ? 'No active backfill preset for this goal.'
             : 'Loading calendar…'}
         </p>

@@ -12,6 +12,7 @@ from app.audit import StructuredLogAuditSink
 from app.dashboard import DashboardService
 from app.executor import DuckDBExecutor
 from app.manager import QueryManager
+from app.market_structure_api import router as market_structure_router
 from app.settings import settings
 from app.storage import build_metadata_services, create_storage_registry
 
@@ -61,6 +62,7 @@ def create_app() -> FastAPI:
         allow_headers=["Content-Type", "X-Omni-User"],
     )
     app.include_router(router)
+    app.include_router(market_structure_router)
     return app
 
 

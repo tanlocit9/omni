@@ -102,6 +102,52 @@ beforeEach(() => window.history.replaceState(null, '', '/'));
 afterEach(cleanup);
 
 describe('App', () => {
+  it('uses Query only for the explicit scanner source route', async () => {
+    const fetch = vi.mocked(globalThis.fetch);
+    fetch.mockClear();
+    fetch.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          groupId: 'system-cw-tcbs',
+          membershipVersion: 'fixture-1',
+          businessDate: '2031-01-07',
+          rows: [
+            {
+              symbol: 'ABC',
+              state: 'MISSING_EOD',
+              pin: null,
+              observation: null,
+            },
+          ],
+        })
+      )
+    );
+    window.history.replaceState(null, '', '/?view=sector-scanner&source=query');
+    render(<App />);
+    expect(
+      await screen.findByRole('button', { name: /ABC/ }, { timeout: 5000 })
+    ).toBeInTheDocument();
+    expect(fetch.mock.calls.map(([url]) => String(url))).toEqual([
+      expect.stringContaining('/v1/market-structure/scanner'),
+    ]);
+  });
+
+  it('opens the fixed sector demo directly without consulting the Query catalog', async () => {
+    const fetch = vi.mocked(globalThis.fetch);
+    fetch.mockClear();
+    window.history.replaceState(null, '', '/?view=sector-scanner');
+    render(<App />);
+
+    expect(
+      screen.getByRole('button', { name: 'Sector Scanner' })
+    ).toHaveAttribute('aria-current', 'page');
+    expect(
+      await screen.findByRole('button', { name: /FPT/ })
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /VRE/ })).toBeInTheDocument();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it('restores a linked request without the empty catalog overriding Work Operations', async () => {
     window.history.replaceState(
       null,
@@ -134,6 +180,68 @@ describe('App', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('request-linked')).toBeInTheDocument();
   });
+
+  it('navigates from the request list to a dedicated detail route and back', async () => {
+    window.history.replaceState(null, '', '/?view=requests');
+    vi.mocked(globalThis.fetch).mockResolvedValueOnce(
+      Response.json({
+        observedAt: '2026-12-23T00:00:00Z',
+        hasMore: false,
+        items: [
+          {
+            requestId: 'listed-request',
+            executionId: 'execution-one',
+            goal: 'SYNC_INDICATORS',
+            mode: 'BACKFILL',
+            state: 'PREPARED',
+            memberCounts: {},
+            jobs: [],
+          },
+        ],
+      })
+    );
+    render(<App />);
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'View request listed-request' })
+    );
+
+    expect(window.location.search).toBe(
+      '?view=request-detail&requestId=listed-request'
+    );
+    expect(
+      screen.queryByRole('region', { name: 'Work requests' })
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Requests' })).toHaveAttribute(
+      'aria-current',
+      'page'
+    );
+    expect(
+      screen.getByRole('heading', { name: 'Request detail' })
+    ).toHaveFocus();
+    fireEvent.click(screen.getByRole('button', { name: 'Back to requests' }));
+    expect(window.location.search).toBe('?view=requests');
+    expect(
+      screen.getByRole('region', { name: 'Work requests' })
+    ).toBeInTheDocument();
+  });
+
+  it.each(['requests', 'request-detail'])(
+    'opens a shared %s link in the standalone detail page',
+    (view) => {
+      window.history.replaceState(
+        null,
+        '',
+        `/?view=${view}&requestId=request-linked`
+      );
+      render(<App />);
+      expect(
+        screen.getByRole('heading', { name: 'Request detail' })
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole('region', { name: 'Work requests' })
+      ).not.toBeInTheDocument();
+    }
+  );
 
   it('prioritizes an explicit non-work view over an incidental request ID', async () => {
     window.history.replaceState(

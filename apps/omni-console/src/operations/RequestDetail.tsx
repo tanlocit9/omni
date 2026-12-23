@@ -1,13 +1,23 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { ApiError } from '../api';
 import { getAtomicRequestDetail } from './api';
 import { OutputReadinessPanel } from './OutputReadinessPanel';
-import type { AtomicRequestDetail } from './types';
+import { RequestIssueDetail } from './RequestIssueDetail';
+import type { AtomicRequestDetail, AtomicRequestMember } from './types';
 
 interface Props {
   requestId: string;
   onClose: () => void;
   onInspectWork?: (atomicWorkId: string) => void;
+  standalone?: boolean;
+}
+
+function issue(member: AtomicRequestMember) {
+  if (member.executionStatus === 'FAILED' || member.executionStatus === 'ERROR')
+    return 'failed';
+  if (member.executionStatus === 'BLOCKED' || member.outboxStatus === 'BLOCKED')
+    return 'blocked';
+  return null;
 }
 
 function timestamp(value: string | null) {
@@ -32,15 +42,26 @@ export function RequestDetail(props: Props) {
   return <DetailContent key={props.requestId} {...props} />;
 }
 
-function DetailContent({ requestId, onClose, onInspectWork }: Props) {
+function DetailContent({
+  requestId,
+  onClose,
+  onInspectWork,
+  standalone,
+}: Props) {
   const [detail, setDetail] = useState<AtomicRequestDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
   const [search, setSearch] = useState('');
   const [role, setRole] = useState('all');
-  const [status, setStatus] = useState('');
+  const [status, setStatus] = useState<string>();
   const [page, setPage] = useState(0);
   const [selectedAttempt, setSelectedAttempt] = useState<string | null>(null);
+  const [expandedIssue, setExpandedIssue] = useState<string | null>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (standalone) heading.current?.focus();
+  }, [standalone]);
 
   useEffect(() => {
     const abort = new AbortController();
@@ -48,6 +69,7 @@ function DetailContent({ requestId, onClose, onInspectWork }: Props) {
     setError(null);
     setPage(0);
     setSelectedAttempt(null);
+    setExpandedIssue(null);
     getAtomicRequestDetail(requestId, abort.signal)
       .then((result) => {
         if (!abort.signal.aborted) setDetail(result);
@@ -58,14 +80,29 @@ function DetailContent({ requestId, onClose, onInspectWork }: Props) {
     return () => abort.abort();
   }, [requestId, revision]);
 
+  const failures =
+    detail?.members.filter((member) => issue(member) === 'failed').length ?? 0;
+  const blocked =
+    detail?.members.filter((member) => issue(member) === 'blocked').length ?? 0;
+  const statusFilter =
+    status ?? (standalone && failures + blocked > 0 ? 'issues' : '');
+  const needle = search.trim().toLowerCase();
   const members =
     detail?.members.filter(
       (member) =>
         (role === 'all' || member.isTarget === (role === 'target')) &&
-        (!status || member.executionStatus === status) &&
-        [member.atomicWorkId, member.atomicAttemptId, member.executionId].some(
-          (value) => value.toLowerCase().includes(search.trim().toLowerCase())
-        )
+        (!statusFilter ||
+          (statusFilter === 'issues' && issue(member) !== null) ||
+          issue(member) === statusFilter ||
+          member.executionStatus === statusFilter) &&
+        [
+          member.work?.workKey,
+          member.work?.jobType,
+          member.work?.businessDate,
+          member.atomicWorkId,
+          member.atomicAttemptId,
+          member.executionId,
+        ].some((value) => value?.toLowerCase().includes(needle))
     ) ?? [];
   const shown = members.slice(page * 50, (page + 1) * 50);
   const selected = detail?.members.find(
@@ -77,7 +114,9 @@ function DetailContent({ requestId, onClose, onInspectWork }: Props) {
       <div className="panel-heading">
         <div>
           <p className="eyebrow">Read-only evidence</p>
-          <h3>Request detail</h3>
+          <h3 ref={heading} tabIndex={standalone ? -1 : undefined}>
+            Request detail
+          </h3>
         </div>
         <div className="actions">
           <button
@@ -87,7 +126,7 @@ function DetailContent({ requestId, onClose, onInspectWork }: Props) {
             Refresh detail
           </button>
           <button type="button" onClick={onClose}>
-            Close request
+            {standalone ? 'Back to requests' : 'Close request'}
           </button>
         </div>
       </div>
@@ -114,9 +153,9 @@ function DetailContent({ requestId, onClose, onInspectWork }: Props) {
               <strong>{detail.unfinishedMembers}</strong>
             </div>
             <div>
-              <span>Member failures</span>
+              <span>Failed or blocked members</span>
               <strong>
-                {detail.hasFailure ? 'Reported' : 'None reported'}
+                {failures} failed · {blocked} blocked
               </strong>
             </div>
           </div>
@@ -157,7 +196,7 @@ function DetailContent({ requestId, onClose, onInspectWork }: Props) {
                   setSearch(event.target.value);
                   setPage(0);
                 }}
-                placeholder="Work, attempt or execution ID"
+                placeholder="Symbol, job, date or ID"
               />
             </label>
             <label>
@@ -177,16 +216,24 @@ function DetailContent({ requestId, onClose, onInspectWork }: Props) {
             <label>
               Member execution status
               <select
-                value={status}
+                value={statusFilter}
                 onChange={(event) => {
                   setStatus(event.target.value);
                   setPage(0);
                 }}
               >
                 <option value="">All statuses</option>
+                <option value="issues">Failed or blocked</option>
+                <option value="failed">Failed</option>
+                <option value="blocked">Blocked</option>
                 {[
                   ...new Set(
-                    detail.members.map((member) => member.executionStatus)
+                    detail.members
+                      .map((member) => member.executionStatus)
+                      .filter(
+                        (value) =>
+                          !['FAILED', 'ERROR', 'BLOCKED'].includes(value)
+                      )
                   ),
                 ]
                   .sort()
@@ -210,7 +257,7 @@ function DetailContent({ requestId, onClose, onInspectWork }: Props) {
               <table>
                 <thead>
                   <tr>
-                    <th>Work / role</th>
+                    <th>Symbol / work</th>
                     <th>Attempt / execution</th>
                     <th>Execution / outbox</th>
                     <th>Times</th>
@@ -219,55 +266,98 @@ function DetailContent({ requestId, onClose, onInspectWork }: Props) {
                 </thead>
                 <tbody>
                   {shown.map((member) => (
-                    <tr
-                      key={member.atomicAttemptId}
-                      className={
-                        member.atomicAttemptId === selectedAttempt
-                          ? 'selected-member'
-                          : undefined
-                      }
-                    >
-                      <td>
-                        <code>{member.atomicWorkId}</code>
-                        <p>{member.isTarget ? 'Target' : 'Upstream'}</p>
-                      </td>
-                      <td>
-                        <code>{member.atomicAttemptId}</code>
-                        <p>
-                          <code>{member.executionId}</code>
-                        </p>
-                      </td>
-                      <td>
-                        <strong>{member.executionStatus}</strong>
-                        <p>Outbox: {member.outboxStatus ?? 'Unknown'}</p>
-                      </td>
-                      <td>
-                        Started: {timestamp(member.startedAt)}
-                        <p>Finished: {timestamp(member.finishedAt)}</p>
-                      </td>
-                      <td>
-                        <p>Reason: {member.reasonCode ?? 'None reported'}</p>
-                        {member.orphaned && (
-                          <p className="callout warning">
-                            No active request owner
+                    <Fragment key={member.atomicAttemptId}>
+                      <tr
+                        className={
+                          member.atomicAttemptId === selectedAttempt
+                            ? 'selected-member'
+                            : undefined
+                        }
+                      >
+                        <td>
+                          {member.work && (
+                            <>
+                              <strong>{member.work.workKey}</strong>
+                              <p>
+                                {member.work.jobType} ·{' '}
+                                {member.work.businessDate}
+                              </p>
+                            </>
+                          )}
+                          {!member.work && standalone && (
+                            <p>Scope unavailable</p>
+                          )}
+                          <code>{member.atomicWorkId}</code>
+                          <p>{member.isTarget ? 'Target' : 'Upstream'}</p>
+                        </td>
+                        <td>
+                          <code>{member.atomicAttemptId}</code>
+                          <p>
+                            <code>{member.executionId}</code>
                           </p>
-                        )}
-                        {member.requiresExecutionReview && (
-                          <p className="callout warning">
-                            Execution review required
-                          </p>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setSelectedAttempt(member.atomicAttemptId)
-                          }
-                          aria-label={`View outputs ${member.atomicAttemptId}`}
-                        >
-                          View outputs
-                        </button>
-                      </td>
-                    </tr>
+                        </td>
+                        <td>
+                          <strong>{member.executionStatus}</strong>
+                          <p>Outbox: {member.outboxStatus ?? 'Unknown'}</p>
+                        </td>
+                        <td>
+                          Started: {timestamp(member.startedAt)}
+                          <p>Finished: {timestamp(member.finishedAt)}</p>
+                        </td>
+                        <td>
+                          <p>Reason: {member.reasonCode ?? 'None reported'}</p>
+                          {member.orphaned && (
+                            <p className="callout warning">
+                              No active request owner
+                            </p>
+                          )}
+                          {member.requiresExecutionReview && (
+                            <p className="callout warning">
+                              Execution review required
+                            </p>
+                          )}
+                          {(issue(member) || member.reasonCode) && (
+                            <button
+                              type="button"
+                              aria-expanded={
+                                expandedIssue === member.atomicAttemptId
+                              }
+                              aria-label={`View issue details ${member.atomicAttemptId}`}
+                              onClick={() =>
+                                setExpandedIssue((current) =>
+                                  current === member.atomicAttemptId
+                                    ? null
+                                    : member.atomicAttemptId
+                                )
+                              }
+                            >
+                              {expandedIssue === member.atomicAttemptId
+                                ? 'Hide issue details'
+                                : 'View issue details'}
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setSelectedAttempt(member.atomicAttemptId)
+                            }
+                            aria-label={`View outputs ${member.atomicAttemptId}`}
+                          >
+                            View outputs
+                          </button>
+                        </td>
+                      </tr>
+                      {expandedIssue === member.atomicAttemptId && (
+                        <tr>
+                          <td colSpan={5}>
+                            <RequestIssueDetail
+                              member={member}
+                              members={detail.members}
+                            />
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
                   ))}
                 </tbody>
               </table>

@@ -12,7 +12,30 @@ const detail = {
     execution_id: 'root-1',
     target_definition_id: 'definition-1',
     created_at: '2026-11-15T00:00:00Z',
-    graph_json: { internal: 'not exposed' },
+    graph_json: {
+      internal: 'not exposed',
+      dependencies: [
+        { dependent: 'work-1', upstream: 'upstream-1' },
+        { dependent: 'work-1', upstream: 'upstream-1' },
+        { dependent: 'other-work', upstream: 'unrelated-1' },
+      ],
+      works: [
+        {
+          id: 'other-work',
+          workKey: 'HOSE-FPT',
+          workType: 'SYMBOL',
+          jobType: 'SYNC_INDICATORS',
+          businessDate: '2026-11-14',
+        },
+        {
+          id: 'work-1',
+          workKey: 'HOSE-ACB',
+          workType: 'SYMBOL',
+          jobType: 'SYNC_INDICATORS',
+          businessDate: '2026-11-14',
+        },
+      ],
+    },
   },
   members: [
     {
@@ -38,6 +61,10 @@ const detail = {
         },
       ],
       reasonCode: 'ATOMIC_UPSTREAM_FAILED',
+      inputDateEvidence: {
+        requiredDate: '2026-11-14',
+        latestAvailableDate: null,
+      },
       orphaned: false,
       requiresExecutionReview: true,
     },
@@ -92,12 +119,43 @@ describe('request detail and attempt evidence API', () => {
       outputReady: true,
       requiresExecutionReview: true,
       readyOutputs: [{ attemptId: 'attempt-new' }],
+      work: { workKey: 'HOSE-ACB', businessDate: '2026-11-14' },
+      upstreamWorkIds: ['upstream-1'],
+      inputDateEvidence: {
+        requiredDate: '2026-11-14',
+        latestAvailableDate: null,
+      },
     });
     expect(result.request).not.toHaveProperty('graph_json');
     expect(platformRequest).toHaveBeenCalledWith(
       '/api/v1/jobs/atomic-work/requests/request-1',
       { signal: undefined }
     );
+  });
+
+  it('ignores unavailable or malformed date evidence without hiding the member', async () => {
+    vi.mocked(platformRequest).mockResolvedValue({
+      ...detail,
+      members: [
+        {
+          ...detail.members[0],
+          inputDateEvidence: { requiredDate: 'bad', latestAvailableDate: null },
+        },
+      ],
+    });
+    const result = await getAtomicRequestDetail('request-1');
+    expect(result.members[0].inputDateEvidence).toBeUndefined();
+    expect(result.members[0].executionStatus).toBe('FAILED');
+  });
+
+  it('keeps legacy member evidence when the graph has no matching work scope', async () => {
+    vi.mocked(platformRequest).mockResolvedValue({
+      ...detail,
+      request: { ...detail.request, graph_json: { works: [] } },
+    });
+    const result = await getAtomicRequestDetail('request-1');
+    expect(result.members[0].work).toBeUndefined();
+    expect(result.members[0].executionStatus).toBe('FAILED');
   });
 
   it('preserves unknown current coverage and rejects missing required review flags', async () => {

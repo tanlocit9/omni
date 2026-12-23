@@ -1,11 +1,17 @@
 import { useCallback, useState } from 'react';
 import { BackfillView } from './BackfillView';
 import { DiagnosticsView } from './DiagnosticsView';
+import { RequestDetail } from './RequestDetail';
 import { RequestsView } from './RequestsView';
 import { WorkProvenance } from './WorkProvenance';
 import type { BackfillAccepted } from './types';
 
-export type WorkView = 'work' | 'backfill' | 'requests' | 'diagnostics';
+export type WorkView =
+  | 'work'
+  | 'backfill'
+  | 'requests'
+  | 'request-detail'
+  | 'diagnostics';
 
 export function WorkOperations({
   view = 'work',
@@ -27,6 +33,8 @@ export function WorkOperations({
   const selectedRequestId =
     requestId === undefined ? localRequestId : requestId;
   const legacy = view === 'work';
+  const detailPage =
+    (view === 'requests' || view === 'request-detail') && selectedRequestId;
   const resetRequestWork = useCallback(() => setInspectedWork(null), []);
   const selectedWork =
     inspectedWork?.view === view &&
@@ -60,13 +68,21 @@ export function WorkOperations({
           onRequest={selectRequest}
         />
       )}
-      {(legacy || view === 'requests') && (
+      {(legacy || (view === 'requests' && !detailPage)) && (
         <RequestsView
           refreshToken={refreshToken}
           acceptedRequestId={accepted?.requestId}
           selectedRequestId={selectedRequestId}
           selectRequest={selectRequest}
           onInspectWork={selectWork}
+        />
+      )}
+      {detailPage && (
+        <RequestDetail
+          requestId={detailPage}
+          onClose={() => selectRequest(null)}
+          onInspectWork={selectWork}
+          standalone
         />
       )}
       {(legacy || view === 'diagnostics') && (
@@ -77,7 +93,7 @@ export function WorkOperations({
           onSelectRequest={selectRequest}
         />
       )}
-      {view === 'requests' && selectedWork && (
+      {detailPage && selectedWork && (
         <WorkProvenance
           atomicWorkId={selectedWork}
           onSelectRequest={selectRequest}

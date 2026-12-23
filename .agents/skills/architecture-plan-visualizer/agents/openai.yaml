@@ -1,0 +1,3 @@
+interface:
+  display_name: Architecture Plan Visualizer
+  short_description: Visualize architecture changes and implementation dependencies with Mermaid.

@@ -24,6 +24,7 @@ from py_common.storage.manifest import (
     calculate_schema_hash,
     extract_schema_from_dataframe,
 )
+from py_common.storage.output_lineage import extract_output_lineage
 from py_common.storage.work_rows import scope_for_work, work_version
 
 _active: ContextVar[OutputPublication | None] = ContextVar(
@@ -81,6 +82,19 @@ class OutputPublication:
         ]
         # Only the direct inputs used by this work, not all file-history versions.
         inputs = list({i.identity(): i for i in inputs}.values())
+        if identity.dataset == "market-structure":
+            persisted = extract_output_lineage(
+                identity.dataset, work_rows, identity.partition
+            )
+            if {
+                RegisteredInput(
+                    dataset=i.dataset, partition=i.partition, dataVersion=i.dataVersion
+                ).identity()
+                for i in persisted
+            } != {i.identity() for i in inputs}:
+                raise ValueError(
+                    "Market Structure lineage differs from execution approvals"
+                )
         schema_hash = calculate_schema_hash(columns)
         version = work_version(
             identity.dataset,

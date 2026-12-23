@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.util.ReflectionTestUtils;
 import com.omni.platform.modules.scheduler.entities.JobDefinition.JobType;
 import com.omni.platform.modules.scheduler.expansion.WorkExpansion;
 import com.omni.platform.shared.executions.WorkType;
@@ -121,5 +122,35 @@ class OutputWorkScopeCompletionTest {
                                         : 0);
         new OutputReadinessStore(jdbc, true, true).promote(execution);
         verify(jdbc).update("UPDATE output_ready_revision SET revision=revision+1 WHERE id=1");
+    }
+
+    @Test
+    void fencedStorageVersionCannotPromoteReadyOrAdvanceRevision() {
+        var jdbc = mock(JdbcTemplate.class);
+        var storageHeads = mock(OutputStorageHeads.class);
+        var store = new OutputReadinessStore(jdbc, true, true);
+        ReflectionTestUtils.setField(store, "storageHeads", storageHeads);
+        var execution = UUID.randomUUID();
+        String partition = "{\"exchange\":\"hose\",\"code\":\"hpg\"}";
+        String version = UUID.randomUUID().toString();
+        when(jdbc.queryForList(contains("FROM output_registration_outputs"), eq(execution)))
+                .thenReturn(
+                        List.of(
+                                Map.of(
+                                        "dataset", "eod",
+                                        "partition", partition,
+                                        "generation", 1L,
+                                        "storage_version_id", version)));
+        when(storageHeads.promote(execution, "eod", partition, 1L, version)).thenReturn(false);
+
+        store.promote(execution);
+
+        var order = inOrder(jdbc, storageHeads);
+        order.verify(jdbc)
+                .queryForList(contains("FROM output_registration_outputs"), eq(execution));
+        order.verify(jdbc)
+                .queryForList(contains("pg_advisory_xact_lock"), eq("eod:" + partition));
+        order.verify(storageHeads).promote(execution, "eod", partition, 1L, version);
+        verifyNoMoreInteractions(jdbc, storageHeads);
     }
 }

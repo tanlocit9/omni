@@ -46,6 +46,11 @@ stock-data:
       base: 'signals/'
       pattern: '{strategy}/{timeframe}/{exchange}.parquet'
 
+    # Market Structure evaluations, keyed by listing_id and date within the symbol partition.
+    market-structure:
+      base: 'features/market-structure/'
+      pattern: '{exchange}/{code}.parquet'
+
     # Symbol-level precomputed features for sector wave analysis.
     # Pattern: features/symbol/{timeframe}/{exchange}/{code}.parquet
     symbol-features:

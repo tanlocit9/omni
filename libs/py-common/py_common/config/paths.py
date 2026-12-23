@@ -57,6 +57,8 @@ class StockDataPaths:
         "symbol={symbol}/archive_version={archive_version}/part={part}.parquet"
     )
     signals_base: str = "signals/"
+    market_structure_base: str = "features/market-structure/"
+    market_structure_pattern: str = "{exchange}/{code}.parquet"
     signals_pattern: str = "{strategy}/{timeframe}/{exchange}.parquet"
     signal_current_base: str = "signals/"
     signal_current_pattern: str = "{strategy}/{timeframe}/{exchange}.parquet"
@@ -155,6 +157,12 @@ class StockDataPaths:
             'eod/hnx/shs.parquet'
         """
         return self.eod_base + self.eod_pattern.format(
+            exchange=self._normalize_path_part(exchange, "exchange"),
+            code=self._normalize_path_part(code, "code"),
+        )
+
+    def market_structure(self, exchange: str, code: str) -> str:
+        return self.market_structure_base + self.market_structure_pattern.format(
             exchange=self._normalize_path_part(exchange, "exchange"),
             code=self._normalize_path_part(code, "code"),
         )
@@ -482,6 +490,7 @@ class StockDataPaths:
         intraday_trades_cfg = paths_config.get("intraday-trades", {})
         realtime_tick_archive_cfg = paths_config.get("realtime-tick-archive", {})
         signals_cfg = paths_config.get("signals", {})
+        market_structure_cfg = paths_config.get("market-structure", {})
         signal_current_cfg = paths_config.get("signal-current", {})
         symbol_features_cfg = paths_config.get("symbol-features", {})
         sector_features_cfg = paths_config.get("sector-features", {})
@@ -531,6 +540,12 @@ class StockDataPaths:
                 "symbol={symbol}/archive_version={archive_version}/part={part}.parquet",
             ),
             signals_base=signals_cfg.get("base", "signals/"),
+            market_structure_base=market_structure_cfg.get(
+                "base", "features/market-structure/"
+            ),
+            market_structure_pattern=market_structure_cfg.get(
+                "pattern", "{exchange}/{code}.parquet"
+            ),
             signals_pattern=signals_cfg.get(
                 "pattern", "{strategy}/{timeframe}/{exchange}.parquet"
             ),

@@ -21,20 +21,24 @@ def extract_output_lineage(
 ) -> list[GlobalDatasetInput]:
     if dataset == "eod":
         return []
-    if dataset not in {"indicators", "signals"}:
+    if dataset not in {"indicators", "signals", "market-structure"}:
         raise ManifestInvalidError("Dataset has no approved snapshot lineage extractor")
     required = {"symbol_key", "eod_data_version"}
     if dataset == "indicators":
         required = {"eod_data_version"}
+    if dataset == "market-structure":
+        required = {"eod_data_version", "prior_eod_data_version"}
     if not required.issubset(frame.columns):
         raise ManifestInvalidError(
             f"Dataset {dataset!r} lacks authoritative persisted lineage evidence"
         )
     inputs: dict[tuple[str, tuple[tuple[str, Any], ...], str], GlobalDatasetInput] = {}
     for row in frame.to_dict("records"):
-        if dataset == "indicators":
+        if dataset in {"indicators", "market-structure"}:
             partition = {"exchange": values["exchange"], "code": values["code"]}
-            candidates = (("eod", partition, row.get("eod_data_version")),)
+            candidates = [("eod", partition, row.get("eod_data_version"))]
+            if dataset == "market-structure":
+                candidates.append(("eod", partition, row.get("prior_eod_data_version")))
         else:
             parts = str(row.get("symbol_key", "")).lower().split("-", 1)
             if len(parts) != 2:

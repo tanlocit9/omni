@@ -367,6 +367,20 @@ dual read, per-tick write, or historical rewrite.
 | Update strategy | Upsert matching model-version rows while preserving historical V1 rows; latest state is derived from history.                                                                                                                 |
 | Ownership       | Analyzer owns signal calculation and Parquet history; Platform owns notification delivery and operational status.                                                                                                             |
 
+### market-structure
+
+The Plan 031 local publication contract reserves
+`features/market-structure/{exchange}/{code}.parquet`. Analyzer owns the output.
+The lowercase symbol partition can contain multiple listings across time. Each
+registered work owns exactly one `(listing_id, date)` row and can replace only
+that row. The current and prior EOD versions and cutoffs are persisted separately.
+An eligible empty evaluation carries adjusted OHLC and an empty observation array.
+
+The writer requires an enrolled immutable base and validates the uploaded
+version before creating registration evidence. Platform must accept PostgreSQL
+proof before READY. The runtime admission and reader milestones are tracked in
+[Plan 031](../plans/031-market-waves-and-technical-setups.md#msi-3033-versioned-publication-contract).
+
 ### symbol-features
 
 | Field           | Value                                                                                                               |

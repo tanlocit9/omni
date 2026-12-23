@@ -1,5 +1,12 @@
 # Omni Release Notes
 
+## 2026-12-23 - Reconcile Plan 031 with the P15 baseline
+
+The roadmap uses structure-first research. Plan 031 separates fixture coverage
+from historical EOD qualification and records which local publication and
+read contracts still need runtime evidence.
+[Plan 031 evidence](docs/plans/031-market-waves-and-technical-setups.md#local-evidence-and-remaining-gates).
+
 ## 2026-12-09 - Split Indicators increments and defer multi-replica work
 
 [Plan 032](docs/plans/032-indicators-correctness-scale-and-query.md) registers
@@ -14,6 +21,228 @@ former scale slice moves to
 the current source baseline and proposes replay parity and measurement,
 followed by less repeated computation and I/O, version-aware query caching
 and multi-replica publication verification.
+## 2026-12-23 - Request issue details and Plan 031 evidence
+
+Console opens request details on a dedicated route and shows recorded failure
+codes, direct dependencies and exact-date input evidence for affected attempts.
+The local Plan 031 evidence refresh keeps the historical replay and production
+publication gates open. [Request detail contract](docs/reference/014-atomic-request-polling.md#api)
+and [Plan 031 evidence](docs/plans/031-market-waves-and-technical-setups.md#local-evidence-and-remaining-gates).
+
+## 2026-12-23 - Backfill system groups
+
+Backfill and its Calendar offer the fixed TCBS roster as a separate system
+scope. Platform uses the same membership resolution for coverage and request
+admission. [Backfill contract](docs/reference/009-indicators-backfill.md#system-group-scope)
+
+## 2026-12-22 - Backfill Calendar development startup refresh
+
+Platform dev initializes or refreshes a stale Calendar snapshot in the
+background after startup. A current snapshot is reused. Manual refresh uses
+the same PostgreSQL operation through Flyway V30.
+[Local setup](database/diagnostics/backfill-calendar/README.md)
+
+## 2026-12-22 - Backfill Calendar schema migration
+
+Flyway V29 creates the Calendar read model or adopts an existing matching
+prototype. Initial population and later refresh use a separate operation.
+Calendar identifies an uninitialized snapshot before presenting coverage.
+[Local setup](database/diagnostics/backfill-calendar/README.md)
+
+## 2026-12-22 - Market Structure local integration
+
+[Plan 031](docs/plans/031-market-waves-and-technical-setups.md#msi-3439-pinned-reads-and-independent-backtest)
+connects the Console Scanner to an opt-in Query fixture API and adds an Analyzer
+CLI for bounded synthetic Backtest. The Platform adapter verifies an exact EOD
+attempt selected by the admission boundary. Live historical selection remains open.
+
+## 2026-12-22 - Market Structure cutoff and replay fixtures
+
+[Plan 031](docs/plans/031-market-waves-and-technical-setups.md#msi-3439-pinned-reads-and-independent-backtest)
+adds fixture-backed coverage for independently selected cutoff proofs, exact
+Chart pins and Backtest readiness within its own date range during Backfill.
+Runtime admission and the Research Lab entry point remain open.
+
+## 2026-12-21 - Local Market Structure publication contract
+
+[Plan 031](docs/plans/031-market-waves-and-technical-setups.md#msi-3033-versioned-publication-contract)
+defines a versioned Parquet row per listing and session, including both EOD
+cutoffs and their versions. The local writer and registration validators cover
+positive empty evaluations. Runtime admission still needs independently
+approved current and prior-as-of inputs before the job can be declared.
+
+## 2026-12-20 - Market Structure read contract fixtures
+
+[Plan 031](docs/plans/031-market-waves-and-technical-setups.md#msi-29-scanner-and-chart-read-contract)
+adds shared Scanner and Chart read fixtures for the fixed SYSTEM group. The
+offline consumer checks distinguish empty, missing, pending, stale and
+non-trading sessions and reject a Chart with a different lineage pin.
+
+## 2026-12-20 - Sector Scanner Console pilot
+
+[Omni Console](apps/omni-console/README.md#sector-scanner-pilot) has a local
+Sector Scanner for the 20-symbol research cohort, with filters, chart drill-down
+and an OHLC table. The view labels its synthetic evidence and is gated in
+normal production builds.
+
+## 2026-12-20 - Separate EOD zone contact from early approach
+
+[Plan 031](docs/plans/031-market-waves-and-technical-setups.md#december-18-early-alerts-and-indicator-context)
+distinguishes zone contact on the evaluated candle from a close approaching
+an untouched zone. Replay reports retain same-session contact and calculate
+lead time on alerts issued before contact.
+
+## 2026-12-18 - Offline early-alert replay
+
+[Plan 031](docs/plans/031-market-waves-and-technical-setups.md#december-18-early-alerts-and-indicator-context)
+adds a synthetic replay for both zone approaches, conditional sessions to
+the zone, and pinned indicator context at the evaluation cutoff.
+The replay explains whether the price reacted after contact, reversed
+before reaching the band, or closed through the far edge.
+An episode opens when the adjusted close moves toward the band and comes
+within 0.5 ATR14, inclusive. Synthetic replay measurement tracks first
+contact and setup lead time, with separate counts for unresolved outcomes.
+
+## 2026-12-18 - Plan 031 early-alert research scope
+
+[Plan 031](docs/plans/031-market-waves-and-technical-setups.md#december-18-early-alerts-and-indicator-context)
+adds offline support and resistance proximity alerts with MA, Ichimoku and
+volume context. It adds a conditional estimate of sessions until the price
+reaches the zone and scopes parallel research implementation. The plan records
+later news context and historical probability validation as separate steps.
+
+## 2026-12-17 - Synthetic offline research integration
+
+[Plan 031 MSI-27](docs/plans/031-market-waves-and-technical-setups.md#msi-27-synthetic-offline-integration)
+connects structure, Support Rebound, first-touch and report previews in
+one offline pipeline, with a standalone synthetic replay page.
+
+## 2026-12-17 - Synthetic first-touch benchmark
+
+[Plan 031 MSI-26](docs/plans/031-market-waves-and-technical-setups.md#msi-26-synthetic-first-touch-benchmark)
+compares three fixture arms across a chronological split. It records coverage,
+purged windows and first-touch outcomes at pinned cutoffs.
+
+## 2026-12-17 - Offline report preview and scanner prototype
+
+[Plan 031 MSI-23 and MSI-25](docs/plans/031-market-waves-and-technical-setups.md#msi-23-offline-report-preview)
+add copy-ready report formats and a standalone scanner for synthetic setup
+fixtures.
+
+## 2026-12-16 - Offline entry report and chart prototype
+
+[Plan 031 MSI-22 and MSI-24](docs/plans/031-market-waves-and-technical-setups.md#msi-22-offline-structured-report)
+add a structured Analyzer report and a standalone prototype for replaying
+structure, price zones and synthetic setup levels.
+
+## 2026-12-16 - Offline first-touch evaluation
+
+[Plan 031 MSI-20](docs/plans/031-market-waves-and-technical-setups.md#msi-20-offline-first-touch-outcomes)
+evaluates frozen target and invalidation levels in the five-session window.
+The evaluator preserves pending, missing-evidence and same-bar ambiguity states.
+
+## 2026-12-16 - Offline Support Rebound rule
+
+[Plan 031 MSI-19](docs/plans/031-market-waves-and-technical-setups.md#msi-19-offline-support-rebound)
+issues a research setup when a newly confirmed low lands within known support
+and the cutoff close meets recovery. The setup freezes entry, target and
+invalidation levels.
+
+## 2026-12-16 - Offline Entry Setup and outcome contract
+
+[Plan 031 MSI-18](docs/plans/031-market-waves-and-technical-setups.md#msi-18-offline-entry-research-contract)
+freezes setup identity, adjusted barriers, the five-session first-touch window,
+and versioned raw evidence for later execution simulation.
+
+## 2026-12-15 - Offline Market Structure snapshot
+
+[Plan 031 MSI-16](docs/plans/031-market-waves-and-technical-setups.md#msi-16-offline-structure-snapshot)
+composes confirmed swings, ATR14, structure and zones at a pinned cutoff.
+The offline Analyzer reports ATR distances to eligible bands and carries the
+cutoff EOD state and exact input versions.
+
+## 2026-12-15 - Offline Market Structure classification
+
+[Plan 031 MSI-15](docs/plans/031-market-waves-and-technical-setups.md#msi-15-offline-structure-classification)
+adds swing-derived trend, range, mixed and unknown states to the offline
+Analyzer. Results include comparison reasons and confirmed-swing breaks.
+MSI-16 owns composition with price zones.
+
+## 2026-12-15 - Offline Market Structure price zones
+
+[Plan 031 MSI-14](docs/plans/031-market-waves-and-technical-setups.md#msi-14-offline-price-zones)
+adds as-of support and resistance bands to the offline Analyzer. The owner
+selected confirmed pivots with `k=2` as the offline baseline. Zones keep fixed
+ATR-based bounds and record touch episodes, rebound, and lifecycle status.
+
+## 2026-12-15 - Offline swing candidate benchmark
+
+[Plan 031 MSI-13](docs/plans/031-market-waves-and-technical-setups.md#msi-13-synthetic-benchmark)
+compares three candidates on four pinned synthetic scenarios. A late-EOD
+case exposes nine ATR ZigZag replay mismatches. The comparison informed the
+subsequent MSI-14 offline baseline decision.
+
+## 2026-12-15 - Offline ATR ZigZag candidate
+
+[Plan 031 MSI-12](docs/plans/031-market-waves-and-technical-setups.md#bounded-delivery-by-checkpoint)
+adds a causal reversal candidate based on MSI-09 ATR14. The offline Analyzer
+freezes the reversal distance on the provisional extreme and requires a
+later adjusted close for confirmation. MSI-13 owns candidate selection.
+
+## 2026-12-15 - Offline volatility and first swing candidates
+
+[Plan 031](docs/plans/031-market-waves-and-technical-setups.md#bounded-delivery-by-checkpoint)
+records the synthetic implementations of MSI-09, MSI-10 and MSI-11. The Analyzer
+computes volatility and produces separate trailing-extrema and confirmed-pivot
+candidates from session-aware windows. Candidate comparison and selection
+remain with MSI-13.
+
+## 2026-12-14 - Market Structure offline foundation integration
+
+[Plan 031 MSI-08](docs/plans/031-market-waves-and-technical-setups.md#bounded-delivery-by-checkpoint)
+connects calendar/listing resolution and pinned EOD adaptation through an
+offline runner. A synthetic December transfer fixture tests the announced
+HNX-to-HOSE boundary, interruption days and missing first-day HOSE EOD.
+Live listing sync and historical EOD admission remain under Plan 030.
+
+## 2026-12-14 - Market Structure synthetic foundation
+
+[Plan 031](docs/plans/031-market-waves-and-technical-setups.md#bounded-delivery-by-checkpoint)
+records the first offline MSI-03 through MSI-06 implementation. Analyzer has a
+versioned research input, calendar/listing resolution, pinned EOD adaptation
+and deterministic synthetic fixtures. MSI-08 integrates these components
+through the offline runner.
+
+## 2026-12-14 - Workstream delivery identifiers
+
+The [implementation plan standard](docs/governance/001-implementation-plan-standard.md#delivery-identifiers-and-historical-plans)
+adopts MSI for Market Structure and SYS for new shared system increments.
+Omni Watch and technical debt records link to their delivery owners.
+Existing registry IDs and numbered plan paths retain their history.
+Plan 031 uses MSI checkpoints for current handoffs, with its earlier labels
+retained for reference. No increment was scheduled by this change.
+
+## 2026-12-14 - Plan 031 ownership reconciliation
+
+[Plan 031](docs/plans/031-market-waves-and-technical-setups.md#existing-plan-coverage-and-remaining-work)
+maps existing work to Plans 007, 030 and 032 and identifies the remaining
+structure-first proposal. Roadmap and flow references now use the same
+ordering and scope. The [v3 cross-reference](docs/plans/031-market-waves-and-technical-setups.md#v3-work-item-cross-reference)
+maps 50 MSI and 12 OW checkpoints, including OW-12 to existing P5-I4
+verification. This is a documentation update with no increment scheduling
+or runtime activation.
+
+## 2026-12-12 - Draft Plan 031 sequential agent playbook
+
+[Plan 031](docs/plans/031-market-waves-and-technical-setups.md) adds Vietnamese R00–R11 copy-ready checkpoints, proposed dependency and parallel research/UI tracks, model routing and primary/cheap_worker responsibilities, benchmark design and evidence handoff. Documentation only; no schedule, ADR acceptance, runtime or gateway execution. Graph detection, static audit, rendering and executable checks remain pending.
+
+## 2026-12-11 - Draft research UI and report delivery
+
+Plan 031 adds offline Research Lab, structure chart, scanner, channel-neutral report and message preview; Telegram delivery remains deferred. Proposed ADR-009 clarifies boundaries. Agent plan workflow links architecture-plan-visualizer and owner-gated technical debt proposals. Documentation only; graph/static audit and executable checks pending.
+
+## 2026-12-11 - Draft market structure research amendment
+
+[Plan 031](docs/plans/031-market-waves-and-technical-setups.md) and [proposed ADR-009](docs/adr/009-point-in-time-market-structure.md) describe causal structure-first entry research. Documentation only; no schedule or runtime changes. Graph, static audit and executable checks not run; owner review pending.
 
 ## 2026-12-10 - Sync VSDC listings from Omni Console
 

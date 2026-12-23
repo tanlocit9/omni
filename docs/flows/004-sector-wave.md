@@ -1,5 +1,9 @@
 # Sector Wave Flow
 
+December 11 draft: [Plan 031](../plans/031-market-waves-and-technical-setups.md) proposes structure-first entry research,
+with optional wave context. Earlier wave-first descriptions are historical proposal
+context, not the amended order. No scheduling or runtime change; owner review pending.
+
 Dispatch guard repair (2026-11-04): Symbol Features requires exact-day EOD;
 Sector Features requires every selected member's exact-day symbol features;
 Backtest requires the selected sectors' exact-day features. Missing partitions or
@@ -169,10 +173,10 @@ flowchart TD
 
 [Plan 031 — Market Waves and Technical Setups](../plans/031-market-waves-and-technical-setups.md)
 proposes reusing per-symbol computations for sectors, named ecosystems and
-ad hoc baskets, with an explicit benchmark for relative strength. Current
-wave classification and group ranking come first, followed by historical
-transition frequencies. Sector Transition remains parked while those
-empirical baselines are defined and measured.
+ad hoc baskets, with an explicit benchmark for relative strength. Within the
+optional Market Wave track, current wave classification and group ranking
+come before historical transition frequencies. The structure-first proposal
+can proceed independently of that track. Sector Transition remains parked.
 
 Status: **parked research prototype**. This track is not part of the locked Signal V1 delivery sequence and must not silently expand Signal V1 scope. Existing Sector Wave components can be reused after Signal V1 stabilization, but transition decisions remain private/internal research outputs unless product/legal approval explicitly makes them user-facing.
 

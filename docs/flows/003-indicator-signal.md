@@ -5,6 +5,9 @@ Indicators increments for replay parity, backfill efficiency and query
 caching. [TD-011](../technical-debt/011-deferred-observability-capacity-and-realtime.md#indicator-horizontal-scale)
 holds the deferred multi-replica work.
 
+December 11 draft: [Plan 031](../plans/031-market-waves-and-technical-setups.md) proposes structure-first entry research,
+with optional wave context. Earlier wave-first descriptions are historical proposal
+context, not the amended order. No scheduling or runtime change; owner review pending.
 
 ## I10 output publication
 
@@ -157,12 +160,16 @@ flowchart TD
 
 ## Signal Lifecycle
 
-[Plan 031](../plans/031-market-waves-and-technical-setups.md#as-of-and-backfill-semantics)
-proposes an offline evaluation of short-term rebound setups after Market
-Wave classification and historical transition frequencies. It freezes
-levels at EOD confirmation and evaluates the first touch in the next
-X trading sessions. Existing Signal History keeps its fixed-horizon return
-semantics and publishing lifecycle.
+[Plan 031](../plans/031-market-waves-and-technical-setups.md#december-11-proposed-amendment-structure-first-entry-research)
+proposes offline short-term rebound setups using point-in-time structure,
+with Market Wave as optional context. It freezes levels at EOD confirmation
+and evaluates first touch in the next X trading sessions. The
+[ownership map](../plans/031-market-waves-and-technical-setups.md#existing-plan-coverage-and-remaining-work)
+points Indicator replay and Query caching to Plan 032. Existing Signal
+History keeps its fixed-horizon return semantics and publishing lifecycle.
+The [offline early-alert follow-up](../plans/031-market-waves-and-technical-setups.md#december-18-early-alerts-and-indicator-context)
+uses MA and point-in-time Ichimoku values as context for support and resistance
+proximity alerts. Plan 031 owns the alert and replay research.
 
 ```mermaid
 stateDiagram-v2

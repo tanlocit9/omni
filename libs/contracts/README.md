@@ -68,6 +68,18 @@ independently of the working tree. See the [CI policy](../../docs/development/00
 
 This increment defines contracts only. Existing JSON Kafka producers and consumers are migrated through adapters and compatibility tests in later increments.
 
+## MSI-29 Scanner and Chart read fixture
+
+[`fixtures/market-structure-scanner-v1.json`](fixtures/market-structure-scanner-v1.json)
+is the shared synthetic HTTP fixture for the Console and Query Service reader
+validators. The file contains one Scanner response and its corresponding Chart
+responses. A Chart requires an exact match for instrument, listing, accepted
+business date, cutoff instant, analysis version and upstream EOD version.
+Cutoffs use seconds and at most three fractional digits with a `Z` or explicit
+offset. Each data version is a `sha256:` identifier followed by 64 lowercase
+hexadecimal digits. The fixture tests JSON read semantics without changing
+protobuf schemas, starting a service or granting `READY`.
+
 ## I10 paired private HTTP fixture
 
 `fixtures/output-readiness-page-v1.json` is shared by Platform

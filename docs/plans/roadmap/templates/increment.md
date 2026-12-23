@@ -1,10 +1,15 @@
 # Increment Template
 
+Use a stable delivery ID from the [plan standard](../../../governance/001-implementation-plan-standard.md#delivery-identifiers-and-historical-plans).
+Preserve the existing ID when continuing an increment. If this increment
+replaces approved work, record the predecessor, scope and reason in the
+canonical registry.
+
 ## Metadata
 
 | Field                   | Value      |
 | ----------------------- | ---------- |
-| id                      | P?-I?      |
+| id                      |            |
 | title                   |            |
 | status                  | pending    |
 | priority                | medium     |

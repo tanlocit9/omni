@@ -1,5 +1,9 @@
 # Omni Roadmap Diagram
 
+December 11 draft: [Plan 031](../031-market-waves-and-technical-setups.md) proposes structure-first entry research,
+with optional wave context. Earlier wave-first descriptions are historical proposal
+context, not the amended order. No scheduling or runtime change; owner review pending.
+
 P14-I10 is completed for the approved PostgreSQL-only session scope. See the
 [November 24 closure](../../reference/019-i10-review-20261111.md#november-24-owner-verified-completion).
 Dated delivery checkpoints retain their original evidence. TD-018 and TD-020
@@ -90,9 +94,19 @@ flowchart TD
   independent. [TD-011](../../technical-debt/011-deferred-observability-capacity-and-realtime.md#indicator-horizontal-scale)
   tracks multi-replica verification.
 
-- [Plan 031](../031-market-waves-and-technical-setups.md) proposes current
-  group waves and historical transitions before technical setups, with
-  separate owner approval for scheduling.
+- [Plan 031](../031-market-waves-and-technical-setups.md) starts with proposed
+  offline market structure and entry research. Market Wave is optional
+  context. See the [existing plan coverage](../031-market-waves-and-technical-setups.md#existing-plan-coverage-and-remaining-work)
+  for references to existing increments. Scheduling requires separate owner approval.
+  The [early-alert research follow-up](../031-market-waves-and-technical-setups.md#december-18-early-alerts-and-indicator-context)
+  adds support and resistance proximity, estimated sessions to the zone,
+  indicator context and later probability validation. See the
+  [local evidence and remaining gates](../031-market-waves-and-technical-setups.md#local-evidence-and-remaining-gates)
+  before selecting a runtime slice.
+
+- [Workstream IDs](../../governance/001-implementation-plan-standard.md#delivery-identifiers-and-historical-plans)
+  identify new delivery as `MSI-*` for Market Structure and `SYS-*` for
+  shared system work. The numbered roadmap phases retain their existing IDs.
 
 - [TD-019](../../technical-debt/019-historical-recalculation-and-outcome-invalidation.md)
   retains historical correction propagation and outcome invalidation as open debt;

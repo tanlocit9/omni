@@ -111,20 +111,40 @@ class GraphWorkRequestsPostgresTest {
     }
 
     @Test
-    void calendarReadsTheMaterializedSnapshotThroughTheCanonicalPreset() throws Exception {
+    void calendarReadsTheMaterializedSnapshotThroughTheCanonicalPreset() {
         var definition = target(JobType.SYNC_INDICATORS);
         var sector = JobDefinitionConfig.ENABLED_SECTOR_CODES.getFirst();
         jdbc.update(
                 "INSERT INTO symbols(code,exchange,is_active,meta_json) VALUES ('FUTURE','HOSE',true,jsonb_build_object('sectorLv2Code',?::text,'listedDate','2099-01-01'))",
                 sector);
-        jdbc.execute(
-                java.nio.file.Files.readString(
-                        java.nio.file.Path.of(
-                                "../../database/diagnostics/backfill-calendar/create-prototype.sql")));
         var reader =
                 context.getBean(
                         com.omni.platform.modules.scheduler.work.BackfillCalendarReader.class);
         var month = java.time.YearMonth.of(2026, 10);
+        assertThatThrownBy(
+                        () ->
+                                reader.coverage(
+                                        month.toString(),
+                                        "SYNC_INDICATORS",
+                                        2,
+                                        List.of(sector),
+                                        definition.getId()))
+                .isInstanceOf(org.springframework.web.server.ResponseStatusException.class)
+                .hasMessageContaining("Calendar snapshot has not been initialized");
+        var refreshes = new java.util.ArrayDeque<Runnable>();
+        var startup =
+                new com.omni.platform.modules.scheduler.work.BackfillCalendarDevStartup(
+                        jdbc,
+                        context.getBean(
+                                org.springframework.transaction.PlatformTransactionManager.class),
+                        refreshes::add);
+        startup.queueRefresh();
+        assertThat(refreshes).hasSize(1);
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT count(*) FROM backfill_calendar.snapshot", Long.class))
+                .isZero();
+        refreshes.remove().run();
         var coverage =
                 reader.coverage(
                         month.toString(),
@@ -134,6 +154,17 @@ class GraphWorkRequestsPostgresTest {
                         definition.getId());
         assertThat(coverage.snapshotAt()).isNotNull();
         assertThat(coverage.snapshotStale()).isFalse();
+        startup.queueRefresh();
+        refreshes.remove().run();
+        assertThat(
+                        reader.coverage(
+                                        month.toString(),
+                                        "SYNC_INDICATORS",
+                                        2,
+                                        List.of(sector),
+                                        definition.getId())
+                                .snapshotAt())
+                .isEqualTo(coverage.snapshotAt());
         var grouped =
                 reader.coverage(
                         month.toString(),
@@ -189,7 +220,142 @@ class GraphWorkRequestsPostgresTest {
                                         definition.getId())
                                 .snapshotStale())
                 .isTrue();
+        startup.queueRefresh();
+        refreshes.remove().run();
+        assertThat(
+                        reader.coverage(
+                                        month.toString(),
+                                        "SYNC_INDICATORS",
+                                        2,
+                                        List.of(sector),
+                                        definition.getId())
+                                .snapshotStale())
+                .isFalse();
         verifyCalendarLiveAttempt(reader, definition, sector, month.atDay(1));
+        verifySystemGroupScope(reader, definition, sector, month.atDay(1));
+    }
+
+    private void verifySystemGroupScope(
+            com.omni.platform.modules.scheduler.work.BackfillCalendarReader reader,
+            JobDefinition definition,
+            String sector,
+            java.time.LocalDate day) {
+        String group = "system-cw-tcbs";
+        var roster =
+                List.of(
+                        "ACB", "FPT", "HDB", "HPG", "LPB", "MBB", "MSN", "MWG", "SHB", "SSB", "STB",
+                        "TCB", "TPB", "VHM", "VIB", "VIC", "VJC", "VNM", "VPB", "VRE");
+        String month = java.time.YearMonth.from(day).toString();
+        assertThatThrownBy(
+                        () ->
+                                reader.coverage(
+                                        month,
+                                        "SYNC_INDICATORS",
+                                        2,
+                                        List.of(),
+                                        definition.getId(),
+                                        false,
+                                        group))
+                .hasMessageContaining("exactly one active listing");
+        for (String code : roster) {
+            jdbc.update(
+                    "INSERT INTO symbols(code,exchange,is_active,meta_json) VALUES (?,'HOSE',true,jsonb_build_object('sectorLv2Code',?::text))",
+                    code,
+                    sector);
+        }
+        assertThat(
+                        reader.coverage(
+                                        month,
+                                        "SYNC_INDICATORS",
+                                        2,
+                                        List.of(),
+                                        definition.getId(),
+                                        false,
+                                        group)
+                                .days())
+                .allSatisfy(row -> assertThat(row.expected()).isEqualTo(20));
+        assertThat(
+                        reader.day(
+                                        month,
+                                        "SYNC_INDICATORS",
+                                        2,
+                                        List.of(),
+                                        definition.getId(),
+                                        day,
+                                        true,
+                                        group)
+                                .missingSymbols())
+                .containsExactlyInAnyOrderElementsOf(
+                        roster.stream().map(code -> "HOSE-" + code).toList());
+        jdbc.update(
+                "UPDATE symbols SET meta_json=meta_json || jsonb_build_object('listedDate',?::text) WHERE code='FPT' AND exchange='HOSE'",
+                day.plusDays(1).toString());
+        var firstDayKeys =
+                roster.stream()
+                        .filter(code -> !code.equals("FPT"))
+                        .map(code -> "HOSE-" + code)
+                        .toList();
+        assertThat(
+                        reader.day(
+                                        month,
+                                        "SYNC_INDICATORS",
+                                        2,
+                                        List.of(),
+                                        definition.getId(),
+                                        day,
+                                        true,
+                                        group)
+                                .missingSymbols())
+                .containsExactlyInAnyOrderElementsOf(firstDayKeys);
+        var actual = org.springframework.test.util.AopTestUtils.getUltimateTargetObject(graph);
+        org.springframework.test.util.ReflectionTestUtils.setField(actual, "backfillEnabled", true);
+        org.springframework.test.util.ReflectionTestUtils.setField(
+                actual, "registrationConsumerEnabled", true);
+        try {
+            var controller =
+                    context.getBean(
+                            com.omni.platform.modules.scheduler.controllers
+                                    .IndicatorBackfillController.class);
+            assertThat(controller.systemGroups())
+                    .singleElement()
+                    .satisfies(
+                            option -> {
+                                assertThat(option.id()).isEqualTo(group);
+                                assertThat(option.memberCount()).isEqualTo(20);
+                            });
+            var accepted =
+                    controller.create(
+                            "operator",
+                            "tcbs-calendar-receipt",
+                            new com.omni.platform.modules.scheduler.controllers
+                                    .IndicatorBackfillController.Backfill(
+                                    "SYNC_INDICATORS",
+                                    null,
+                                    null,
+                                    day,
+                                    day,
+                                    "PREFER_EXISTING",
+                                    definition.getId(),
+                                    null,
+                                    null,
+                                    group));
+            List<String> targets =
+                    jdbc.queryForList(
+                            """
+                    SELECT e.meta_json->>'workKey' FROM atomic_work_request_members m
+                    JOIN atomic_work_attempts a ON a.id=m.attempt_id
+                    JOIN job_execution_histories e ON e.id=a.execution_id
+                    WHERE m.request_id=? AND m.is_target
+                    """,
+                            String.class,
+                            (UUID) accepted.get("requestId"));
+            assertThat(targets).containsExactlyInAnyOrderElementsOf(firstDayKeys);
+        } finally {
+            org.springframework.test.util.ReflectionTestUtils.setField(
+                    actual, "backfillEnabled", false);
+            org.springframework.test.util.ReflectionTestUtils.setField(
+                    actual, "registrationConsumerEnabled", false);
+        }
     }
 
     private void verifyCalendarLiveAttempt(
@@ -1282,7 +1448,12 @@ class GraphWorkRequestsPostgresTest {
                        (?, ?, ?, 'VCI', 'RUNNING', now()),
                        (gen_random_uuid(), ?, NULL, 'VCI', 'SUCCESS', now())
                 """,
-                parent, job, child, job, parent, job);
+                parent,
+                job,
+                child,
+                job,
+                parent,
+                job);
         jdbc.update(
                 """
                 INSERT INTO scheduler_outbox_messages
@@ -1293,7 +1464,9 @@ class GraphWorkRequestsPostgresTest {
                              (?::uuid, 1, 'PENDING'),
                              (?::uuid, 0, 'BLOCKED')) AS messages(id, message_index, status)
                 """,
-                parent, parent, child);
+                parent,
+                parent,
+                child);
 
         assertThat(diagnostics.backlog())
                 .containsEntry("pendingExecutions", 1)
@@ -1335,7 +1508,8 @@ class GraphWorkRequestsPostgresTest {
                 var response =
                         client.send(allowed, java.net.http.HttpResponse.BodyHandlers.ofString());
                 assertThat(response.statusCode()).isEqualTo(200);
-                var body = context.getBean("jsonMapper", JsonMapper.class).readTree(response.body());
+                var body =
+                        context.getBean("jsonMapper", JsonMapper.class).readTree(response.body());
                 if (path.equals("/backlog")) {
                     assertThat(body.get("pendingExecutions").asInt()).isZero();
                     assertThat(body.get("runningExecutions").asInt()).isZero();
@@ -3576,6 +3750,56 @@ class GraphWorkRequestsPostgresTest {
                             assertThat(detail.get("executionStatus")).isEqualTo("FAILED");
                             assertThat(detail.get("requiresExecutionReview")).isEqualTo(false);
                         });
+    }
+
+    @Test
+    void requestDetailExposesOnlySafeFailureEvidence() {
+        UUID id = request(prepare(target(JobType.SYNC_INDICATORS), "safe-issue-details"));
+        UUID execution =
+                jdbc.queryForObject(
+                        """
+                        SELECT a.execution_id FROM atomic_work_request_members m
+                        JOIN atomic_work_attempts a ON a.id=m.attempt_id
+                        WHERE m.request_id=? AND m.is_target
+                        """,
+                        UUID.class,
+                        id);
+        jdbc.update(
+                "UPDATE scheduler_outbox_messages SET dependency_reason=? WHERE execution_id=?",
+                "{\"code\":\"UPSTREAM_IDENTITY_NOT_READY\",\"detail\":\"sensitive diagnostic\"}",
+                execution);
+        assertThat(requestTargetEvidence(id))
+                .containsEntry("reasonCode", "UPSTREAM_IDENTITY_NOT_READY")
+                .doesNotContainKeys("outbox_reason", "execution_error");
+        jdbc.update(
+                "UPDATE scheduler_outbox_messages SET status='PUBLISHED',published_at=CURRENT_TIMESTAMP WHERE execution_id=?",
+                execution);
+        jdbc.update(
+                "UPDATE job_execution_histories SET status='FAILED',error=? WHERE id=?",
+                "Input does not cover business date 2026-10-29; latestAvailableDate=2026-10-28; "
+                        + "reason=INPUT_DATE_NOT_COVERED; missing data is not evidence of no trading",
+                execution);
+        assertThat(requestTargetEvidence(id))
+                .containsEntry("reasonCode", "INPUT_DATE_NOT_COVERED")
+                .containsEntry(
+                        "inputDateEvidence",
+                        Map.of("requiredDate", "2026-10-29", "latestAvailableDate", "2026-10-28"));
+        jdbc.update(
+                "UPDATE job_execution_histories SET error=? WHERE id=?",
+                "Unstructured worker error with sensitive payload",
+                execution);
+        assertThat(requestTargetEvidence(id))
+                .containsEntry("reasonCode", null)
+                .doesNotContainKeys("inputDateEvidence", "outbox_reason", "execution_error");
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> requestTargetEvidence(UUID id) {
+        var members = (List<Map<String, Object>>) graph.inspect(id).get("members");
+        return members.stream()
+                .filter(member -> Boolean.TRUE.equals(member.get("is_target")))
+                .findFirst()
+                .orElseThrow();
     }
 
     @ParameterizedTest

@@ -2,6 +2,7 @@ package com.omni.platform.modules.scheduler.work;
 
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -10,6 +11,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -45,6 +47,25 @@ import tools.jackson.databind.json.JsonMapper;
 /** Durable request membership over independent one-work JobRuns. No writer or READY authority. */
 @Service
 public class GraphWorkRequestService {
+    private static final Set<String> OUTBOX_REASON_CODES =
+            Set.of(
+                    "REQUEST_CLOSED",
+                    "ATOMIC_UPSTREAM_FAILED",
+                    "OUTPUT_WRITE_WAITING",
+                    "WORK_SCOPE_POLICY_UNSUPPORTED",
+                    "UPSTREAM_IDENTITY_NOT_READY",
+                    "INPUT_PARTITIONS_UNRESOLVED",
+                    "INPUT_DATE_NOT_COVERED",
+                    "DEPENDENCY_INCOMPATIBLE",
+                    "DEPENDENCY_WAITING");
+    private static final Pattern OUTBOX_REASON_PREFIX =
+            Pattern.compile("^\\{\"code\":\"([A-Z_]+)\",\"detail\":");
+    private static final Pattern INPUT_DATE_FAILURE =
+            Pattern.compile(
+                    "Input does not cover business date ([0-9]{4}-[0-9]{2}-[0-9]{2}); "
+                            + "latestAvailableDate=(None|[0-9]{4}-[0-9]{2}-[0-9]{2}); "
+                            + "reason=INPUT_DATE_NOT_COVERED; missing data is not evidence of no trading");
+
     private static final String LIVE_OWNER =
             "EXISTS (SELECT 1 FROM atomic_work_request_members owner "
                     + "JOIN atomic_work_requests request ON request.id=owner.request_id "
@@ -163,6 +184,9 @@ public class GraphWorkRequestService {
         if (backfill ? claim != null : (claim == null || !targetId.equals(claim.jobDefinitionId())))
             throw new IllegalArgumentException("Invalid graph request claim/mode");
         Map<String, Object> expansion = readObject(request.parametersJson());
+        if (expansion.containsKey("symbolKeys"))
+            throw new IllegalArgumentException(
+                    "Explicit symbol membership must be resolved by Platform");
         if (backfill && !dataPolicy(expansion).equals(dataPolicy(metadata)))
             throw new IllegalArgumentException("Backfill dataPolicy must match accepted request");
         // Serialize one idempotency key, then acquire definitions/slots in stable order.
@@ -225,7 +249,22 @@ public class GraphWorkRequestService {
             }
         }
         List<String> backfillSymbols = List.of();
-        if (backfill && symbolsSnapshot) {
+        Map<String, LocalDate> groupListingDates = new HashMap<>();
+        Map<String, Object> previewExpansion = new LinkedHashMap<>(expansion);
+        if (expansion.containsKey("systemGroupId")) {
+            if (!backfill
+                    || symbolsSnapshot
+                    || expansion.containsKey("scope")
+                    || expansion.containsKey("sectorCodes")
+                    || expansion.containsKey("sectorLevel")
+                    || !(expansion.get("systemGroupId") instanceof String group))
+                throw new IllegalArgumentException("Invalid system group backfill scope");
+            var members = SystemBackfillGroup.resolve(jdbc, group);
+            backfillSymbols = members.stream().map(SystemBackfillGroup.Member::key).toList();
+            for (var member : members) groupListingDates.put(member.key(), member.listedOn());
+            previewExpansion.remove("systemGroupId");
+            previewExpansion.put("symbolKeys", backfillSymbols);
+        } else if (backfill && symbolsSnapshot) {
             if (!(expansion.get("scope") instanceof Map<?, ?> scope)
                     || !"EXCHANGE".equals(scope.get("type"))
                     || expansion.containsKey("sectorCodes")
@@ -269,7 +308,7 @@ public class GraphWorkRequestService {
         var plan =
                 GraphWorkExpansion.resolve(
                         targetId,
-                        expansion,
+                        previewExpansion,
                         now,
                         catalog,
                         (definition, projected, instant) -> {
@@ -282,6 +321,17 @@ public class GraphWorkRequestService {
                                             .getProducer(definition.getJobType())
                                             .previewAtomicWork(
                                                     definition, projected, instant, jdbc, json);
+                            if (definition.getId().equals(targetId)
+                                    && projected.containsKey("symbolKeys"))
+                                messages =
+                                        messages.stream()
+                                                .filter(
+                                                        message ->
+                                                                SystemBackfillGroup.isListedOn(
+                                                                        groupListingDates.get(
+                                                                                message.workKey()),
+                                                                        message.businessDate()))
+                                                .toList();
                             for (var message : messages)
                                 templates.putIfAbsent(
                                         message.atomicWorkId(),
@@ -312,11 +362,20 @@ public class GraphWorkRequestService {
                             "BACKFILL_UNSUPPORTED_OUTPUT_PROTOCOL: " + work.jobType());
             }
             var acceptedParent = new JobExecutionHistory();
-            acceptedParent.setMetaJson(Map.of("expansionRequest", expansion));
+            acceptedParent.setMetaJson(Map.of("expansionRequest", previewExpansion));
             var days = WorkExpansion.resolve(target, acceptedParent, now).days();
             Set<String> expected =
                     backfillSymbols.stream()
-                            .flatMap(symbol -> days.stream().map(day -> symbol + "@" + day))
+                            .flatMap(
+                                    symbol ->
+                                            days.stream()
+                                                    .filter(
+                                                            day ->
+                                                                    SystemBackfillGroup.isListedOn(
+                                                                            groupListingDates.get(
+                                                                                    symbol),
+                                                                            day))
+                                                    .map(day -> symbol + "@" + day))
                             .collect(Collectors.toSet());
             Set<String> targetWorkIds = Set.copyOf(plan.targets());
             Set<String> actual =
@@ -727,7 +786,7 @@ public class GraphWorkRequestService {
                                 + NEVER_DISPATCHED
                                 + "),false) AS never_dispatched,"
                                 + "EXISTS(SELECT 1 FROM output_attempt_timeouts timeout WHERE timeout.execution_id=e.id) AS timed_out,"
-                                + "CASE WHEN e.error IN ('REQUEST_CLOSED','ATOMIC_UPSTREAM_FAILED') THEN e.error END AS reason_code,"
+                                + "e.error AS execution_error,o.dependency_reason AS outbox_reason,"
                                 + "coalesce((SELECT jsonb_agg(jsonb_build_object('dataset',w.dataset,'partition',w.partition_values,"
                                 + "'dataVersion',w.data_version,'executionId',w.execution_id,'attemptId',w.atomic_attempt_id,"
                                 + "'businessDate',w.business_date) ORDER BY w.dataset,w.partition_values::text) "
@@ -775,7 +834,7 @@ public class GraphWorkRequestService {
             member.put("executionStatus", member.get("status"));
             member.put("outputReady", outputReady);
             member.put("readyOutputs", outputs);
-            member.put("reasonCode", member.remove("reason_code"));
+            addFailureEvidence(member, timedOut);
             member.put("orphaned", orphaned && !terminalMember(member.get("status").toString()));
             member.put(
                     "requiresExecutionReview",
@@ -813,6 +872,39 @@ public class GraphWorkRequestService {
                 unfinished == 0,
                 "hasFailure",
                 hasFailure);
+    }
+
+    private static void addFailureEvidence(Map<String, Object> member, boolean timedOut) {
+        String error = (String) member.remove("execution_error");
+        String outboxReason = (String) member.remove("outbox_reason");
+        String status = member.get("status").toString();
+        String code = null;
+        if (!"SUCCESS".equals(status)) {
+            var dateFailure = INPUT_DATE_FAILURE.matcher(error == null ? "" : error);
+            if (timedOut) {
+                code = "EXECUTION_TIMEOUT";
+            } else if (dateFailure.matches()) {
+                code = "INPUT_DATE_NOT_COVERED";
+                var evidence = new LinkedHashMap<String, String>();
+                evidence.put("requiredDate", dateFailure.group(1));
+                String latest = dateFailure.group(2);
+                evidence.put("latestAvailableDate", "None".equals(latest) ? null : latest);
+                member.put("inputDateEvidence", evidence);
+            } else if ("REQUEST_CANCELLED".equals(error)
+                    || (error != null && OUTBOX_REASON_CODES.contains(error))) {
+                code = error;
+            } else if ("Atomic input contains missing dates".equals(error)) {
+                code = "INPUT_DATE_MISSING";
+            } else if (outboxReason != null
+                    && ("BLOCKED".equals(member.get("outbox_status"))
+                            || ("PENDING".equals(status)
+                                    && "PENDING".equals(member.get("outbox_status"))))) {
+                var structured = OUTBOX_REASON_PREFIX.matcher(outboxReason);
+                String candidate = structured.find() ? structured.group(1) : outboxReason;
+                if (OUTBOX_REASON_CODES.contains(candidate)) code = candidate;
+            }
+        }
+        member.put("reasonCode", code);
     }
 
     private static boolean terminalMember(String status) {

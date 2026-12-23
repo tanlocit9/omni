@@ -16,6 +16,7 @@ import com.omni.platform.modules.scheduler.repositories.JobDefinitionRepository;
 import com.omni.platform.modules.scheduler.runs.JobRunSnapshot.Mode;
 import com.omni.platform.modules.scheduler.runs.JobRunSnapshot.Request;
 import com.omni.platform.modules.scheduler.work.GraphWorkRequestService;
+import com.omni.platform.modules.scheduler.work.SystemBackfillGroup;
 import tools.jackson.databind.json.JsonMapper;
 
 /** Bounded snapshot/backfill goals; generic manual trigger routes remain retired. */
@@ -40,7 +41,31 @@ public class IndicatorBackfillController {
             String dataPolicy,
             UUID targetDefinitionId,
             String symbolKey,
-            String exchange) {
+            String exchange,
+            String systemGroupId) {
+        public Backfill(
+                String goal,
+                List<String> sectorCodes,
+                Integer sectorLevel,
+                LocalDate dateFrom,
+                LocalDate dateTo,
+                String dataPolicy,
+                UUID targetDefinitionId,
+                String symbolKey,
+                String exchange) {
+            this(
+                    goal,
+                    sectorCodes,
+                    sectorLevel,
+                    dateFrom,
+                    dateTo,
+                    dataPolicy,
+                    targetDefinitionId,
+                    symbolKey,
+                    exchange,
+                    null);
+        }
+
         @com.fasterxml.jackson.annotation.JsonAnySetter
         public void rejectUnknownField(String name, Object value) {
             throw new IllegalArgumentException(
@@ -92,6 +117,11 @@ public class IndicatorBackfillController {
                 .toList();
     }
 
+    @GetMapping("/system-groups")
+    public List<SystemBackfillGroup.Option> systemGroups() {
+        return List.of(SystemBackfillGroup.TCBS);
+    }
+
     @GetMapping("/goals")
     public List<Goal> goals() {
         var eligible = eligibleDefinitions();
@@ -137,6 +167,7 @@ public class IndicatorBackfillController {
         if (!List.of("PREFER_EXISTING", "REFRESH").contains(dataPolicy))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid dataPolicy");
         boolean symbols = JobType.SYNC_SYMBOLS.name().equals(input.goal());
+        boolean systemGroup = input.systemGroupId() != null;
         Instant acceptedAt = Instant.now();
         var today =
                 acceptedAt
@@ -151,11 +182,23 @@ public class IndicatorBackfillController {
                     || input.sectorCodes() != null
                     || input.sectorLevel() != null
                     || input.symbolKey() != null
+                    || systemGroup
                     || !today.equals(from)
                     || !today.equals(to))
                 throw new ResponseStatusException(
                         HttpStatus.BAD_REQUEST,
                         "Symbols requires one exchange and today's snapshot only");
+        } else if (systemGroup) {
+            if (!SystemBackfillGroup.TCBS_ID.equals(input.systemGroupId())
+                    || from == null
+                    || to == null
+                    || input.exchange() != null
+                    || input.sectorCodes() != null
+                    || input.sectorLevel() != null
+                    || input.symbolKey() != null) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST, "Invalid system group backfill scope");
+            }
         } else if (from == null
                 || to == null
                 || input.exchange() != null
@@ -194,6 +237,8 @@ public class IndicatorBackfillController {
                             "EXCHANGE",
                             "key",
                             input.exchange().toUpperCase(java.util.Locale.ROOT)));
+        } else if (systemGroup) {
+            expansion.put("systemGroupId", input.systemGroupId());
         } else {
             expansion.put(
                     "sectorCodes",
@@ -226,7 +271,9 @@ public class IndicatorBackfillController {
                                     input.goal()
                                             + (symbols
                                                     ? " current exchange snapshot; "
-                                                    : " sector/date backfill; ")
+                                                    : systemGroup
+                                                            ? " system group/date backfill; "
+                                                            : " sector/date backfill; ")
                                             + "dataPolicy="
                                             + dataPolicy,
                                     null,

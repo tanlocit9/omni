@@ -529,3 +529,10 @@ No verification ran for this continuation; defaults remain unactivated. See
 Planned P14 handoff — 2026-10-29: Pending I8/I9 are planning extensions, not current runtime. Common expansion comes before graph-driven ancestors/shared ownership and definition consolidation; existing definitions remain config/presets and I9.a/b/c are internal gates.
 This note changes no implementation, configuration, preparation flag or existing
 runtime contract. See [current scope](../../docs/plans/030-static-graph-dispatch-planner.md#current-i8i9-handoff--2026-10-29).
+
+Output admission retries use APP_SCHEDULER_OUTPUTWRITERETRYMS (Spring property
+app.scheduler.output-write-retry-ms, default 2000 ms, minimum 1000 ms). Set 30000
+to restore the previous timer. Other dependency waits retain 30 seconds.
+READY advancement also moves one matching unclaimed first-attempt writer forward
+in the same transaction. Dispatch rechecks admission and ownership. Polling covers
+locked rows, failures and missed wakeups. Monitor database load with [request diagnostics](../../database/diagnostics/requests/README.md).

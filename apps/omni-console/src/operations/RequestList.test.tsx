@@ -67,6 +67,30 @@ afterEach(() => {
 });
 
 describe('Work request list', () => {
+  it('renders global totals and restarts the window on first page', async () => {
+    vi.mocked(listAtomicRequests).mockResolvedValue({
+      ...page,
+      totals: {
+        active: 42,
+        unfinished: 70,
+        completed: 5,
+        failed: 2,
+        cancelled: 1,
+      },
+    });
+    render(<RequestList />);
+    expect(await screen.findByText('Active requests: 42')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('History by finish time'), {
+      target: { value: '24' },
+    });
+    await waitFor(() =>
+      expect(listAtomicRequests).toHaveBeenLastCalledWith(
+        { status: 'active', limit: 20, hours: 24 },
+        expect.any(AbortSignal)
+      )
+    );
+  });
+
   it('opens the exact request selected from the list', async () => {
     const onSelectRequest = vi.fn();
     render(<RequestList onSelectRequest={onSelectRequest} />);

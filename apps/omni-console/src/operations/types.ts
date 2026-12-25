@@ -50,6 +50,7 @@ export interface AtomicRequestCursor {
 }
 
 export interface AtomicRequestQuery {
+  hours?: number;
   status: AtomicRequestFilter;
   limit?: number;
   observedAt?: string;
@@ -58,6 +59,8 @@ export interface AtomicRequestQuery {
 }
 
 export interface AtomicRequestSummary {
+  activeDurationMs?: number | null;
+  measuredMembers?: number;
   requestId: string;
   executionId: string;
   targetDefinitionId: string;
@@ -83,6 +86,13 @@ export interface AtomicRequestSummary {
 }
 
 export interface AtomicRequestPage {
+  totals?: {
+    active: number;
+    unfinished: number;
+    completed: number;
+    failed: number;
+    cancelled: number;
+  };
   observedAt: string;
   items: AtomicRequestSummary[];
   hasMore: boolean;

@@ -92,8 +92,16 @@ function readRoute(): {
   queryScanner: boolean;
 } {
   const params = new URLSearchParams(window.location.search);
-  const requestId = params.get('requestId')?.trim() || null;
-  const route = params.get('view');
+  const [, path, id] = window.location.pathname.split('/');
+  const route = path || params.get('view');
+  let requestId = params.get('requestId')?.trim() || null;
+  if (path === 'requests' && id) {
+    try {
+      requestId = decodeURIComponent(id);
+    } catch {
+      requestId = null;
+    }
+  }
   const view =
     route === 'request-detail' || (route === 'requests' && requestId)
       ? requestId
@@ -113,14 +121,20 @@ export function App() {
   const { view, requestId, queryScanner } = route;
   const navigationView = view === 'request-detail' ? 'requests' : view;
   const explicitNavigation = useRef(
-    new URLSearchParams(window.location.search).has('view') ||
+    window.location.pathname !== '/' ||
+      new URLSearchParams(window.location.search).has('view') ||
       new URLSearchParams(window.location.search).has('requestId')
   );
   const navigate = (nextView: View, nextRequestId: string | null = null) => {
     explicitNavigation.current = true;
     const url = new URL(window.location.href);
-    url.searchParams.set('view', nextView);
-    if (nextRequestId) url.searchParams.set('requestId', nextRequestId);
+    url.searchParams.delete('view');
+    url.pathname =
+      nextView === 'request-detail' && nextRequestId
+        ? '/requests/' + encodeURIComponent(nextRequestId)
+        : '/' + nextView;
+    if (nextRequestId && nextView !== 'request-detail')
+      url.searchParams.set('requestId', nextRequestId);
     else url.searchParams.delete('requestId');
     if (nextView !== 'sector-scanner') url.searchParams.delete('source');
     window.history.pushState(null, '', url);

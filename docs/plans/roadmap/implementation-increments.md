@@ -1,5 +1,7 @@
 # Dependency-Ordered Implementation Increments
 
+Request monitoring follow-up — [timing API](../reference/014-atomic-request-polling.md), [benchmark](../../../database/diagnostics/requests/README.md) and [same-symbol batching proposal](../027-concurrent-workers-and-writer-batching.md#proposal-for-same-symbol-backfills). No change to scheduled increments or activation gates.
+
 December 11 draft: [Plan 031](../031-market-waves-and-technical-setups.md) proposes structure-first entry research,
 with optional wave context. Earlier wave-first descriptions are historical proposal
 context, not the amended order. No scheduling or runtime change; owner review pending.

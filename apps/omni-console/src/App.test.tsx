@@ -205,9 +205,7 @@ describe('App', () => {
       await screen.findByRole('button', { name: 'View request listed-request' })
     );
 
-    expect(window.location.search).toBe(
-      '?view=request-detail&requestId=listed-request'
-    );
+    expect(window.location.pathname).toBe('/requests/listed-request');
     expect(
       screen.queryByRole('region', { name: 'Work requests' })
     ).not.toBeInTheDocument();
@@ -219,7 +217,7 @@ describe('App', () => {
       screen.getByRole('heading', { name: 'Request detail' })
     ).toHaveFocus();
     fireEvent.click(screen.getByRole('button', { name: 'Back to requests' }));
-    expect(window.location.search).toBe('?view=requests');
+    expect(window.location.pathname).toBe('/requests');
     expect(
       screen.getByRole('region', { name: 'Work requests' })
     ).toBeInTheDocument();
@@ -271,9 +269,7 @@ describe('App', () => {
   it('follows browser history route changes and persists manual navigation', async () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Work Operations' }));
-    expect(new URLSearchParams(window.location.search).get('view')).toBe(
-      'work'
-    );
+    expect(window.location.pathname).toBe('/work');
     window.history.replaceState(
       null,
       '',
@@ -365,9 +361,7 @@ describe('App', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Dataset Explorer' }));
     fireEvent.click(screen.getByRole('button', { name: 'Market Review' }));
 
-    expect(new URLSearchParams(window.location.search).get('view')).toBe(
-      'dashboard'
-    );
+    expect(window.location.pathname).toBe('/dashboard');
     expect(
       screen.getByRole('heading', { name: 'Market Review' })
     ).toBeInTheDocument();

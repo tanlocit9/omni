@@ -379,3 +379,8 @@ nx run omni-console:typecheck
 nx run omni-console:test
 nx run omni-console:build
 ```
+
+Navigation uses view paths such as /requests, /requests/:id and /sector-scanner?source=query.
+Legacy ?view links still load. Serve index.html on direct navigation as in the nginx template.
+The history selector filters terminal requests by finish time. Active totals span all ages.
+Recorded execution time excludes open intervals. See [request timing](../../docs/reference/014-atomic-request-polling.md).

@@ -119,6 +119,7 @@ export async function listAtomicRequests(
     status: query.status,
     limit: String(query.limit ?? 20),
   });
+  if (query.hours) params.set('hours', String(query.hours));
   for (const key of ['observedAt', 'beforeCreatedAt', 'beforeId'] as const) {
     const value = query[key];
     if (value) params.set(key, value);

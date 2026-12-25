@@ -14,6 +14,9 @@ public class OutputReadinessStore {
     private final boolean enabled;
     @org.springframework.beans.factory.annotation.Autowired private OutputStorageHeads storageHeads;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private OutputWriteAdmission writeAdmission;
+
     public OutputReadinessStore(
             JdbcTemplate jdbc,
             @Value("${app.output-registration.ready-promotion-enabled:false}") boolean enabled,
@@ -46,6 +49,7 @@ public class OutputReadinessStore {
                                 + "(SELECT 1 FROM output_attempt_timeouts t WHERE t.execution_id=e.id) "
                                 + "ORDER BY o.dataset,o.partition_values::text",
                         execution);
+        boolean advanced = false;
         for (var output : outputs) {
             // Shared history writers and competing attempts serialize the pointer transaction.
             jdbc.queryForList(
@@ -103,8 +107,11 @@ public class OutputReadinessStore {
                             + "AND p.payload->>'storageVersionId' IS NOT NULL ON CONFLICT DO NOTHING",
                     output.get("registration_id"),
                     output.get("output_index"));
-            if (changed + rowsChanged + worksChanged > 0)
+            if (changed + rowsChanged + worksChanged > 0) {
+                advanced = true;
                 jdbc.update("UPDATE output_ready_revision SET revision=revision+1 WHERE id=1");
+            }
         }
+        if (advanced && writeAdmission != null) writeAdmission.wakeNext(execution);
     }
 }

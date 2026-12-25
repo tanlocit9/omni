@@ -277,3 +277,30 @@ Design inventory, not a claim that fields are missing from source or already imp
 | Commit/concurrency/batch policy | Explicit commit ownership, limits, drain deadlines, flush count/time/memory                                                                           | HIGH runtime behavior; serial offset safety, parallel admission and writer cutover must not be combined.                               |
 
 Small tasks after reactivation: serial offset ownership/failure/rebalance proof → comparable baseline → bounded independent-object pilot → bulk status transaction/pause/recovery → write-intent contract → one sole-writer cutover. Preserve two commit boundaries and single-writer invariants. A focused data-loss fix may be separately promoted without full P11/P12 rollout.
+
+## Proposal for same-symbol backfills
+
+The [request diagnostics](../../database/diagnostics/requests/README.md) show eight generations
+per EOD and Indicators output. The partition already includes the symbol. Start by measuring
+Platform handoff before changing the writer. Plan 028 remains on hold. This proposal does not
+activate batching, additional consumers or a storage migration.
+
+```mermaid
+flowchart LR
+  A[Daily work] --> B[One merge per day] --> C[Daily proof]
+  D[Compatible days] --> E[Bounded range compute] --> F[Versioned merge] --> G[Verify every daily row] --> H[Daily proofs]
+  H -. optional retry .-> D
+```
+
+Group contiguous trading days only when dataset, complete partition, parameters, versions,
+write base and compatible input lineage agree. Start with at most eight days and cap bytes
+before mutation. Split on holes, different owners or unresolved dependencies. Preserve one
+atomic work ID, attempt and result per day. Never detach a shared attempt on one owner's cancel.
+Indicators require approved lookback inputs for each date. Retain prior rows outside the range.
+
+Preflight every member before writing. Freeze the base under admission and reject stale writers.
+Verify the immutable version and exact rows before registration. Publish READY last for each
+proven member. Persist the batch-to-attempt mapping and replay idempotently across write,
+registration, status and offset failures. Retry only unresolved days after checking persisted proof.
+Owner review of the multi-member protocol, worker contracts, size limits and recovery tests
+precedes activation. Validate Query reads and unchanged history against daily execution.

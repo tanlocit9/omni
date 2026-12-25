@@ -1,5 +1,9 @@
 # Omni Release Notes
 
+## Request monitoring and output admission
+
+Console gains request paths, history windows, global totals and measured worker intervals. Core retries output waits separately and wakes a successor on READY advancement. [Four SQL diagnostics](database/diagnostics/requests/README.md) support comparison. Range batching remains design-only.
+
 ## 2026-12-23 - Reconcile Plan 031 with the P15 baseline
 
 The roadmap uses structure-first research. Plan 031 separates fixture coverage

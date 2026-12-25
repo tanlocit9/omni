@@ -46,4 +46,28 @@ public class OutputWriteAdmission {
                         Boolean.class,
                         execution));
     }
+
+    // Only advance the next writer's eligibility. Dispatch still checks every guard.
+    // Skip locked, claimed and previously published/retried candidates. Polling covers races.
+    public void wakeNext(UUID released) {
+        jdbc.update(
+                """
+            WITH successor AS (
+                SELECT o.id FROM output_completion_contracts prior
+                JOIN output_completion_contracts target ON target.generation > prior.generation
+                JOIN scheduler_outbox_messages o ON o.execution_id=target.execution_id
+                WHERE prior.execution_id=? AND o.status='PENDING'
+                  AND o.claim_token IS NULL AND o.attempts=0
+                  AND o.available_at>statement_timestamp()
+                  AND o.dependency_reason LIKE '{"code":"OUTPUT_WRITE_WAITING",%'
+                  AND EXISTS (SELECT 1 FROM jsonb_array_elements(prior.required_outputs) a
+                              JOIN jsonb_array_elements(target.required_outputs) b ON a.value=b.value)
+                ORDER BY target.generation,o.id LIMIT 1 FOR UPDATE OF o SKIP LOCKED
+            )
+            UPDATE scheduler_outbox_messages o
+            SET available_at=statement_timestamp(),updated_at=statement_timestamp()
+            FROM successor WHERE o.id=successor.id
+            """,
+                released);
+    }
 }

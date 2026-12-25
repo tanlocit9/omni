@@ -629,6 +629,26 @@ class GraphWorkRequestsPostgresTest {
     }
 
     @Test
+    void pollingCountsOverlappingWorkerIntervalsOnlyOnce() {
+        var query =
+                context.getBean(
+                        com.omni.platform.modules.scheduler.work.GraphWorkRequestQueryService
+                                .class);
+        Instant accepted = Instant.parse("2026-11-06T12:00:00Z");
+        pollingRequest("intervals", accepted);
+        jdbc.update(
+                """
+            UPDATE job_execution_histories SET status='SUCCESS',
+                started_at='2026-11-06 12:00:01+00', finished_at='2026-11-06 12:00:03+00',
+                meta_json=coalesce(meta_json,'{}'::jsonb) || '{"durationMs":2000}'::jsonb
+            WHERE id IN (SELECT execution_id FROM atomic_work_attempts)
+            """);
+        var row = query.list("active", 1, null, null, null).items().getFirst();
+        assertThat(row.measuredMembers()).isEqualTo(3);
+        assertThat(row.activeDurationMs()).isEqualTo(2000);
+    }
+
+    @Test
     void pollingPagesHaveStableTieBreakersAndExcludeGraphsAndLaterRequests() {
         var query =
                 context.getBean(
@@ -668,6 +688,12 @@ class GraphWorkRequestsPostgresTest {
         assertThat(item.isSettled()).isFalse();
         assertThat(item.hasFailure()).isFalse();
         assertThat(item.elapsedMs()).isEqualTo(1000);
+        assertThat(item.activeDurationMs()).isNull();
+        assertThat(item.measuredMembers()).isZero();
+        assertThat(first.totals().active()).isEqualTo(3);
+        assertThat(first.totals().unfinished()).isEqualTo(9);
+        assertThat(query.list("all", 1, observed, null, null, 24).totals())
+                .isEqualTo(first.totals());
         assertThat(item.goal()).isEqualTo("SYNC_INDICATORS");
         assertThat(item.jobs()).hasSize(3);
         var document = context.getBean("jsonMapper", JsonMapper.class).valueToTree(first);
@@ -4613,8 +4639,24 @@ class GraphWorkRequestsPostgresTest {
                                     .class);
             assertThat(admission.waiting(next.execution()))
                     .isTrue(); // SUCCESS without physical promotion is not a merge base.
+            assertThat(
+                            jdbc.update(
+                                    """
+                UPDATE scheduler_outbox_messages SET available_at=now()+interval '30 seconds',
+                  dependency_reason='{"code":"OUTPUT_WRITE_WAITING","detail":"test"}'
+                WHERE execution_id=?
+                """,
+                                    next.execution()))
+                    .isEqualTo(1);
             promoteStorage(first);
             assertThat(admission.waiting(next.execution())).isFalse();
+            admission.wakeNext(first.execution());
+            assertThat(
+                            jdbc.queryForObject(
+                                    "SELECT available_at<=statement_timestamp() FROM scheduler_outbox_messages WHERE execution_id=?",
+                                    Boolean.class,
+                                    next.execution()))
+                    .isTrue();
             tx.executeWithoutResult(status -> heads.freeze(next.execution()));
             assertThat(heads.read(next.execution()).getFirst())
                     .containsEntry("storageVersionId", "first-put");

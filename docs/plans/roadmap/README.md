@@ -3,6 +3,9 @@
 December 11 draft: [Plan 031](../031-market-waves-and-technical-setups.md) proposes structure-first entry research,
 with optional wave context. Earlier wave-first descriptions are historical proposal
 context, not the amended order. No scheduling or runtime change; owner review pending.
+[Migration plans](../../migrations/README.md) are an independent registry of
+owner-gated retained-state transitions. They are not selectable increments and
+do not change this roadmap's ordering or completion status.
 
 [P14-I11 and P14-I12](../030-static-graph-dispatch-planner.md#eod-listing-history-follow-up)
 are sequenced. I11 is `verification_pending` with one-click VSDC sync,

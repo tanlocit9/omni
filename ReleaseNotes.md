@@ -7,6 +7,19 @@ from historical EOD qualification and records which local publication and
 read contracts still need runtime evidence.
 [Plan 031 evidence](docs/plans/031-market-waves-and-technical-setups.md#local-evidence-and-remaining-gates).
 
+## 2026-12-21 - Introduce migration planning
+
+The [migration standard](docs/governance/002-migration-plan-standard.md) adds a
+separate lifecycle and owner-gated retained-operation evidence.
+[MIG-001](docs/migrations/001-minio-to-rustfs.md) proposes evaluation and migration
+from MinIO to RustFS. [MIG-002](docs/migrations/002-spring-boot-4-1-upgrade.md)
+proposes a supported Spring Boot line and independent pgJDBC security assessment;
+[MIG-003](docs/migrations/003-kafka-broker-upgrade.md) proposes a supported Kafka
+broker with retained KRaft/offset safety. Priorities reflect the December 21
+weekly review, not an approved schedule. Documentation only; no increment
+rescheduling, provider adoption, retained-state change or migration execution
+is claimed.
+
 ## 2026-12-09 - Split Indicators increments and defer multi-replica work
 
 [Plan 032](docs/plans/032-indicators-correctness-scale-and-query.md) registers
@@ -21,6 +34,7 @@ former scale slice moves to
 the current source baseline and proposes replay parity and measurement,
 followed by less repeated computation and I/O, version-aware query caching
 and multi-replica publication verification.
+
 ## 2026-12-23 - Request issue details and Plan 031 evidence
 
 Console opens request details on a dedicated route and shows recorded failure

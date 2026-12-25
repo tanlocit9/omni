@@ -190,6 +190,14 @@ semantics are documented in [CI Quality Gate](development/004-ci-quality-gate.md
 
 ## Planning Map
 
+[Migration plans](migrations/README.md) track retained-state transitions and
+cutover independently of implementation increments. Follow the
+[migration plan standard](governance/002-migration-plan-standard.md) and use the
+[numbered template](governance/003-migration-plan-template.md). MIG-001 (MinIO to
+RustFS), MIG-002 (Spring Boot 4.1) and MIG-003 (Kafka broker upgrade) are proposed
+and unscheduled. [pgJDBC assessment](migrations/002-spring-boot-4-1-upgrade.md#independent-pgjdbc-security-assessment)
+is an independent security maintenance priority; no runtime change is authorized.
+
 [Indicators Correctness, Scale and Query](plans/032-indicators-correctness-scale-and-query.md)
 defines approval-gated replay and cache increments that can run in parallel.
 Backfill optimization follows replay. Multi-replica verification is tracked
@@ -286,6 +294,8 @@ JobRun planner activation/rollback and lease/configuration safety are described 
 - Storage/manifest changes update `data/002-data-lake.md`.
 - Service responsibility changes update the related service README.
 - Every implementation plan follows `governance/001-implementation-plan-standard.md`.
+- Every migration plan follows `governance/002-migration-plan-standard.md`;
+  its lifecycle and retained-operation authorization are independent of roadmap status.
 - Register every non-ADR content document under `docs/` in `INDEX.md`; keep architecture decisions in `adr/README.md`.
 - Restart numbering at `001` in each subject folder, match registry entries to their `NNN-` filename prefixes, and never reuse assigned numbers within a folder.
 - Architecture/contract/workflow changes must review `AGENTS.md`, `CLAUDE.md` and the relevant shared skills so coding-agent guidance stays aligned with the codebase.

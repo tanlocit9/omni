@@ -4,6 +4,11 @@
 
 Every implementation plan must describe what to build, what concrete outcome is produced, what data/metadata/contracts change, which analytical features become available, how the change is verified, and which repository guidance files must be synchronized for coding agents.
 
+A retained-state transition requiring coordinated cutover or recovery also needs
+an independent [Migration Plan](002-migration-plan-standard.md). Implementation
+plans own capability delivery; migration records own environment-specific
+transition status and cutover evidence. Neither authorizes retained operations.
+
 ## Mandatory Sections
 
 Every implementation plan must include the following sections. Older plans inherit this standard; when an older plan is touched, add the missing sections instead of preserving an outdated format.

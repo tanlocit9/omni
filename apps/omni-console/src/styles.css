@@ -1468,3 +1468,20 @@ form[aria-busy='true'] button[type='submit']::before {
 .listing-management td:last-child {
   white-space: nowrap;
 }
+
+.performance-panel .work-toolbar {
+  gap: 0.5rem;
+}
+.performance-panel button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.performance-panel meter {
+  vertical-align: middle;
+  accent-color: var(--accent);
+  width: 5rem;
+}
+.performance-panel td:nth-last-child(-n + 3) {
+  white-space: nowrap;
+}

@@ -1,3 +1,4 @@
+import { PerformancePanel } from './PerformancePanel';
 import { useEffect, useState } from 'react';
 import { ApiError } from '../api';
 import { WorkProvenance } from './WorkProvenance';
@@ -187,6 +188,7 @@ export function DiagnosticsView({
           state.
         </p>
       </section>
+      <PerformancePanel snapshot={snapshot} />
       <section className="panel work-panel">
         <h3>Atomic attempts</h3>
         <div className="work-toolbar">

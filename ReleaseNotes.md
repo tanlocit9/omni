@@ -1,5 +1,9 @@
 # Omni Release Notes
 
+## Dispatch performance
+
+Operations → Diagnostics groups retained output waits by partition, shows median and P95 dispatch latency by job, and separates pending dependency waits from retained reasons.
+
 ## Listings Management
 
 Browse VSDC observations, destination-filtered transfers and recent sync status. Work diagnostics identifies the request sample and retains the separate execution backlog.

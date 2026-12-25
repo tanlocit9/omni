@@ -543,3 +543,13 @@ The authenticated GET /api/v1/jobs/listings reads VSDC observations on PostgreSQ
 Optional q (120 characters), exchange (HOSE, HNX, UPCOM), transfers (boolean)
 and page (zero-based, 25 rows) scope the table. Totals and the last 20 VSDC
 executions are independent of table filters. See [Listings](../../docs/flows/002-stock-sync.md#listing-sync).
+
+### Online dispatch performance
+
+GET /api/v1/jobs/atomic-work/snapshot adds performance for the same distinct attempt IDs
+(up to 1,000) under repeatable read. PostgreSQL 16 reads contracts and outbox records.
+The offline V18 SQL export remains unchanged. No worker payloads or raw reasons are returned.
+
+- Outputs group exact required output objects. Show at most 20 with multiple writers or a retained output wait, ordered by pending writers first. Partition labels are clipped to 240 characters. For multi-output writers, the reason cannot identify a particular blocker.
+- Latency is in milliseconds from attempt creation to first publish ACK. The residual median excludes attempts without complete upstream finishes and starts at the later of attempt creation and last upstream finish. Negative intervals are excluded. Neither metric establishes READY or worker start.
+- Waiting counts distinct executions per allowlisted reason. Pending means an outbox message is still pending with that reason. Delayed requires a future availability time and no live lease. Historical retries and total blocked duration cannot be reconstructed.

@@ -403,3 +403,10 @@ observation per ISIN. Counts cover all observed securities regardless of filter.
 Search by ticker, ISIN or name. Transfers filters by destination exchange.
 Sync history shows 20 recent requests in Vietnam time. While a sync is pending
 or running the page refreshes every five seconds. Only Sync Listings submits work.
+
+### Dispatch performance
+
+Operations → Diagnostics shows Output Contention, Dispatch Latency and Dependency Waiting
+for the current request page and creation window. Refresh or change the window to resample.
+The search and status controls below the panel apply only to the attempts table.
+Shared attempts can recur across pages. Never sum the pages.

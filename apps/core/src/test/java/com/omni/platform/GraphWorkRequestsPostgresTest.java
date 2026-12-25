@@ -681,6 +681,14 @@ class GraphWorkRequestsPostgresTest {
                         ids.stream()
                                 .sorted(java.util.Comparator.comparing(UUID::toString).reversed())
                                 .toList());
+        var diag =
+                context.getBean(AtomicWorkDiagnosticsService.class)
+                        .snapshot(accepted.minusSeconds(1), observed, observed, null, 2, 24);
+        var performance =
+                context.getBean("jsonMapper", JsonMapper.class)
+                        .valueToTree(diag.get("performance"));
+        assertThat(performance.path("executions").asInt()).isEqualTo(3);
+        assertThat(performance.path("waiting").asInt()).isZero();
         var item = first.items().getFirst();
         assertThat(item.totalMembers()).isEqualTo(3);
         assertThat(item.memberCounts()).containsExactlyInAnyOrderEntriesOf(Map.of("PENDING", 3L));
@@ -1387,6 +1395,45 @@ class GraphWorkRequestsPostgresTest {
             org.springframework.test.util.ReflectionTestUtils.setField(
                     actual, "planningEnabled", true);
         }
+    }
+
+    @Test
+    void diagnosticsMeasureDistinctWritersAndRetainedWaitReasons() throws Exception {
+        var a = completionFixture("latency-a", false);
+        jdbc.update("UPDATE job_execution_histories SET status='FAILED' WHERE id=?", a.execution());
+        var b = completionFixture("latency-b", false);
+
+        jdbc.update(
+                """
+            UPDATE scheduler_outbox_messages o SET status='PUBLISHED',published_at=a.created_at+interval '2 seconds',
+              dependency_reason='{"code":"OUTPUT_WRITE_WAITING","detail":"private"}'
+            FROM atomic_work_attempts a WHERE a.execution_id=o.execution_id AND o.execution_id=?
+            """,
+                a.execution());
+        jdbc.update(
+                """
+            UPDATE scheduler_outbox_messages SET available_at=now()+interval '1 hour',
+              dependency_reason='{"code":"OUTPUT_WRITE_WAITING","detail":"private"}' WHERE execution_id=?
+            """,
+                b.execution());
+        var sql =
+                new org.springframework.core.io.ClassPathResource("diagnostics/p14/performance.sql")
+                        .getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        var mapper = context.getBean("jsonMapper", JsonMapper.class);
+        var ids = jdbc.queryForList("SELECT id FROM atomic_work_attempts", UUID.class);
+        var metrics =
+                mapper.readTree(
+                        new org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate(
+                                        jdbc)
+                                .queryForObject(
+                                        sql,
+                                        Map.of("sample", mapper.writeValueAsString(ids)),
+                                        String.class));
+        assertThat(metrics.path("waiting").asInt()).isEqualTo(2);
+        assertThat(metrics.path("pending").asInt()).isEqualTo(1);
+        assertThat(metrics.path("outputs").get(0).path("writers").asInt()).isEqualTo(2);
+        assertThat(metrics.path("latency").get(0).path("median").asInt()).isEqualTo(2000);
+        assertThat(metrics.toString()).doesNotContain("private");
     }
 
     @Test

@@ -395,3 +395,11 @@ In Backfill Calendar, use **Year or month range** for one confirmation and one r
 In sector view select the sector rows first. The coverage grid remains monthly.
 The current year ends at today's Vietnam date. Ranges must fit 366 calendar days
 and the existing server work limits. No automatic split or provider submission occurs on selection.
+
+### Listings Management
+
+Open /listing-import or /?view=listing-import. The Directory uses the latest VSDC
+observation per ISIN. Counts cover all observed securities regardless of filter.
+Search by ticker, ISIN or name. Transfers filters by destination exchange.
+Sync history shows 20 recent requests in Vietnam time. While a sync is pending
+or running the page refreshes every five seconds. Only Sync Listings submits work.

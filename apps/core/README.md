@@ -536,3 +536,10 @@ to restore the previous timer. Other dependency waits retain 30 seconds.
 READY advancement also moves one matching unclaimed first-attempt writer forward
 in the same transaction. Dispatch rechecks admission and ownership. Polling covers
 locked rows, failures and missed wakeups. Monitor database load with [request diagnostics](../../database/diagnostics/requests/README.md).
+
+### Listings evidence API
+
+The authenticated GET /api/v1/jobs/listings reads VSDC observations on PostgreSQL 16.
+Optional q (120 characters), exchange (HOSE, HNX, UPCOM), transfers (boolean)
+and page (zero-based, 25 rows) scope the table. Totals and the last 20 VSDC
+executions are independent of table filters. See [Listings](../../docs/flows/002-stock-sync.md#listing-sync).

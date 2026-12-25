@@ -1,5 +1,9 @@
 # Omni Release Notes
 
+## Listings Management
+
+Browse VSDC observations, destination-filtered transfers and recent sync status. Work diagnostics identifies the request sample and retains the separate execution backlog.
+
 ## Request monitoring and output admission
 
 Console gains request paths, history windows, global totals and measured worker intervals. Core retries output waits separately and wakes a successor on READY advancement. [Four SQL diagnostics](database/diagnostics/requests/README.md) support comparison. Range batching remains design-only.

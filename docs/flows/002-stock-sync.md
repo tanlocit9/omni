@@ -17,6 +17,13 @@ tree below continue to apply.
 
 ## Sync listings from VSDC
 
+Listings Management reads the seven-field VSDC directory and transfer arrays
+stored in listing_import_event. It ignores unrelated evidence formats and returns
+only display fields. The latest observation per ISIN is ordered by observation
+date, retrieval time and revision. Totals describe the observed directory,
+including unknown statuses. Transfers are effective-date notices, not confirmed
+trading sessions. These reads never create facts or change eligibility.
+
 Open **Operations → Listings** and select **Sync Listings**. Platform accepts
 the request with an operator-scoped `Idempotency-Key` and commits the execution
 and scheduler outbox entry together. Console displays the request ID after that

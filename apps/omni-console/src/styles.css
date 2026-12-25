@@ -1439,3 +1439,32 @@ form[aria-busy='true'] button[type='submit']::before {
     transform: rotate(360deg);
   }
 }
+
+.listing-management :is(button, input, select) {
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 9px 12px;
+  color: inherit;
+  font: inherit;
+}
+.listing-management .work-toolbar {
+  align-items: end;
+}
+.listing-management button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+.listing-management button:disabled {
+  opacity: 0.5;
+}
+.listing-management .work-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  margin: 0;
+}
+.listing-management .work-table {
+  max-width: 100%;
+}
+.listing-management td:last-child {
+  white-space: nowrap;
+}

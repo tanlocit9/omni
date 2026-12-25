@@ -101,8 +101,32 @@ summary:focus-visible {
 .console-navigation-group {
   @apply flex flex-wrap items-center gap-1;
 }
-.console-navigation-group > p {
-  @apply m-0 px-2 text-xs font-semibold uppercase tracking-wide text-console-muted;
+.console-navigation-group[hidden] {
+  display: none;
+}
+.section-tabs {
+  display: grid;
+  grid-template-columns: auto auto auto;
+  width: 100%;
+  border-bottom: 1px solid var(--line);
+}
+.section-tabs > button {
+  @apply bg-transparent text-xs font-semibold text-console-muted;
+  min-height: 40px;
+  padding: 0 3px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+}
+.section-tabs > button:hover {
+  background: var(--panel-2);
+}
+.section-tabs > button[aria-selected='true'] {
+  color: var(--accent);
+  border-bottom-color: currentColor;
+}
+.section-tabs > button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 .console-navigation-group > button {
   @apply min-h-10 rounded-[7px] border border-solid border-transparent bg-transparent px-3.5 text-[13px] font-semibold text-console-muted;
@@ -121,7 +145,7 @@ summary:focus-visible {
     display: grid;
     grid-template:
       'brand content' auto
-      'navigation content' 1fr / 12rem minmax(0, 1fr);
+      'navigation content' 1fr / 14rem minmax(0, 1fr);
   }
   .app-shell > header,
   .app-shell > nav {
@@ -1344,4 +1368,120 @@ tbody tr:focus-within {
 }
 .sector-picker-options p {
   @apply m-0 px-2.5 py-2 text-console-muted;
+}
+
+.app-shell > header a {
+  color: inherit;
+  text-decoration: none;
+}
+.app-shell > header a:hover {
+  color: var(--accent);
+}
+.menu-toggle {
+  padding: 0;
+  cursor: pointer;
+}
+.app-shell[data-collapsed='true'] > nav,
+.menu-resizer {
+  display: none;
+}
+@media (min-width: 1050px) {
+  .app-shell {
+    grid-template-columns: var(--menu-width) minmax(0, 1fr);
+  }
+  .app-shell[data-collapsed='true'] {
+    grid-template-columns: 66px minmax(0, 1fr);
+  }
+  .app-shell[data-collapsed='true'] > header > div {
+    display: none;
+  }
+  .app-shell[data-collapsed='true'] > header {
+    grid-row: 1 / -1;
+    align-content: start;
+  }
+  .menu-resizer {
+    display: block;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--menu-width) - 4px);
+    width: 8px;
+    cursor: col-resize;
+    touch-action: none;
+    z-index: 2;
+  }
+  .menu-resizer:hover,
+  .menu-resizer:focus-visible {
+    background: var(--accent-soft);
+    box-shadow: inset -2px 0 var(--accent);
+  }
+}
+.busy-indicator::before,
+form[aria-busy='true'] button[type='submit']::before {
+  content: '';
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: 0.55em;
+  vertical-align: -0.15em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .busy-indicator::before,
+  form[aria-busy='true'] button[type='submit']::before {
+    animation: omni-spin 0.8s linear infinite;
+  }
+}
+@keyframes omni-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.listing-management :is(button, input, select) {
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 9px 12px;
+  color: inherit;
+  font: inherit;
+}
+.listing-management .work-toolbar {
+  align-items: end;
+}
+.listing-management button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+.listing-management button:disabled {
+  opacity: 0.5;
+}
+.listing-management .work-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  margin: 0;
+}
+.listing-management .work-table {
+  max-width: 100%;
+}
+.listing-management td:last-child {
+  white-space: nowrap;
+}
+
+.performance-panel .work-toolbar {
+  gap: 0.5rem;
+}
+.performance-panel button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.performance-panel meter {
+  vertical-align: middle;
+  accent-color: var(--accent);
+  width: 5rem;
+}
+.performance-panel td:nth-last-child(-n + 3) {
+  white-space: nowrap;
 }

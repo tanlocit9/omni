@@ -379,3 +379,34 @@ nx run omni-console:typecheck
 nx run omni-console:test
 nx run omni-console:build
 ```
+
+Navigation uses view paths such as /requests, /requests/:id and /sector-scanner?source=query.
+Legacy ?view links still load. Serve index.html on direct navigation as in the nginx template.
+The history selector filters terminal requests by finish time. Active totals span all ages.
+Recorded execution time excludes open intervals. See [request timing](../../docs/reference/014-atomic-request-polling.md).
+
+The left menu groups Operations, Data and Market into tabs. Switching tabs keeps the current page open. Arrow keys, Home and End move between groups. Selecting a destination or following browser history restores its group.
+
+The Omni Console title links to /dashboard. Collapse the sidebar with its top button.
+Drag the desktop divider or focus it and use Left/Right. The browser remembers width
+and visibility when storage is available. Replace public/favicon.svg to change the icon.
+
+In Backfill Calendar, use **Year or month range** for one confirmation and one request.
+In sector view select the sector rows first. The coverage grid remains monthly.
+The current year ends at today's Vietnam date. Ranges must fit 366 calendar days
+and the existing server work limits. No automatic split or provider submission occurs on selection.
+
+### Listings Management
+
+Open /listing-import or /?view=listing-import. The Directory uses the latest VSDC
+observation per ISIN. Counts cover all observed securities regardless of filter.
+Search by ticker, ISIN or name. Transfers filters by destination exchange.
+Sync history shows 20 recent requests in Vietnam time. While a sync is pending
+or running the page refreshes every five seconds. Only Sync Listings submits work.
+
+### Dispatch performance
+
+Operations → Diagnostics shows Output Contention, Dispatch Latency and Dependency Waiting
+for the current request page and creation window. Refresh or change the window to resample.
+The search and status controls below the panel apply only to the attempts table.
+Shared attempts can recur across pages. Never sum the pages.

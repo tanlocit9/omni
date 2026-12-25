@@ -44,8 +44,9 @@ public class GraphWorkOperationsController {
             @RequestParam(defaultValue = "20") int limit,
             @RequestParam(required = false) Instant observedAt,
             @RequestParam(required = false) Instant beforeCreatedAt,
-            @RequestParam(required = false) UUID beforeId) {
-        return requestQuery.list(status, limit, observedAt, beforeCreatedAt, beforeId);
+            @RequestParam(required = false) UUID beforeId,
+            @RequestParam(defaultValue = "0") int hours) {
+        return requestQuery.list(status, limit, observedAt, beforeCreatedAt, beforeId, hours);
     }
 
     @GetMapping("/snapshot")

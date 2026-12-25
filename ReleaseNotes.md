@@ -1,5 +1,17 @@
 # Omni Release Notes
 
+## Dispatch performance
+
+Operations → Diagnostics groups retained output waits by partition, shows median and P95 dispatch latency by job, and separates pending dependency waits from retained reasons.
+
+## Listings Management
+
+Browse VSDC observations, destination-filtered transfers and recent sync status. Work diagnostics identifies the request sample and retains the separate execution backlog.
+
+## Request monitoring and output admission
+
+Console gains request paths, history windows, global totals and measured worker intervals. Core retries output waits separately and wakes a successor on READY advancement. [Four SQL diagnostics](database/diagnostics/requests/README.md) support comparison. Range batching remains design-only.
+
 ## 2026-12-23 - Reconcile Plan 031 with the P15 baseline
 
 The roadmap uses structure-first research. Plan 031 separates fixture coverage
@@ -21,6 +33,7 @@ former scale slice moves to
 the current source baseline and proposes replay parity and measurement,
 followed by less repeated computation and I/O, version-aware query caching
 and multi-replica publication verification.
+
 ## 2026-12-23 - Request issue details and Plan 031 evidence
 
 Console opens request details on a dedicated route and shows recorded failure

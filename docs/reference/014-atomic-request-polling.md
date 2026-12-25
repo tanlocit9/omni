@@ -190,3 +190,17 @@ API/backfill reference, Platform guide and indexes. Architecture/ADR, Kafka/data
 lake/database, deployment, development ownership, other service guides and agent
 instructions need no ownership, schema, flag or protocol amendment for this
 read-only route. Existing I10 coverage and coordinated-cutover gates remain open.
+
+## Request timing and totals
+
+GET requests accepts optional hours (0 for unrestricted history, 1, 24, 168 or 720).
+History uses root finished_at through observedAt inclusive. Active work remains visible
+across windows. Page totals cover all matching time scopes independently of cursor and
+status tab. Active and unfinished are current request and member counts, including shared
+work once per membership. Completed, failed and cancelled count historical requests.
+Polling still reads current state, not a historical database snapshot.
+
+activeDurationMs unions nonempty completed worker intervals clipped to the root lifetime
+with durationMs agreement within 1 ms. measuredMembers reports coverage. No usable
+interval yields null. Elapsed includes waiting. Missing heartbeats prevent deducing machine uptime.
+The query uses PostgreSQL 14+ multiranges. See [diagnostics](../../database/diagnostics/requests/README.md).

@@ -1,3 +1,4 @@
+import { PerformancePanel } from './PerformancePanel';
 import { useEffect, useState } from 'react';
 import { ApiError } from '../api';
 import { WorkProvenance } from './WorkProvenance';
@@ -101,7 +102,7 @@ export function DiagnosticsView({
       <section className="panel work-panel">
         <div className="panel-heading">
           <div>
-            <p className="eyebrow">P14 · read-only</p>
+            <p className="eyebrow">Request sample · read-only</p>
             <h3>Work diagnostics</h3>
           </div>
           <button
@@ -132,7 +133,7 @@ export function DiagnosticsView({
           recur across pages; do not sum pages.
         </p>
         <div aria-live="polite">
-          {loading && <p>Loading work snapshot…</p>}
+          {loading && <p className="busy-indicator">Loading work snapshot…</p>}
           {error && (
             <p role="alert" className="callout warning">
               {error}
@@ -187,6 +188,7 @@ export function DiagnosticsView({
           state.
         </p>
       </section>
+      <PerformancePanel snapshot={snapshot} />
       <section className="panel work-panel">
         <h3>Atomic attempts</h3>
         <div className="work-toolbar">
@@ -406,7 +408,9 @@ function ExecutionBacklog({ refreshToken }: { refreshToken: number }) {
         all dates. Scheduler messages are counted separately.
       </p>
       <div aria-live="polite">
-        {loading && <p>Loading execution backlog…</p>}
+        {loading && (
+          <p className="busy-indicator">Loading execution backlog…</p>
+        )}
         {error && (
           <p role="alert" className="callout warning">
             {error}
@@ -468,7 +472,9 @@ function PublishedUnfinished() {
         Includes old legacy/I8/I9 work outside the request creation window.
         Message page, not distinct work count. No automatic timeout action.
       </p>
-      {loading && <p>Loading unfinished publications…</p>}
+      {loading && (
+        <p className="busy-indicator">Loading unfinished publications…</p>
+      )}
       {error && (
         <p role="alert" className="callout warning">
           {error}

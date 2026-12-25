@@ -50,6 +50,7 @@ export interface AtomicRequestCursor {
 }
 
 export interface AtomicRequestQuery {
+  hours?: number;
   status: AtomicRequestFilter;
   limit?: number;
   observedAt?: string;
@@ -58,6 +59,8 @@ export interface AtomicRequestQuery {
 }
 
 export interface AtomicRequestSummary {
+  activeDurationMs?: number | null;
+  measuredMembers?: number;
   requestId: string;
   executionId: string;
   targetDefinitionId: string;
@@ -83,6 +86,13 @@ export interface AtomicRequestSummary {
 }
 
 export interface AtomicRequestPage {
+  totals?: {
+    active: number;
+    unfinished: number;
+    completed: number;
+    failed: number;
+    cancelled: number;
+  };
   observedAt: string;
   items: AtomicRequestSummary[];
   hasMore: boolean;
@@ -196,6 +206,33 @@ export interface AtomicAttempt {
 }
 
 export interface AtomicSnapshot {
+  performance?: {
+    executions: number;
+    waiting: number;
+    pending: number;
+    outputCount: number;
+    outputs: Array<{
+      dataset: string;
+      partition: string;
+      writers: number;
+      waiting: number;
+      pending: number;
+    }>;
+    latency: Array<{
+      job: string;
+      executions: number;
+      measured: number;
+      median: number | null;
+      p95: number | null;
+      upstream: number | null;
+    }>;
+    reasons: Array<{
+      reason: string;
+      executions: number;
+      pending: number;
+      delayed: number;
+    }>;
+  };
   version: number;
   capturedAt: string;
   observedAt: string;

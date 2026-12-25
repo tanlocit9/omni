@@ -80,17 +80,28 @@ class PlatformIdentityAdmissionTest {
         when(writers.waiting(execution)).thenReturn(true);
         assertThat(registry.evaluate(request(Map.of())).reasonCode())
                 .isEqualTo("OUTPUT_WRITE_WAITING");
+        assertThat(registry.evaluate(request(Map.of())).retryAt()).isEqualTo(now.plusSeconds(2));
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"PRECOMPUTE_SYMBOL_FEATURES", "PRECOMPUTE_SECTOR_FEATURES", "SECTOR_ROTATION_BACKTEST"})
+    @ValueSource(
+            strings = {
+                "PRECOMPUTE_SYMBOL_FEATURES",
+                "PRECOMPUTE_SECTOR_FEATURES",
+                "SECTOR_ROTATION_BACKTEST"
+            })
     void datedFeatureLanesCannotTreatReadyOlderDataOrEmptyApprovalsAsReady(String type) {
         job.setJobType(JobDefinition.JobType.valueOf(type));
         when(metadata.coversDate(any(), anyString(), any())).thenReturn(false);
-        assertThat(registry.evaluate(request(Map.of("workBusinessDate", "2026-11-03"))).reasonCode())
+        assertThat(
+                        registry.evaluate(request(Map.of("workBusinessDate", "2026-11-03")))
+                                .reasonCode())
                 .isEqualTo("INPUT_DATE_NOT_COVERED");
-        when(guard.checkDependencies(any())).thenReturn(JobDependencyGuard.GuardResult.ready(Map.of()));
-        assertThat(registry.evaluate(request(Map.of("workBusinessDate", "2026-11-03"))).reasonCode())
+        when(guard.checkDependencies(any()))
+                .thenReturn(JobDependencyGuard.GuardResult.ready(Map.of()));
+        assertThat(
+                        registry.evaluate(request(Map.of("workBusinessDate", "2026-11-03")))
+                                .reasonCode())
                 .isEqualTo("INPUT_PARTITIONS_UNRESOLVED");
         verify(identities, never()).bind(any(), anyMap());
     }

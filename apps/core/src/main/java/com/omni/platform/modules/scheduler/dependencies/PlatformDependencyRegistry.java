@@ -14,6 +14,10 @@ public class PlatformDependencyRegistry implements DependencyRegistry {
 
     private static final Duration WAIT_RETRY = Duration.ofSeconds(30);
 
+    @org.springframework.beans.factory.annotation.Value(
+            "${app.scheduler.output-write-retry-ms:2000}")
+    private long outputRetryMs = 2000;
+
     private final JobDependencyGuard guard;
     private final JobDependencyContextFactory contextFactory;
     @org.springframework.beans.factory.annotation.Autowired private ManifestReader metadataReader;
@@ -36,7 +40,7 @@ public class PlatformDependencyRegistry implements DependencyRegistry {
             return DependencyDecision.waiting(
                     "OUTPUT_WRITE_WAITING",
                     "Earlier output generation is unfinished or has unresolved timeout ownership",
-                    request.evaluatedAt().plus(WAIT_RETRY));
+                    request.evaluatedAt().plusMillis(Math.max(1000L, outputRetryMs)));
         var context =
                 contextFactory.create(
                         request.jobDefinition(),
@@ -82,8 +86,11 @@ public class PlatformDependencyRegistry implements DependencyRegistry {
         var result = guard.checkDependencies(context);
         if (result.canExecute()) {
             if (workDate != null
-                    && java.util.List.of("SYNC_INDICATORS", "SYNC_SIGNALS",
-                                    "PRECOMPUTE_SYMBOL_FEATURES", "PRECOMPUTE_SECTOR_FEATURES",
+                    && java.util.List.of(
+                                    "SYNC_INDICATORS",
+                                    "SYNC_SIGNALS",
+                                    "PRECOMPUTE_SYMBOL_FEATURES",
+                                    "PRECOMPUTE_SECTOR_FEATURES",
                                     "SECTOR_ROTATION_BACKTEST")
                             .contains(request.jobDefinition().getJobType().name())) {
                 if (result.approvedInputVersions().isEmpty())

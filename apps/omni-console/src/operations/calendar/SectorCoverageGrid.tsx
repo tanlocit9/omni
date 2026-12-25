@@ -1,3 +1,4 @@
+import { PeriodPicker } from './PeriodPicker';
 import { useEffect, useRef, useState } from 'react';
 import type { BackfillSector } from '../types';
 import { CalendarCellSelection } from './CalendarCellSelection';
@@ -227,6 +228,14 @@ export function SectorCoverageGrid({
             >
               Backfill selection
             </button>
+            {coverage && selected.length > 0 && selected.length <= 100 && (
+              <PeriodPicker
+                key={month}
+                month={month}
+                today={coverage.today}
+                onReview={(from, to) => onBackfill(selected, from, to)}
+              />
+            )}
             {selected.length > 0 && (
               <button
                 type="button"

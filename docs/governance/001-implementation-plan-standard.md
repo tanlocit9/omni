@@ -201,6 +201,33 @@ implementation complete
 
 Commit, pull-request, merge, and CI identifiers improve traceability but are not semantic completion gates unless an increment explicitly requires delivery through that channel. They never replace impact or coverage evidence.
 
+## Delivery identifiers and historical plans
+
+Numbered documents under `docs/plans` retain their document numbers and links.
+Use workstream IDs for new delivery records under the
+[increment registry](../plans/roadmap/implementation-increments.md#increment-registry).
+
+| ID family | Use |
+| --- | --- |
+| `MSI-<number>` | Market Structure and Entry Intelligence checkpoints and increments. Reuse an existing proposal ID if its scope is approved as an increment. |
+| `SYS-<number>` | New bounded increments for shared system work such as runtime, deployment, observability or tooling. Assign the ID when the scope is scheduled. |
+| `OW-<number>` | Omni Watch checks, decisions and findings. Link implementation to an existing increment, or to a separately approved increment such as `SYS-<number>`. |
+| `TD-<number>` | Technical debt records. Link approved remediation to its delivery increment. |
+| `P<phase>-I<number>` | Existing canonical increments. Preserve their IDs and use them for remaining work in their approved scope. |
+
+Use one ID per checkpoint in prompts, dependency views and handoffs. A
+proposal ID becomes a canonical increment only when the owner approves
+scheduling and the registry records the bounded scope and its metadata.
+Retain earlier published labels as historical references. Never reuse an
+assigned ID for another scope.
+
+Keep completed or retired numbered plans accessible and classify them as
+historical in the [document index](../INDEX.md) when their scope is fully
+closed. Keep plans with open increments available as current references.
+When the owner approves a replacement for an existing increment, record
+its successor and the reason in the registry before marking the old
+increment `superseded`. Preserve its evidence, links and original ID.
+
 ## Field/DTO Inventory and Bounded Delivery
 
 Every new or touched delivery-bearing plan includes a Field/DTO Inventory and Bounded Delivery section. See the [reviewed inventory](../reference/002-planned-field-dto-impact.md). Preserve historical evidence and distinguish proposed schema from source presence.

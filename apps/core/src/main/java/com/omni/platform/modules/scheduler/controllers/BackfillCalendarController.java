@@ -28,8 +28,10 @@ public class BackfillCalendarController {
             @RequestParam(defaultValue = "2") int sectorLevel,
             @RequestParam(required = false) List<String> sectorCodes,
             @RequestParam(required = false) UUID targetDefinitionId,
-            @RequestParam(defaultValue = "false") boolean bySector) {
-        return reader.coverage(month, goal, sectorLevel, sectorCodes, targetDefinitionId, bySector);
+            @RequestParam(defaultValue = "false") boolean bySector,
+            @RequestParam(required = false) String systemGroupId) {
+        return reader.coverage(
+                month, goal, sectorLevel, sectorCodes, targetDefinitionId, bySector, systemGroupId);
     }
 
     @GetMapping("/day")
@@ -40,8 +42,16 @@ public class BackfillCalendarController {
             @RequestParam(required = false) List<String> sectorCodes,
             @RequestParam(required = false) UUID targetDefinitionId,
             @RequestParam(defaultValue = "false") boolean includeMissing,
-            @RequestParam LocalDate day) {
+            @RequestParam LocalDate day,
+            @RequestParam(required = false) String systemGroupId) {
         return reader.day(
-                month, goal, sectorLevel, sectorCodes, targetDefinitionId, day, includeMissing);
+                month,
+                goal,
+                sectorLevel,
+                sectorCodes,
+                targetDefinitionId,
+                day,
+                includeMissing,
+                systemGroupId);
     }
 }

@@ -7,18 +7,29 @@ import {
 } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api';
-import { createBackfill, getBackfillGoals, getBackfillSectors } from './api';
+import {
+  createBackfill,
+  getBackfillGoals,
+  getBackfillSectors,
+  getBackfillSystemGroups,
+} from './api';
 import { BackfillForm } from './BackfillForm';
 import type { BackfillAccepted, BackfillGoal } from './types';
 
 vi.mock('./api', () => ({
   getBackfillGoals: vi.fn(),
   getBackfillSectors: vi.fn(),
+  getBackfillSystemGroups: vi.fn(),
   createBackfill: vi.fn(),
 }));
 
 const firstTarget = '11111111-1111-1111-1111-111111111111';
 const secondTarget = '22222222-2222-2222-2222-222222222222';
+const systemGroup = {
+  id: 'system-cw-tcbs',
+  name: 'Cổ phiếu cơ sở CW · TCBS',
+  memberCount: 20,
+};
 const goals: BackfillGoal[] = [
   {
     goal: 'SYNC_SIGNALS',
@@ -42,6 +53,7 @@ beforeEach(() => {
     { code: 'STEEL', name: 'Steel' },
   ]);
   vi.mocked(createBackfill).mockResolvedValue(accepted);
+  vi.mocked(getBackfillSystemGroups).mockResolvedValue([systemGroup]);
 });
 afterEach(() => vi.useRealTimers());
 
@@ -76,6 +88,64 @@ function submit() {
 }
 
 describe('New backfill', () => {
+  it('submits only the system group id when group scope is selected', async () => {
+    await openForm();
+    fillScope();
+    fireEvent.change(screen.getByLabelText('Phạm vi Backfill'), {
+      target: { value: 'system' },
+    });
+    await screen.findByRole('option', { name: `${systemGroup.name} (20 mã)` });
+    expect(screen.queryByLabelText('Sector level')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Create backfill' })
+    ).toBeDisabled();
+    fireEvent.change(screen.getByRole('combobox', { name: 'Nhóm hệ thống' }), {
+      target: { value: systemGroup.id },
+    });
+    submit();
+    await waitFor(() =>
+      expect(createBackfill).toHaveBeenCalledWith(
+        {
+          goal: 'SYNC_SIGNALS',
+          targetDefinitionId: firstTarget,
+          systemGroupId: systemGroup.id,
+          dateFrom: '2026-09-01',
+          dateTo: '2026-09-02',
+          dataPolicy: 'PREFER_EXISTING',
+        },
+        expect.any(String),
+        expect.any(AbortSignal)
+      )
+    );
+  });
+
+  it('confirms and preserves a calendar draft for the whole system group', async () => {
+    render(
+      <BackfillForm
+        onAccepted={vi.fn()}
+        initialScope={{
+          goal: 'SYNC_SIGNALS',
+          targetDefinitionId: firstTarget,
+          systemGroup,
+          dateFrom: '2026-09-01',
+          dateTo: '2026-09-02',
+        }}
+      />
+    );
+    expect(
+      await screen.findByText(`${systemGroup.name} (20 mã)`)
+    ).toBeInTheDocument();
+    expect(getBackfillSectors).not.toHaveBeenCalled();
+    submit();
+    await waitFor(() =>
+      expect(createBackfill).toHaveBeenCalledWith(
+        expect.objectContaining({ systemGroupId: systemGroup.id }),
+        expect.any(String),
+        expect.any(AbortSignal)
+      )
+    );
+  });
+
   it('confirms the exact sector and date range selected on the calendar', async () => {
     const onAccepted = vi.fn();
     const scope = {

@@ -16,6 +16,7 @@ public record OutputRegistrationEvent(
         int schemaVersion, UUID eventId, List<Registration> registrations) {
     public static final int MAX_BYTES = 262_144;
     public static final String TOPIC = "topic-register-output-metadata-v1";
+    private static final String MARKET_STRUCTURE = "market-structure";
 
     /** Reject coercions before Jackson can truncate a float or accept an abbreviated UUID. */
     public static void validateWire(tools.jackson.databind.JsonNode node) {
@@ -38,6 +39,19 @@ public record OutputRegistrationEvent(
 
     public static void validateOutputWire(tools.jackson.databind.JsonNode output) {
         require(output != null && output.isObject(), "Missing output");
+        var dataset = output.get("dataset");
+        if (dataset != null && MARKET_STRUCTURE.equals(dataset.asText())) {
+            var partition = output.get("partition");
+            require(
+                    partition != null
+                            && partition.isObject()
+                            && partition.size() == 2
+                            && partition.has("exchange")
+                            && partition.get("exchange").isString()
+                            && partition.has("code")
+                            && partition.get("code").isString(),
+                    "Market Structure partition requires exchange and code strings");
+        }
         var storageVersion = output.get("storageVersionId");
         if (storageVersion != null && !storageVersion.isNull())
             require(storageVersion.isString(), "Storage version must be a string");
@@ -117,6 +131,10 @@ public record OutputRegistrationEvent(
         public LogicalOutput {
             segment(dataset);
             require(partition != null, "Missing partition");
+            if (MARKET_STRUCTURE.equals(dataset))
+                require(
+                        partition.keySet().equals(Set.of("exchange", "code")),
+                        "Market Structure partition requires exactly exchange and code");
             partition.forEach(
                     (key, value) -> {
                         segment(key);
@@ -247,13 +265,19 @@ public record OutputRegistrationEvent(
             require(
                     columns.stream().map(Column::name).distinct().count() == columns.size(),
                     "Duplicate columns");
+            if (MARKET_STRUCTURE.equals(dataset))
+                require(
+                        workScope != null && rowCount == 1,
+                        "Market Structure requires one work-scoped row");
             if (workScope != null) {
                 var keys =
-                        dataset.equals("signals")
-                                ? Set.of("symbol_key", "signal_date")
-                                : Set.of("date");
+                        switch (dataset) {
+                            case "signals" -> Set.of("symbol_key", "signal_date");
+                            case MARKET_STRUCTURE -> Set.of("listing_id", "date");
+                            default -> Set.of("date");
+                        };
                 require(
-                        Set.of("eod", "indicators", "signals").contains(dataset),
+                        Set.of("eod", "indicators", "signals", MARKET_STRUCTURE).contains(dataset),
                         "Unsupported work dataset");
                 require(
                         workScope.rowKeys().size() == rowCount,
@@ -276,7 +300,11 @@ public record OutputRegistrationEvent(
                             "Empty work coordinates");
                     String day = key.get(dataset.equals("signals") ? "signal_date" : "date");
                     require(day.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}"), "Invalid row date");
-                    days.add(LocalDate.parse(day));
+                    LocalDate date = LocalDate.parse(day);
+                    require(
+                            !MARKET_STRUCTURE.equals(dataset) || date.getYear() > 0,
+                            "Invalid Market Structure row date");
+                    days.add(date);
                 }
                 require(
                         List.copyOf(days).equals(coverageDates),

@@ -8,6 +8,7 @@ import type {
   BackfillGoal,
   BackfillRequest,
   BackfillSector,
+  BackfillSystemGroup,
   PublishedPage,
   WorkInspection,
 } from './types';
@@ -32,6 +33,30 @@ export async function getBackfillSectors(level: number, signal?: AbortSignal) {
     throw new Error('The sector catalog is unavailable.');
   }
   return [...sectors].sort((a, b) => a.code.localeCompare(b.code));
+}
+
+export async function getBackfillSystemGroups(signal?: AbortSignal) {
+  const groups = await platformRequest<BackfillSystemGroup[]>(
+    '/api/v1/jobs/backfills/system-groups',
+    { signal }
+  );
+  if (
+    !Array.isArray(groups) ||
+    groups.some(
+      (group) =>
+        !group ||
+        typeof group.id !== 'string' ||
+        !/^[a-z0-9][a-z0-9-]{0,63}$/.test(group.id) ||
+        typeof group.name !== 'string' ||
+        !group.name.trim() ||
+        !Number.isSafeInteger(group.memberCount) ||
+        group.memberCount < 1
+    ) ||
+    new Set(groups.map((group) => group.id)).size !== groups.length
+  ) {
+    throw new Error('The system group catalog is unavailable.');
+  }
+  return groups;
 }
 
 export async function getBackfillGoals(signal?: AbortSignal) {

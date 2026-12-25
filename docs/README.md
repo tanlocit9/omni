@@ -1,5 +1,9 @@
 # Omni Documentation
 
+December 11 draft: [Plan 031](plans/031-market-waves-and-technical-setups.md) proposes structure-first entry research,
+with optional wave context. Earlier wave-first descriptions are historical proposal
+context, not the amended order. No scheduling or runtime change; owner review pending.
+
 ## I10 completion - November 24
 
 [Owner-verified I10 completion](reference/019-i10-review-20261111.md#november-24-owner-verified-completion)
@@ -192,8 +196,13 @@ Backfill optimization follows replay. Multi-replica verification is tracked
 in [TD-011](technical-debt/011-deferred-observability-capacity-and-realtime.md#indicator-horizontal-scale).
 
 [Market Waves and Technical Setups](plans/031-market-waves-and-technical-setups.md)
-is an unscheduled research proposal that starts with reusable symbol-to-group
-evaluation and historical wave transitions, followed by short-term setups.
+is an unscheduled research proposal that starts with offline market structure,
+then entry setups and evaluation. Market Wave remains optional context. Its
+[existing plan coverage](plans/031-market-waves-and-technical-setups.md#existing-plan-coverage-and-remaining-work)
+maps the work to Plans 007, 030 and 032.
+
+Use the [delivery identifier convention](governance/001-implementation-plan-standard.md#delivery-identifiers-and-historical-plans)
+to distinguish workstream IDs, numbered documents and historical records.
 
 Use planning documents in this order:
 

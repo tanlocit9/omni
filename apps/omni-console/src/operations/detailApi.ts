@@ -2,6 +2,7 @@ import { platformRequest } from '../api';
 import type {
   AtomicRequestDetail,
   AtomicRequestMember,
+  RequestWorkIdentity,
   WorkReadinessProof,
 } from './types';
 
@@ -51,10 +52,85 @@ function partition(value: unknown): Record<string, string | number | boolean> {
   return fields as Record<string, string | number | boolean>;
 }
 
-function member(value: unknown): AtomicRequestMember {
+function workIdentities(graph: unknown) {
+  const identities = new Map<string, RequestWorkIdentity>();
+  if (
+    !graph ||
+    typeof graph !== 'object' ||
+    !('works' in graph) ||
+    !Array.isArray(graph.works)
+  )
+    return identities;
+  for (const item of graph.works as unknown[]) {
+    if (!item || typeof item !== 'object') continue;
+    const { id, workKey, workType, jobType, businessDate } = item as Record<
+      string,
+      unknown
+    >;
+    if (
+      typeof id === 'string' &&
+      typeof workKey === 'string' &&
+      typeof workType === 'string' &&
+      typeof jobType === 'string' &&
+      typeof businessDate === 'string'
+    )
+      identities.set(id, { workKey, workType, jobType, businessDate });
+  }
+  return identities;
+}
+
+function upstreamWorkIds(graph: unknown) {
+  const upstream = new Map<string, Set<string>>();
+  if (
+    !graph ||
+    typeof graph !== 'object' ||
+    !('dependencies' in graph) ||
+    !Array.isArray(graph.dependencies)
+  )
+    return upstream;
+  for (const edge of graph.dependencies as unknown[]) {
+    if (!edge || typeof edge !== 'object') continue;
+    const { dependent, upstream: input } = edge as Record<string, unknown>;
+    if (typeof dependent !== 'string' || typeof input !== 'string') continue;
+    const inputs = upstream.get(dependent) ?? new Set<string>();
+    inputs.add(input);
+    upstream.set(dependent, inputs);
+  }
+  return upstream;
+}
+
+function inputDateEvidence(
+  value: unknown
+): AtomicRequestMember['inputDateEvidence'] {
+  if (!value || typeof value !== 'object') return undefined;
+  const { requiredDate, latestAvailableDate } = value as Record<
+    string,
+    unknown
+  >;
+  const isoDate = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
+  if (
+    typeof requiredDate !== 'string' ||
+    !isoDate.test(requiredDate) ||
+    (latestAvailableDate !== null &&
+      (typeof latestAvailableDate !== 'string' ||
+        !isoDate.test(latestAvailableDate)))
+  )
+    return undefined;
+  return { requiredDate, latestAvailableDate };
+}
+
+function member(
+  value: unknown,
+  identities: ReadonlyMap<string, RequestWorkIdentity>,
+  upstream: ReadonlyMap<string, Set<string>>
+): AtomicRequestMember {
   const row = object(value);
+  const atomicWorkId = text(row.work_id);
   return {
-    atomicWorkId: text(row.work_id),
+    atomicWorkId,
+    work: identities.get(atomicWorkId),
+    upstreamWorkIds: Array.from(upstream.get(atomicWorkId) ?? []),
+    inputDateEvidence: inputDateEvidence(row.inputDateEvidence),
     atomicAttemptId: text(row.attempt_id),
     jobRunId: optionalText(row.job_run_id),
     executionId: text(row.execution_id),
@@ -93,6 +169,8 @@ export async function getAtomicRequestDetail(
   );
   const request = object(raw.request);
   if (request.id !== requestId) unavailable();
+  const identities = workIdentities(request.graph_json);
+  const upstream = upstreamWorkIds(request.graph_json);
   const counts = object(raw.memberCounts);
   Object.values(counts).forEach(number);
   return {
@@ -103,7 +181,9 @@ export async function getAtomicRequestDetail(
       targetDefinitionId: text(request.target_definition_id),
       createdAt: text(request.created_at),
     },
-    members: array(raw.members).map(member),
+    members: array(raw.members).map((value) =>
+      member(value, identities, upstream)
+    ),
     memberCounts: counts as Record<string, number>,
     unfinishedMembers: number(raw.unfinishedMembers),
     isSettled: flag(raw.isSettled),

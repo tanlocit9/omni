@@ -320,3 +320,18 @@ test('truncated, invalid, oversized and timed-out replies are not successes', as
     assert.equal(result.error, expected);
   }
 });
+
+ test('supports allowlisted mixed routes and bounded skill output', () => {
+  writeSettings({...fixtureSettings, OMNI_MODEL_GATEWAY_ALLOWED_MODELS: 'provider/ui,provider/reasoning'});
+  const input = JSON.stringify([{role:'mockup',skill:'ui-mockup-designer',model:'provider/ui',prompt:'HTML fixture',maxTokens:4096},{role:'review',model:'provider/reasoning',prompt:'Review'}]);
+  const preview = runCli([], {input});
+  assert.equal(preview.status,0,preview.stderr);
+  assert.equal(JSON.parse(preview.stdout).jobs[0].maxTokens,4096);
+  assert.equal(JSON.parse(preview.stdout).jobs[0].skill,'ui-mockup-designer');
+  assert.throws(()=>parseInput(JSON.stringify([{role:'x',prompt:'x',maxTokens:8193}])));
+  assert.throws(()=>parseInput(JSON.stringify([{role:'x',prompt:'x',skill:'../x'}])));
+  const mockFetch = "globalThis.fetch = async (_, request) => { const b=JSON.parse(request.body); if(b.model==='provider/ui' && b.max_tokens!==4096) throw Error('budget'); return Response.json({choices:[{finish_reason:'stop',message:{content:'Done'}}]}); };";
+  const sent=runCli(['--send'],{input,mockFetch});
+  assert.equal(sent.status,0,sent.stderr||sent.stdout);
+  assert.equal(JSON.parse(sent.stdout).results[0].skill,'ui-mockup-designer');
+});

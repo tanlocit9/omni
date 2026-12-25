@@ -33,6 +33,12 @@ Current source and verified behavior take precedence when recording factual base
 
 Every increment uses the metadata table format from [`implementation-increments.md`](implementation-increments.md). Do not mix YAML front matter and tables between phase files.
 
+Apply the [delivery identifier convention](../../governance/001-implementation-plan-standard.md#delivery-identifiers-and-historical-plans).
+Only registry rows are eligible for selection. A proposal using an
+`MSI-*` ID becomes eligible through the same approval, status and dependency
+checks as any other increment. `OW-*` and `TD-*` references link to
+delivery rows and carry no execution authority on their own.
+
 Allowed status values:
 
 | Status                 | Meaning                                                                                                                               |
@@ -61,7 +67,7 @@ The active MVP boundary is the existing daily/EOD pipeline, usable Telegram oper
 2. Continue a `verification_pending` increment whose implementation exists but impact, coverage, required checks, or acceptance evidence is incomplete.
 3. Otherwise select the highest-priority `ready` increment whose dependencies are `completed`.
 4. Prefer correctness, CI, test infrastructure, contracts, and data integrity before UI or analytical features.
-5. If priority is equal, select the lowest phase/increment number unless the roadmap records a different reason.
+5. If priority is equal, use any explicit order recorded by the roadmap. Otherwise, when all tied candidates use the same ID family, choose the lowest number, comparing phase before increment for `P*-I*`. When tied candidates span ID families, use their order in the canonical registry table.
 6. Never select `blocked`, `approval_required`, `manual`, `superseded`, or dependency-incomplete work.
 7. Treat increments touching the same owned module as conflicting unless the roadmap explicitly proves isolation.
 

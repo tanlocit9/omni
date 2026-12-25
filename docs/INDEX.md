@@ -1,5 +1,13 @@
 # Numbered Documentation Registry
 
+Numbered plan paths remain stable when a plan is classified as historical.
+See the [delivery identifier convention](governance/001-implementation-plan-standard.md#delivery-identifiers-and-historical-plans)
+for checkpoint and increment IDs.
+
+December 11 draft: [Plan 031](plans/031-market-waves-and-technical-setups.md) proposes structure-first entry research,
+with optional wave context. Earlier wave-first descriptions are historical proposal
+context, not the amended order. No scheduling or runtime change; owner review pending.
+
 P14-I10 is completed for the approved PostgreSQL-only session scope. See the
 [November 24 closure](reference/019-i10-review-20261111.md#november-24-owner-verified-completion).
 Dated delivery checkpoints retain their original evidence. TD-018 and TD-020
@@ -132,33 +140,33 @@ Roadmap references include the [cross-phase rules](plans/roadmap/cross-phase-rul
 [increment template](plans/roadmap/templates/increment.md) and
 [daily-report template](plans/roadmap/templates/daily-report.md).
 
-| No.       | Document                                                                                              | Classification                             | Roadmap mapping                           |
-| --------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------ | ----------------------------------------- |
-| plans/001 | [Backend/Core Stabilization](plans/001-backend-core-stabilization.md)                                 | Supporting implementation plan             | Group A / Phase 1                         |
-| plans/002 | [Cross-Service Proto3 Contracts](plans/002-cross-service-protobuf-contracts.md)                       | Supporting implementation plan             | Group B / Phase 2                         |
-| plans/003 | [Dataset Metadata Manifest](plans/003-dataset-metadata-manifest.md)                                   | Consolidated implementation plan           | Group B / Phase 3                         |
-| plans/004 | [Parquet Date Normalization](plans/004-parquet-date-normalization-increment.md)                       | Increment record                           | Group B / Phase 3                         |
-| plans/005 | [Job Dependency Guard](plans/005-job-dependency-guard.md)                                             | Consolidated implementation plan           | Group B / Phase 4                         |
-| plans/006 | [Job Dependency Guard Progress](plans/006-job-dependency-guard-progress.md)                           | Historical progress record                 | Group B / Phase 4                         |
+| No.       | Document                                                                                              | Classification                               | Roadmap mapping                           |
+| --------- | ----------------------------------------------------------------------------------------------------- | -------------------------------------------- | ----------------------------------------- |
+| plans/001 | [Backend/Core Stabilization](plans/001-backend-core-stabilization.md)                                 | Supporting implementation plan               | Group A / Phase 1                         |
+| plans/002 | [Cross-Service Proto3 Contracts](plans/002-cross-service-protobuf-contracts.md)                       | Supporting implementation plan               | Group B / Phase 2                         |
+| plans/003 | [Dataset Metadata Manifest](plans/003-dataset-metadata-manifest.md)                                   | Consolidated implementation plan             | Group B / Phase 3                         |
+| plans/004 | [Parquet Date Normalization](plans/004-parquet-date-normalization-increment.md)                       | Increment record                             | Group B / Phase 3                         |
+| plans/005 | [Job Dependency Guard](plans/005-job-dependency-guard.md)                                             | Consolidated implementation plan             | Group B / Phase 4                         |
+| plans/006 | [Job Dependency Guard Progress](plans/006-job-dependency-guard-progress.md)                           | Historical progress record                   | Group B / Phase 4                         |
 | plans/007 | [Portable Docker Deployment](plans/007-portable-docker-deployment.md)                                 | Track B implementation and historical design | Group C / Phase 5                         |
-| plans/008 | [Omni Metadata and Console Execution](plans/008-omni-metadata-console-dashboard-execution-plan.md)    | Deferred technical-debt record             | Group C / Phase 6                         |
-| plans/009 | [Dataset-Component Market Dashboard](plans/009-dataset-component-market-dashboard.md)                 | Deferred technical debt                    | Group C / Phase 6                         |
-| plans/010 | [Telegram Multi-Channel](plans/010-telegram-multi-channel.md)                                         | Supporting implementation plan             | Group C / Phase 8                         |
-| plans/011 | [Telegram Notification Format Modernization](plans/011-telegram-notification-format-modernization.md) | Scheduled/deferred implementation          | Group C / Phase 8                         |
-| plans/012 | [Confirmed Trend Equals MVP](plans/012-confirmed-trend-equals-mvp.md)                                 | P8-I4 MVP supporting detail                | Group C / Phase 8                         |
-| plans/013 | [Intraday EOD](plans/013-intraday-eod.md)                                                             | Active bounded P9-I1; verification pending | Group D / Phase 9                         |
-| plans/014 | [Realtime Per-Tick](plans/014-realtime-per-tick.md)                                                   | Deferred owner-gated design                | Group D / Phase 10                        |
-| plans/024 | [Polyglot Correlation and Structured Logging](plans/024-polyglot-correlation-structured-logging.md)   | Deferred owner-gated supporting plan       | Group E / Phase 11 / P11-I1-P11-I5        |
-| plans/027 | [Concurrent Workers and Writer Batching](plans/027-concurrent-workers-and-writer-batching.md)         | Deferred owner-gated supporting plan       | Group F / Phase 12 / P12-I1-P12-I4        |
-| plans/029 | [Operator Trust Console](plans/029-operator-trust-console.md)                                         | Active Phase 13 supporting plan            | Group G / Phase 13 / P13-I1-P13-I4        |
-| plans/030 | [Static Graph & DispatchPlanner](plans/030-static-graph-dispatch-planner.md)                          | Active Milestone 1 epic                    | Phase 14 / P14-I1-P14-I12 (I6 superseded) |
+| plans/008 | [Omni Metadata and Console Execution](plans/008-omni-metadata-console-dashboard-execution-plan.md)    | Deferred technical-debt record               | Group C / Phase 6                         |
+| plans/009 | [Dataset-Component Market Dashboard](plans/009-dataset-component-market-dashboard.md)                 | Deferred technical debt                      | Group C / Phase 6                         |
+| plans/010 | [Telegram Multi-Channel](plans/010-telegram-multi-channel.md)                                         | Supporting implementation plan               | Group C / Phase 8                         |
+| plans/011 | [Telegram Notification Format Modernization](plans/011-telegram-notification-format-modernization.md) | Scheduled/deferred implementation            | Group C / Phase 8                         |
+| plans/012 | [Confirmed Trend Equals MVP](plans/012-confirmed-trend-equals-mvp.md)                                 | P8-I4 MVP supporting detail                  | Group C / Phase 8                         |
+| plans/013 | [Intraday EOD](plans/013-intraday-eod.md)                                                             | Active bounded P9-I1; verification pending   | Group D / Phase 9                         |
+| plans/014 | [Realtime Per-Tick](plans/014-realtime-per-tick.md)                                                   | Deferred owner-gated design                  | Group D / Phase 10                        |
+| plans/024 | [Polyglot Correlation and Structured Logging](plans/024-polyglot-correlation-structured-logging.md)   | Deferred owner-gated supporting plan         | Group E / Phase 11 / P11-I1-P11-I5        |
+| plans/027 | [Concurrent Workers and Writer Batching](plans/027-concurrent-workers-and-writer-batching.md)         | Deferred owner-gated supporting plan         | Group F / Phase 12 / P12-I1-P12-I4        |
+| plans/029 | [Operator Trust Console](plans/029-operator-trust-console.md)                                         | Active Phase 13 supporting plan              | Group G / Phase 13 / P13-I1-P13-I4        |
+| plans/030 | [Static Graph & DispatchPlanner](plans/030-static-graph-dispatch-planner.md)                          | Active Milestone 1 epic                      | Phase 14 / P14-I1-P14-I12 (I6 superseded) |
 
 ## Proposed, Historical, and Compatibility Plans
 
 | No.       | Document                                                                                                | Classification                          | Roadmap mapping                      |
 | --------- | ------------------------------------------------------------------------------------------------------- | --------------------------------------- | ------------------------------------ |
 | plans/031 | [Market Waves and Technical Setups](plans/031-market-waves-and-technical-setups.md)                     | Proposed research plan                  | Owner-gated and unscheduled          |
-| plans/032 | [Indicators Correctness, Scale and Query](plans/032-indicators-correctness-scale-and-query.md)           | Approval-gated implementation plan      | P15-I1 through P15-I3                |
+| plans/032 | [Indicators Correctness, Scale and Query](plans/032-indicators-correctness-scale-and-query.md)          | Approval-gated implementation plan      | P15-I1 through P15-I3                |
 | plans/015 | [Cross-Service Observability Correlation](plans/015-cross-service-observability-correlation.md)         | Deferred technical debt                 | Groups A-D; not roadmap-scheduled    |
 | plans/016 | [Shared API Contract and Unified OpenAPI](plans/016-shared-api-contract-and-unified-openapi.md)         | Deferred technical debt                 | Cross-cutting; not scheduled         |
 | plans/017 | [Global Dataset Metadata Refactor](plans/017-global-dataset-metadata-refactor.md)                       | Implemented historical plan             | Group B / Phase 3 history            |

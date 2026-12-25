@@ -7,6 +7,7 @@ export interface CalendarFilter {
   goal: CalendarGoal;
   level: number;
   sectors: string[];
+  systemGroupId?: string;
   targetDefinitionId?: string;
   bySector?: boolean;
 }
@@ -53,9 +54,13 @@ function query(filter: CalendarFilter) {
   const params = new URLSearchParams({
     month: filter.month,
     goal: filter.goal,
-    sectorLevel: String(filter.level),
   });
-  for (const code of filter.sectors) params.append('sectorCodes', code);
+  if (filter.systemGroupId) {
+    params.set('systemGroupId', filter.systemGroupId);
+  } else {
+    params.set('sectorLevel', String(filter.level));
+    for (const code of filter.sectors) params.append('sectorCodes', code);
+  }
   if (filter.targetDefinitionId)
     params.set('targetDefinitionId', filter.targetDefinitionId);
   return params;

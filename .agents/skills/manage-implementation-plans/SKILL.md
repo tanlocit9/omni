@@ -95,3 +95,7 @@ State the documents/evidence changed, executed checks and attributable coverage,
 static audit outcome, current increment status and any remaining gates. Distinguish
 local verification from CI, deployment, providers and live runtime. Do not commit,
 push, merge, deploy or change permissions without authorization.
+
+## Visual review and debt decisions
+
+For material architecture changes or multi-stage plans, load [architecture-plan-visualizer](../architecture-plan-visualizer/SKILL.md). Include Before/After and dependency Mermaid views, explicit optional edges and owner gates. Small internal fixes do not require diagrams. Identify actionable findings with evidence, priority and acceptance checks; propose fixes or accepted deferrals. Check the existing technical debt registry before proposing a record; write only with explicit owner authorization. Do not treat deferred features as debt automatically. Visualization does not replace graph discovery, document audit or verification gates.

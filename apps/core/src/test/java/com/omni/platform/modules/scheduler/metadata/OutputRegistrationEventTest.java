@@ -16,6 +16,109 @@ class OutputRegistrationEventTest {
     private final JsonMapper json = JsonMapper.builder().build();
 
     @Test
+    void marketStructureDeclarationRequiresExchangeAndCodeBeforeEnrollment() {
+        assertThatThrownBy(
+                        () ->
+                                new OutputRegistrationEvent.LogicalOutput(
+                                        "market-structure", java.util.Map.of("exchange", "hose")))
+                .hasMessageContaining("requires exactly exchange and code");
+    }
+
+    @Test
+    void marketStructureObservationMayBeNullableWhileItsProofOwnsOneListingDateRow()
+            throws Exception {
+        var raw = marketStructureOutput();
+        OutputRegistrationEvent.validateOutputWire(raw);
+        var output = json.treeToValue(raw, OutputRegistrationEvent.Output.class);
+        assertThat(output.partition())
+                .containsExactlyInAnyOrderEntriesOf(
+                        java.util.Map.of("exchange", "hose", "code", "hpg"));
+        assertThat(output.rowCount()).isEqualTo(1);
+        assertThat(output.workScope().rowKeys())
+                .containsExactly(
+                        java.util.Map.of("listing_id", "fixture-listing", "date", "2035-01-02"));
+        assertThat(output.columns())
+                .anyMatch(column -> column.name().equals("observation") && column.nullable());
+        assertThat(json.readTree(json.writeValueAsString(output))).isEqualTo(raw);
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(
+            strings = {
+                "extra-partition",
+                "missing-partition",
+                "numeric-code",
+                "uppercase-code",
+                "missing-scope",
+                "wrong-key",
+                "missing-listing",
+                "blank-listing",
+                "numeric-listing",
+                "abbreviated-date",
+                "impossible-date",
+                "other-coverage-date",
+                "zero-rows",
+                "two-rows"
+            })
+    void marketStructureRejectsIncompatibleWorkProof(String state) throws Exception {
+        var raw = marketStructureOutput();
+        var partition = (tools.jackson.databind.node.ObjectNode) raw.get("partition");
+        var rows = (tools.jackson.databind.node.ArrayNode) raw.get("workScope").get("rowKeys");
+        var row = (tools.jackson.databind.node.ObjectNode) rows.get(0);
+        switch (state) {
+            case "extra-partition" -> partition.put("timeframe", "1d");
+            case "missing-partition" -> partition.remove("exchange");
+            case "numeric-code" -> partition.put("code", 123);
+            case "uppercase-code" -> partition.put("code", "HPG");
+            case "missing-scope" -> raw.remove("workScope");
+            case "wrong-key" -> row.set("symbol_key", row.remove("listing_id"));
+            case "missing-listing" -> row.remove("listing_id");
+            case "blank-listing" -> row.put("listing_id", " ");
+            case "numeric-listing" -> row.put("listing_id", 1);
+            case "abbreviated-date" -> row.put("date", "2035-1-2");
+            case "impossible-date" -> row.put("date", "2035-02-30");
+            case "other-coverage-date" -> row.put("date", "2035-01-03");
+            case "zero-rows" -> raw.put("rowCount", 0);
+            case "two-rows" -> {
+                rows.add(row.deepCopy().put("listing_id", "another-listing"));
+                raw.put("rowCount", 2);
+            }
+            default -> throw new IllegalArgumentException("Unknown test case");
+        }
+        assertThatThrownBy(
+                        () -> {
+                            OutputRegistrationEvent.validateOutputWire(raw);
+                            json.treeToValue(raw, OutputRegistrationEvent.Output.class);
+                        })
+                .isInstanceOf(RuntimeException.class);
+    }
+
+    private tools.jackson.databind.node.ObjectNode marketStructureOutput() throws Exception {
+        var member = json.readTree(fixture()).get("registrations").get(0);
+        var output = (tools.jackson.databind.node.ObjectNode) member.get("outputs").get(0);
+        output.put("dataset", "market-structure");
+        output.put("rowCount", 1);
+        output.set("partition", json.readTree("{\"exchange\":\"hose\",\"code\":\"hpg\"}"));
+        output.set(
+                "columns",
+                json.readTree(
+                        """
+                [
+                  {"name":"listing_id","type":"string","nullable":false},
+                  {"name":"date","type":"date32","nullable":false},
+                  {"name":"observation","type":"string","nullable":true}
+                ]
+                """));
+        var scope = output.putObject("workScope");
+        scope.put("atomicWorkId", member.get("atomicWorkId").asText());
+        scope.putArray("rowKeys")
+                .addObject()
+                .put("listing_id", "fixture-listing")
+                .put("date", "2035-01-02");
+        return output;
+    }
+
+    @Test
     void sharedVersionedFixturePreservesOptionalPhysicalCoordinate() throws Exception {
         var path = Path.of("../../libs/contracts/fixtures/output-registration-versioned-v1.json");
         if (!Files.exists(path))

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { ApiError } from '../api';
 import { createBackfill, getBackfillGoals, getBackfillSectors } from './api';
+import { BackfillSystemGroupPicker } from './BackfillSystemGroupPicker';
 import { useSectorDropdown } from './useSectorDropdown';
 import type {
   BackfillAccepted,
@@ -8,6 +9,7 @@ import type {
   BackfillGoal,
   BackfillRequest,
   BackfillSector,
+  BackfillSystemGroup,
 } from './types';
 
 type Policy = 'PREFER_EXISTING' | 'REFRESH';
@@ -125,7 +127,15 @@ export function BackfillForm({
   initialScope?: BackfillDraft;
   onCancel?: () => void;
 }) {
-  const fixedScope = initialScope && initialScope.sectorCodes.length > 0;
+  const fixedScope = Boolean(
+    initialScope?.systemGroup || initialScope?.sectorCodes?.length
+  );
+  const [groupMode, setGroupMode] = useState(
+    Boolean(initialScope?.systemGroup)
+  );
+  const [systemGroup, setSystemGroup] = useState<BackfillSystemGroup | null>(
+    initialScope?.systemGroup ?? null
+  );
   const [goals, setGoals] = useState<BackfillGoal[]>([]);
   const [loading, setLoading] = useState(true);
   const [catalogError, setCatalogError] = useState<string | null>(null);
@@ -207,7 +217,7 @@ export function BackfillForm({
     setSectors([]);
     setSectorCatalogLevel(null);
     setSectorError(null);
-    if (!goal || symbolsSnapshot) {
+    if (!goal || symbolsSnapshot || groupMode) {
       setSectorLoading(false);
       return () => abort.abort();
     }
@@ -231,7 +241,7 @@ export function BackfillForm({
         if (!abort.signal.aborted) setSectorLoading(false);
       });
     return () => abort.abort();
-  }, [goal, symbolsSnapshot, sectorLevel, sectorReload, fixedScope]);
+  }, [goal, symbolsSnapshot, sectorLevel, sectorReload, fixedScope, groupMode]);
 
   function changed() {
     setError(null);
@@ -247,8 +257,13 @@ export function BackfillForm({
       setError('Select an available goal and target definition.');
       return;
     }
+    if (!symbolsSnapshot && groupMode && !systemGroup) {
+      setError('Chọn nhóm hệ thống để backfill.');
+      return;
+    }
     if (
       !symbolsSnapshot &&
+      !groupMode &&
       (sectorLoading || sectorError || sectorCatalogLevel !== level)
     ) {
       setError(
@@ -258,6 +273,7 @@ export function BackfillForm({
     }
     if (
       !symbolsSnapshot &&
+      !groupMode &&
       (!Number.isInteger(level) ||
         level < 1 ||
         level > 4 ||
@@ -301,8 +317,9 @@ export function BackfillForm({
       : {
           goal,
           targetDefinitionId: target,
-          sectorLevel: level,
-          sectorCodes: codes,
+          ...(groupMode && systemGroup
+            ? { systemGroupId: systemGroup.id }
+            : { sectorLevel: level, sectorCodes: codes }),
           dateFrom: fromDay,
           dateTo: toDay,
           dataPolicy: policy,
@@ -338,8 +355,8 @@ export function BackfillForm({
     >
       <h3>{initialScope ? 'Confirm backfill' : 'New backfill'}</h3>
       <p className="muted">
-        Choose a supported goal and current sector membership. Platform
-        validates scope and dependencies when accepting the request.
+        Choose a supported goal and scope. Platform validates scope and
+        dependencies when accepting the request.
       </p>
       {loading && <p role="status">Loading backfill goals…</p>}
       {catalogError && (
@@ -362,7 +379,7 @@ export function BackfillForm({
         >
           <fieldset disabled={frozen}>
             <legend>Backfill scope</legend>
-            {fixedScope && (
+            {fixedScope && initialScope && (
               <dl className="calendar-draft-summary">
                 <dt>Goal</dt>
                 <dd>{initialScope.goal}</dd>
@@ -375,17 +392,30 @@ export function BackfillForm({
                 <dd>
                   {initialScope.dateFrom} – {initialScope.dateTo}
                 </dd>
-                <dt>Sector level</dt>
-                <dd>{initialScope.sectorLevel}</dd>
-                <dt>Sectors</dt>
-                <dd>
-                  {initialScope.sectorCodes
-                    .map(
-                      (code) =>
-                        sectors.find((item) => item.code === code)?.name ?? code
-                    )
-                    .join(', ')}
-                </dd>
+                {initialScope.systemGroup ? (
+                  <>
+                    <dt>Nhóm hệ thống</dt>
+                    <dd>
+                      {initialScope.systemGroup.name} (
+                      {initialScope.systemGroup.memberCount} mã)
+                    </dd>
+                  </>
+                ) : (
+                  <>
+                    <dt>Sector level</dt>
+                    <dd>{initialScope.sectorLevel}</dd>
+                    <dt>Sectors</dt>
+                    <dd>
+                      {initialScope.sectorCodes
+                        .map(
+                          (code) =>
+                            sectors.find((item) => item.code === code)?.name ??
+                            code
+                        )
+                        .join(', ')}
+                    </dd>
+                  </>
+                )}
               </dl>
             )}
             {initialScope && !fixedScope && (
@@ -475,110 +505,141 @@ export function BackfillForm({
                   ) : (
                     <>
                       <label>
-                        Sector level
+                        Phạm vi Backfill
                         <select
-                          value={sectorLevel}
+                          value={groupMode ? 'system' : 'sectors'}
                           onChange={(event) => {
                             changed();
-                            if (event.target.value !== sectorLevel)
-                              setSectorCodes([]);
-                            setSectorLevel(event.target.value);
+                            setGroupMode(event.target.value === 'system');
+                            setSystemGroup(null);
                           }}
                         >
-                          {[1, 2, 3, 4].map((level) => (
-                            <option key={level} value={level}>
-                              {level === 2 ? '2 (Recommended)' : level}
-                            </option>
-                          ))}
+                          <option value="sectors">Sector theo cấp</option>
+                          <option value="system">Nhóm hệ thống</option>
                         </select>
                       </label>
-                      <div className="sector-picker-field">
-                        <span id="sector-codes-label">Sector codes</span>
-                        <details className="sector-picker" ref={sectorDropdown}>
-                          <summary
-                            aria-labelledby="sector-codes-label"
-                            aria-disabled={frozen}
-                            onClick={(event) => {
-                              if (frozen) event.preventDefault();
-                            }}
-                          >
-                            {sectorLoading
-                              ? 'Loading sectors...'
-                              : sectorCatalogLevel !== null &&
-                                !sectorError &&
-                                sectors.length === 0
-                              ? 'No sectors available at this level'
-                              : sectorCodes.length
-                              ? `${sectorCodes.length} selected: ${sectorCodes
-                                  .slice(0, 3)
-                                  .join(', ')}${
-                                  sectorCodes.length > 3 ? ', ...' : ''
-                                }`
-                              : 'Select sector codes'}
-                          </summary>
-                          <div
-                            className="sector-picker-options"
-                            role="group"
-                            aria-label="Available sectors"
-                          >
-                            {sectors.map((item) => (
-                              <label key={item.code}>
-                                <input
-                                  type="checkbox"
-                                  value={item.code}
-                                  checked={sectorCodes.includes(item.code)}
-                                  disabled={
-                                    frozen ||
-                                    (sectorCodes.length >= 100 &&
-                                      !sectorCodes.includes(item.code))
-                                  }
-                                  onChange={(event) => {
-                                    changed();
-                                    const checked = event.target.checked;
-                                    setSectorCodes((selected) =>
-                                      checked
-                                        ? [...selected, item.code]
-                                        : selected.filter(
-                                            (code) => code !== item.code
-                                          )
-                                    );
-                                  }}
-                                />
-                                <span>
-                                  {item.name === item.code
-                                    ? item.code
-                                    : `${item.code} - ${item.name}`}
-                                </span>
-                              </label>
-                            ))}
-                            {!sectorLoading &&
-                              !sectorError &&
-                              sectorCatalogLevel !== null &&
-                              sectors.length === 0 && (
-                                <p>
-                                  No sectors with active symbols are available
-                                  at this level.
-                                </p>
-                              )}
-                          </div>
-                        </details>
-                        <small className="muted">
-                          Level 2 is recommended. Select up to 100 sectors.
-                        </small>
-                        {sectorError && (
-                          <div className="callout warning" role="alert">
-                            <p>{sectorError}</p>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setSectorReload((value) => value + 1)
-                              }
+                      {groupMode ? (
+                        <BackfillSystemGroupPicker
+                          selected={systemGroup}
+                          onSelect={(group) => {
+                            changed();
+                            setSystemGroup(group);
+                          }}
+                        />
+                      ) : (
+                        <>
+                          <label>
+                            Sector level
+                            <select
+                              value={sectorLevel}
+                              onChange={(event) => {
+                                changed();
+                                if (event.target.value !== sectorLevel)
+                                  setSectorCodes([]);
+                                setSectorLevel(event.target.value);
+                              }}
                             >
-                              Retry sector discovery
-                            </button>
+                              {[1, 2, 3, 4].map((level) => (
+                                <option key={level} value={level}>
+                                  {level === 2 ? '2 (Recommended)' : level}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                          <div className="sector-picker-field">
+                            <span id="sector-codes-label">Sector codes</span>
+                            <details
+                              className="sector-picker"
+                              ref={sectorDropdown}
+                            >
+                              <summary
+                                aria-labelledby="sector-codes-label"
+                                aria-disabled={frozen}
+                                onClick={(event) => {
+                                  if (frozen) event.preventDefault();
+                                }}
+                              >
+                                {sectorLoading
+                                  ? 'Loading sectors...'
+                                  : sectorCatalogLevel !== null &&
+                                    !sectorError &&
+                                    sectors.length === 0
+                                  ? 'No sectors available at this level'
+                                  : sectorCodes.length
+                                  ? `${
+                                      sectorCodes.length
+                                    } selected: ${sectorCodes
+                                      .slice(0, 3)
+                                      .join(', ')}${
+                                      sectorCodes.length > 3 ? ', ...' : ''
+                                    }`
+                                  : 'Select sector codes'}
+                              </summary>
+                              <div
+                                className="sector-picker-options"
+                                role="group"
+                                aria-label="Available sectors"
+                              >
+                                {sectors.map((item) => (
+                                  <label key={item.code}>
+                                    <input
+                                      type="checkbox"
+                                      value={item.code}
+                                      checked={sectorCodes.includes(item.code)}
+                                      disabled={
+                                        frozen ||
+                                        (sectorCodes.length >= 100 &&
+                                          !sectorCodes.includes(item.code))
+                                      }
+                                      onChange={(event) => {
+                                        changed();
+                                        const checked = event.target.checked;
+                                        setSectorCodes((selected) =>
+                                          checked
+                                            ? [...selected, item.code]
+                                            : selected.filter(
+                                                (code) => code !== item.code
+                                              )
+                                        );
+                                      }}
+                                    />
+                                    <span>
+                                      {item.name === item.code
+                                        ? item.code
+                                        : `${item.code} - ${item.name}`}
+                                    </span>
+                                  </label>
+                                ))}
+                                {!sectorLoading &&
+                                  !sectorError &&
+                                  sectorCatalogLevel !== null &&
+                                  sectors.length === 0 && (
+                                    <p>
+                                      No sectors with active symbols are
+                                      available at this level.
+                                    </p>
+                                  )}
+                              </div>
+                            </details>
+                            <small className="muted">
+                              Level 2 is recommended. Select up to 100 sectors.
+                            </small>
+                            {sectorError && (
+                              <div className="callout warning" role="alert">
+                                <p>{sectorError}</p>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setSectorReload((value) => value + 1)
+                                  }
+                                >
+                                  Retry sector discovery
+                                </button>
+                              </div>
+                            )}
                           </div>
-                        )}
-                      </div>
+                        </>
+                      )}
                       <fieldset className="backfill-date-range">
                         <legend>Date range · dd/mm/yyyy</legend>
                         <div className="date-range-fields">
@@ -646,10 +707,12 @@ export function BackfillForm({
                     (item) => item.targetDefinitionId === target
                   )) ||
                 (!symbolsSnapshot &&
-                  (sectorLoading ||
-                    sectorError !== null ||
-                    sectorCatalogLevel !== Number(sectorLevel) ||
-                    sectors.length === 0))
+                  (groupMode
+                    ? !systemGroup
+                    : sectorLoading ||
+                      sectorError !== null ||
+                      sectorCatalogLevel !== Number(sectorLevel) ||
+                      sectors.length === 0))
               }
             >
               {busy ? 'Submitting backfill…' : 'Create backfill'}

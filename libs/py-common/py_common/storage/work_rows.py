@@ -43,6 +43,8 @@ def key_columns(dataset: str) -> list[str]:
         return ["date"]
     if dataset == "signals":
         return ["symbol_key", "signal_date"]
+    if dataset == "market-structure":
+        return ["listing_id", "date"]
     raise ManifestInvalidError("Dataset has no approved work-row scope")
 
 
@@ -55,6 +57,10 @@ def _coordinates(dataset: str, frame: pd.DataFrame) -> list[dict[str, str]]:
     values[day] = pd.to_datetime(values[day], errors="raise").dt.date.astype(str)
     if "symbol_key" in values:
         values["symbol_key"] = values["symbol_key"].astype(str)
+    if dataset == "market-structure" and not all(
+        isinstance(value, str) and value.strip() for value in values["listing_id"]
+    ):
+        raise ManifestInvalidError("Work rows lack a valid listing identity")
     keys = values.to_dict("records")
     if dataset == "signals" and "model_version" in frame:
         for key, version in zip(keys, frame["model_version"], strict=True):
@@ -213,6 +219,15 @@ def scope_for_work(
             selected = selected.loc[
                 selected["symbol_key"].astype(str).eq(raw["workKey"])
             ]
+        if dataset == "market-structure":
+            listing = raw["parameters"].get("listingId")
+            if not isinstance(listing, str) or not listing.strip():
+                raise ManifestInvalidError("Market Structure work requires a listingId")
+            selected = selected.loc[selected["listing_id"].eq(listing)]
+            if len(selected) != 1:
+                raise ManifestInvalidError(
+                    "Market Structure work requires one listing/day row"
+                )
     if selected.empty:
         raise ManifestInvalidError(
             f"Output does not cover work/date {raw['workKey']}/{raw['businessDate']}"

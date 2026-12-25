@@ -69,6 +69,15 @@ class LogicalOutput(WireModel):
     dataset: Identifier
     partition: dict[Identifier, Identifier]
 
+    @model_validator(mode="after")
+    def validate_partition(self):
+        if self.dataset == "market-structure" and set(self.partition) != {
+            "exchange",
+            "code",
+        }:
+            raise ValueError("Market Structure requires an exchange/code partition")
+        return self
+
     def identity(self) -> str:
         return json.dumps(self.model_dump(), sort_keys=True, separators=(",", ":"))
 
@@ -117,6 +126,10 @@ class RegisteredOutput(LogicalOutput):
             raise ValueError("coverageDates must be sorted and unique")
         if len({column.name for column in self.columns}) != len(self.columns):
             raise ValueError("Duplicate output columns")
+        if self.dataset == "market-structure" and (
+            self.work_scope is None or self.row_count != 1
+        ):
+            raise ValueError("Market Structure requires one scoped listing/day row")
         if self.work_scope is not None:
             from py_common.storage.work_rows import key_columns
 

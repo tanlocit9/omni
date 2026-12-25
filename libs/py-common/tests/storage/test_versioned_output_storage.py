@@ -197,6 +197,82 @@ async def test_cold_bootstrap_registers_only_work_day_and_pins_exact_uploaded_ve
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("approved_prior", [True, False])
+async def test_market_structure_scopes_by_listing_and_pins_both_eod_roles(
+    approved_prior,
+):
+    backend, parquet = storage()
+    path = "features/market-structure/hose/hpg.parquet"
+    current = "sha256:" + "1" * 64
+    prior = "sha256:" + "2" * 64
+    candidate = pd.DataFrame(
+        {
+            "date": [DAY],
+            "listing_id": ["listing-new"],
+            "observations_json": ["[]"],
+            "eod_data_version": [current],
+            "prior_eod_data_version": [prior],
+        }
+    )
+    earlier_listing = candidate.assign(listing_id="listing-previous")
+    base = await backend.write_versioned_bytes(
+        "test", path, ParquetCodec.encode(earlier_listing), "parquet"
+    )
+    command = raw(base, 1)
+    parameters = {"listingId": "listing-new"}
+    job = "PRECOMPUTE_MARKET_STRUCTURE"
+    binding = {"dataset": "market-structure", "partition": PARTITION}
+    identity = OutputSnapshotIdentity(**binding)
+    command.update(
+        jobType=job,
+        parameters=parameters,
+        atomicWorkId=atomic_work_id(job, "SYMBOL", command["workKey"], DAY, parameters),
+    )
+    metadata = command["metadata"]
+    metadata["outputCompletion"]["protocol"] = "WORKER_COMPLETION_V1"
+    metadata["outputCompletion"]["requiredOutputs"] = [binding]
+    metadata["outputCompletion"]["storageBases"][0].update(binding)
+    metadata["approvedInputs"] = [
+        {"dataset": "eod", "partition": PARTITION, "dataVersion": value}
+        for value in ([current, prior] if approved_prior else [current])
+    ]
+
+    with capture_output_publication(command, False) as publication:
+        if not approved_prior:
+            with pytest.raises(ValueError, match="lineage differs"):
+                await parquet.write_enrolled_dataframe(identity, candidate)
+            assert not publication.outputs and len(backend.versions) == 1
+            return
+        await parquet.write_enrolled_dataframe(identity, candidate)
+        output = next(iter(publication.outputs.values()))
+        assert output.row_count == 1
+        assert output.work_scope.row_keys == [
+            {"listing_id": "listing-new", "date": str(DAY)}
+        ]
+        assert {item.data_version for item in output.inputs} == {current, prior}
+        await publication.publish(None)
+        assert publication.completion_registration is not None
+
+    pinned = replace(manifest(output), path=path, canonicalPath=path)
+    backend.objects[path] = b"unaccepted late write"
+    frozen = await parquet.read_bound_dataframe(
+        "market-structure", pinned, pinned.dataVersion
+    )
+    assert set(frozen["listing_id"]) == {"listing-new", "listing-previous"}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("dataset", ["market-structure", "unknown-dataset"])
+async def test_enrolled_writer_never_falls_back_to_unversioned_put(dataset):
+    backend, parquet = storage()
+    with pytest.raises(ManifestInvalidError, match="Missing .*output"):
+        await parquet.write_enrolled_dataframe(
+            OutputSnapshotIdentity(dataset, PARTITION), pd.DataFrame({"date": [DAY]})
+        )
+    assert not backend.objects and not backend.versions
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize(
     "failure",
     [

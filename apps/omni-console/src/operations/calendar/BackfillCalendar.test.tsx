@@ -14,11 +14,69 @@ vi.mock('../api', () => ({
   getBackfillSectors: vi
     .fn()
     .mockResolvedValue([{ code: 'BANKS', name: 'Banks' }]),
+  getBackfillSystemGroups: vi
+    .fn()
+    .mockResolvedValue([
+      {
+        id: 'system-cw-tcbs',
+        name: 'Cổ phiếu cơ sở CW · TCBS',
+        memberCount: 20,
+      },
+    ]),
 }));
 vi.mock('./calendarApi', () => ({
   readCoverage: vi.fn(),
   readCalendarDay: vi.fn(),
 }));
+
+it('reads coverage and creates a Calendar draft for the selected system group', async () => {
+  vi.mocked(readCoverage).mockImplementation(async ({ month }) => ({
+    snapshotAt: '2026-10-21T03:42:00Z',
+    snapshotStale: false,
+    observedAt: '2026-10-21T03:45:00Z',
+    today: `${month}-21`,
+    days: [],
+  }));
+  const onBackfill = vi.fn();
+  render(
+    <BackfillCalendar
+      refreshToken={0}
+      onRequest={vi.fn()}
+      onBackfill={onBackfill}
+    />
+  );
+  fireEvent.change(screen.getByLabelText('Phạm vi Calendar'), {
+    target: { value: 'system' },
+  });
+  await screen.findByRole('option', {
+    name: 'Cổ phiếu cơ sở CW · TCBS (20 mã)',
+  });
+  expect(screen.getByRole('button', { name: 'By sector' })).toBeDisabled();
+  fireEvent.change(screen.getByRole('combobox', { name: 'Nhóm hệ thống' }), {
+    target: { value: 'system-cw-tcbs' },
+  });
+  const button = await screen.findByRole('button', {
+    name: 'Backfill this month',
+  });
+  await act(async () => {
+    await Promise.resolve();
+  });
+  expect(readCoverage).toHaveBeenCalledWith(
+    expect.objectContaining({ systemGroupId: 'system-cw-tcbs' }),
+    expect.any(AbortSignal)
+  );
+  fireEvent.click(button);
+  expect(onBackfill).toHaveBeenCalledWith(
+    expect.objectContaining({
+      systemGroup: {
+        id: 'system-cw-tcbs',
+        name: 'Cổ phiếu cơ sở CW · TCBS',
+        memberCount: 20,
+      },
+    })
+  );
+  expect(onBackfill.mock.calls[0][0]).not.toHaveProperty('sectorCodes');
+});
 
 it('keeps existing coverage visible alongside running attempts and opens the linked request', async () => {
   vi.mocked(readCoverage).mockImplementation(async (filter) => ({

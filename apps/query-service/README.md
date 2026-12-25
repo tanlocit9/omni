@@ -56,6 +56,19 @@ Owner decision (2026-10-07): planned scan runs/results use a bounded Query Servi
 
 ## API
 
+### Market Structure fixture
+
+Run `nx run query-service:serve-market-structure-fixture` from the workspace
+root. This starts the synthetic Scanner and Chart endpoints on `127.0.0.1:8002`
+without connecting to the retained stack. Use the fixture target in place of
+the regular Query app on port 8002. The regular app reports `503` for these
+endpoints until an accepted Market Structure source is configured.
+
+`GET /v1/market-structure/scanner` returns the shared sample roster, and
+`POST /v1/market-structure/chart` takes the full returned analysis pin. Missing
+exact proof or bars return `404`. Fixture responses identify their evidence
+with `X-Omni-Evidence: fixture`.
+
 The fixed dashboard also exposes `GET /v1/dashboard/ichimoku-signals` with
 bounded `exchange` and `limit` parameters. It reads the canonical READY
 `signals` partition for `ICHIMOKU_V1`; signal scoring and reason codes are

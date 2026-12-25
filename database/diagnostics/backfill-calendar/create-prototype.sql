@@ -1,4 +1,5 @@
--- Manual local prototype. Run once with psql -v ON_ERROR_STOP=1.
+-- Historical local prototype, kept for migration-adoption fixtures.
+-- For current setup, apply Flyway V29 and run refresh-prototype.sql separately.
 BEGIN ISOLATION LEVEL REPEATABLE READ;
 SET LOCAL statement_timeout = '60s';
 SET LOCAL lock_timeout = '2s';

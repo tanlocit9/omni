@@ -57,12 +57,14 @@ export function parseInput(text, fallbackModel = defaultModel) {
       const job = parseJob(
         value?.role,
         value,
-        ['role', 'model', 'prompt', 'systemPrompt'],
+        ['role', 'model', 'prompt', 'systemPrompt', 'skill', 'maxTokens'],
         fallbackModel
       );
       if (roles.has(job.role)) throw new Error('Job roles must be unique.');
       roles.add(job.role);
-      return { ...job, systemPrompt: value.systemPrompt ?? null };
+      if (value.skill !== undefined && (typeof value.skill !== 'string' || !/^[a-z][a-z0-9-]{0,63}$/.test(value.skill))) throw new Error('Invalid skill label.');
+      if (value.maxTokens !== undefined && (!Number.isSafeInteger(value.maxTokens) || value.maxTokens < 1 || value.maxTokens > 8192)) throw new Error('Invalid maxTokens.');
+      return { ...job, systemPrompt: value.systemPrompt ?? null, ...(value.skill === undefined ? {} : { skill: value.skill }), ...(value.maxTokens === undefined ? {} : { maxTokens: value.maxTokens }) };
     });
   }
   if (
@@ -111,11 +113,12 @@ export async function runJobs(
 ) {
   const url = parseEndpoint(endpoint);
   return Promise.all(
-    jobs.map(async ({ role, model, prompt, systemPrompt = legacySystemPrompt }) => {
+    jobs.map(async ({ role, model, prompt, systemPrompt = legacySystemPrompt, skill, maxTokens = 1200 }) => {
       const start = Date.now();
       const outcome = (fields) => ({
         role,
         requestedModel: model,
+        ...(skill === undefined ? {} : { skill }),
         durationMs: Date.now() - start,
         ...fields,
       });
@@ -135,7 +138,7 @@ export async function runJobs(
           body: JSON.stringify({
             model,
             stream: false,
-            max_tokens: 1200,
+            max_tokens: maxTokens,
             messages,
           }),
         });
@@ -237,8 +240,10 @@ async function main(args) {
     ),
     model
   );
-  if (jobs.some((job) => job.model !== model)) {
-    throw new Error('Job models must match OMNI_MODEL_GATEWAY_MODEL in the agent-runner .env file.');
+  const allowedModels = new Set([model, ...(localEnv.OMNI_MODEL_GATEWAY_ALLOWED_MODELS ?? '').split(',').map((v) => v.trim()).filter(Boolean)]);
+  if ([...allowedModels].some((v) => !modelPattern.test(v))) throw new Error('Invalid OMNI_MODEL_GATEWAY_ALLOWED_MODELS.');
+  if (jobs.some((job) => !allowedModels.has(job.model))) {
+    throw new Error('Job models must match OMNI_MODEL_GATEWAY_MODEL or OMNI_MODEL_GATEWAY_ALLOWED_MODELS in the agent-runner .env file.');
   }
   if (!send) {
     console.log(
@@ -247,9 +252,11 @@ async function main(args) {
           mode: 'dry-run',
           endpoint,
           jobs: jobs.map(
-            ({ role, model, prompt, systemPrompt = legacySystemPrompt }) => ({
+            ({ role, model, prompt, systemPrompt = legacySystemPrompt, skill, maxTokens }) => ({
               role,
               model,
+              ...(skill === undefined ? {} : { skill }),
+              ...(maxTokens === undefined ? {} : { maxTokens }),
               promptBytes: Buffer.byteLength(prompt),
               systemPromptBytes: systemPrompt ? Buffer.byteLength(systemPrompt) : 0,
             })

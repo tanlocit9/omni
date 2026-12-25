@@ -50,6 +50,14 @@
         "forwardAllArgs": true
       }
     },
+    "serve-market-structure-fixture": {
+      "cache": false,
+      "executor": "@nxlv/python:run-commands",
+      "options": {
+        "command": "uv run uvicorn app.market_structure_api:create_fixture_app --factory --host 127.0.0.1 --port 8002",
+        "cwd": "{projectRoot}"
+      }
+    },
     "test": {
       "cache": true,
       "executor": "@nxlv/python:run-commands",

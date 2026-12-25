@@ -1,0 +1,281 @@
+{
+  "scanner": {
+    "groupId": "system-cw-tcbs",
+    "membershipVersion": "fixture-membership-1",
+    "businessDate": "2031-01-07",
+    "rows": [
+      {
+        "symbol": "ACB",
+        "state": "READY",
+        "pin": {
+          "instrumentId": "fixture-instrument-acb",
+          "listingId": "fixture-listing-acb",
+          "businessDate": "2031-01-07",
+          "asOfAt": "2031-01-07T18:00:00+07:00",
+          "analysisDataVersion": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "eodDataVersion": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+        },
+        "observation": {
+          "state": "APPROACHING",
+          "side": "SUPPORT",
+          "low": 97,
+          "high": 99,
+          "distanceAtr": 0.32,
+          "reason": "Giá đóng cửa tiến về vùng hỗ trợ."
+        }
+      },
+      {
+        "symbol": "FPT",
+        "state": "VALID_EMPTY",
+        "pin": {
+          "instrumentId": "fixture-instrument-fpt",
+          "listingId": "fixture-listing-fpt",
+          "businessDate": "2031-01-07",
+          "asOfAt": "2031-01-07T18:00:00+07:00",
+          "analysisDataVersion": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+          "eodDataVersion": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+        },
+        "observation": null
+      },
+      {
+        "symbol": "HDB",
+        "state": "STALE",
+        "pin": {
+          "instrumentId": "fixture-instrument-hdb",
+          "listingId": "fixture-listing-hdb",
+          "businessDate": "2031-01-06",
+          "asOfAt": "2031-01-06T18:00:00+07:00",
+          "analysisDataVersion": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "eodDataVersion": "sha256:6666666666666666666666666666666666666666666666666666666666666666"
+        },
+        "observation": null
+      },
+      {
+        "symbol": "HPG",
+        "state": "MISSING_EOD",
+        "pin": null,
+        "observation": null
+      },
+      {
+        "symbol": "LPB",
+        "state": "PENDING",
+        "pin": null,
+        "observation": null
+      },
+      {
+        "symbol": "MBB",
+        "state": "NON_TRADING",
+        "pin": null,
+        "observation": null
+      },
+      {
+        "symbol": "MSN",
+        "state": "READY",
+        "pin": {
+          "instrumentId": "fixture-instrument-msn",
+          "listingId": "fixture-listing-msn",
+          "businessDate": "2031-01-07",
+          "asOfAt": "2031-01-07T18:00:00+07:00",
+          "analysisDataVersion": "sha256:7777777777777777777777777777777777777777777777777777777777777777",
+          "eodDataVersion": "sha256:1010101010101010101010101010101010101010101010101010101010101010"
+        },
+        "observation": {
+          "state": "BREAK",
+          "side": "RESISTANCE",
+          "low": 100,
+          "high": 101,
+          "distanceAtr": null,
+          "reason": "Giá đóng cửa vượt vùng kháng cự."
+        }
+      },
+      {
+        "symbol": "MWG",
+        "state": "MISSING_EOD",
+        "pin": null,
+        "observation": null
+      },
+      {
+        "symbol": "SHB",
+        "state": "MISSING_EOD",
+        "pin": null,
+        "observation": null
+      },
+      {
+        "symbol": "SSB",
+        "state": "MISSING_EOD",
+        "pin": null,
+        "observation": null
+      },
+      {
+        "symbol": "STB",
+        "state": "MISSING_EOD",
+        "pin": null,
+        "observation": null
+      },
+      {
+        "symbol": "TCB",
+        "state": "MISSING_EOD",
+        "pin": null,
+        "observation": null
+      },
+      {
+        "symbol": "TPB",
+        "state": "MISSING_EOD",
+        "pin": null,
+        "observation": null
+      },
+      {
+        "symbol": "VHM",
+        "state": "MISSING_EOD",
+        "pin": null,
+        "observation": null
+      },
+      {
+        "symbol": "VIB",
+        "state": "MISSING_EOD",
+        "pin": null,
+        "observation": null
+      },
+      {
+        "symbol": "VIC",
+        "state": "MISSING_EOD",
+        "pin": null,
+        "observation": null
+      },
+      {
+        "symbol": "VJC",
+        "state": "MISSING_EOD",
+        "pin": null,
+        "observation": null
+      },
+      {
+        "symbol": "VNM",
+        "state": "MISSING_EOD",
+        "pin": null,
+        "observation": null
+      },
+      {
+        "symbol": "VPB",
+        "state": "MISSING_EOD",
+        "pin": null,
+        "observation": null
+      },
+      {
+        "symbol": "VRE",
+        "state": "MISSING_EOD",
+        "pin": null,
+        "observation": null
+      }
+    ]
+  },
+  "charts": [
+    {
+      "pin": {
+        "instrumentId": "fixture-instrument-acb",
+        "listingId": "fixture-listing-acb",
+        "businessDate": "2031-01-07",
+        "asOfAt": "2031-01-07T18:00:00+07:00",
+        "analysisDataVersion": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "eodDataVersion": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+      },
+      "priceUnit": "VND/share",
+      "bars": [
+        {
+          "date": "2031-01-06",
+          "open": 99,
+          "high": 102,
+          "low": 98,
+          "close": 101
+        },
+        {
+          "date": "2031-01-07",
+          "open": 100,
+          "high": 103,
+          "low": 99.5,
+          "close": 100
+        }
+      ]
+    },
+    {
+      "pin": {
+        "instrumentId": "fixture-instrument-fpt",
+        "listingId": "fixture-listing-fpt",
+        "businessDate": "2031-01-07",
+        "asOfAt": "2031-01-07T18:00:00+07:00",
+        "analysisDataVersion": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+        "eodDataVersion": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+      },
+      "priceUnit": "VND/share",
+      "bars": [
+        {
+          "date": "2031-01-06",
+          "open": 99,
+          "high": 102,
+          "low": 98,
+          "close": 101
+        },
+        {
+          "date": "2031-01-07",
+          "open": 100,
+          "high": 103,
+          "low": 99.5,
+          "close": 100
+        }
+      ]
+    },
+    {
+      "pin": {
+        "instrumentId": "fixture-instrument-hdb",
+        "listingId": "fixture-listing-hdb",
+        "businessDate": "2031-01-06",
+        "asOfAt": "2031-01-06T18:00:00+07:00",
+        "analysisDataVersion": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+        "eodDataVersion": "sha256:6666666666666666666666666666666666666666666666666666666666666666"
+      },
+      "priceUnit": "VND/share",
+      "bars": [
+        {
+          "date": "2031-01-05",
+          "open": 99,
+          "high": 102,
+          "low": 98,
+          "close": 101
+        },
+        {
+          "date": "2031-01-06",
+          "open": 100,
+          "high": 103,
+          "low": 99.5,
+          "close": 100
+        }
+      ]
+    },
+    {
+      "pin": {
+        "instrumentId": "fixture-instrument-msn",
+        "listingId": "fixture-listing-msn",
+        "businessDate": "2031-01-07",
+        "asOfAt": "2031-01-07T18:00:00+07:00",
+        "analysisDataVersion": "sha256:7777777777777777777777777777777777777777777777777777777777777777",
+        "eodDataVersion": "sha256:1010101010101010101010101010101010101010101010101010101010101010"
+      },
+      "priceUnit": "VND/share",
+      "bars": [
+        {
+          "date": "2031-01-06",
+          "open": 99,
+          "high": 102,
+          "low": 98,
+          "close": 101
+        },
+        {
+          "date": "2031-01-07",
+          "open": 100,
+          "high": 103,
+          "low": 99.5,
+          "close": 102
+        }
+      ]
+    }
+  ]
+}

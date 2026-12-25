@@ -413,7 +413,7 @@ class ParquetStorage:
             raise ManifestInvalidError(
                 "Physical baseline requires explicit historical-container approval"
             )
-        object_name = getattr(self._paths, identity.dataset)(**identity.partition)
+        object_name = self._dataset_path_builder(identity.dataset)(**identity.partition)
         data = await self._readable.read_bytes(self._bucket, object_name)
         frame = await asyncio.to_thread(ParquetCodec.decode, data)
         from py_common.storage.work_rows import row_keys
@@ -462,10 +462,14 @@ class ParquetStorage:
             return None, None
         for item in publication.contract["requiredOutputs"]:
             identity = OutputSnapshotIdentity(item["dataset"], item["partition"])
-            builder = getattr(self._paths, identity.dataset, None)
+            builder = self._dataset_path_builder(identity.dataset)
             if builder is not None and builder(**identity.partition) == object_name:
                 return publication, identity
         return None, None
+
+    def _dataset_path_builder(self, dataset):
+        name = "market_structure" if dataset == "market-structure" else dataset
+        return getattr(self._paths, name, None)
 
     def _prepare_work(self, publication, identity, expected, before):
         from py_common.storage.work_rows import scope_for_work, validate_replacement
@@ -522,6 +526,19 @@ class ParquetStorage:
         publication.confirm(output)
         # TODO(P12-I4): persist/reuse the prepared evidence across copy/read-back/
         # Kafka ACK failures. Preflight is not durable recovery or write fencing.
+
+    async def write_enrolled_dataframe(
+        self, identity: OutputSnapshotIdentity, dataframe: pd.DataFrame
+    ) -> ParquetWriteResult:
+        """Resolve a logical output and reject writes outside versioned enrollment."""
+        builder = self._dataset_path_builder(identity.dataset)
+        if builder is None:
+            raise ManifestInvalidError("Missing enrolled output path")
+        object_name = builder(**identity.partition)
+        publication, declared = self._work_publication(object_name)
+        if not self._versioned(publication) or declared != identity:
+            raise ManifestInvalidError("Missing versioned output declaration")
+        return await self.write_dataframe(object_name, dataframe)
 
     async def write_dataframe(
         self,
@@ -844,7 +861,7 @@ class ParquetStorage:
     async def read_work_base_dataframe(self, raw, identity):
         """Read the frozen accepted version, never an unaccepted late PUT."""
         contract = (raw.get("metadata") or {}).get("outputCompletion") or {}
-        object_name = getattr(self._paths, identity.dataset)(**identity.partition)
+        object_name = self._dataset_path_builder(identity.dataset)(**identity.partition)
         if contract.get("storagePolicy") != "VERSIONED":
             return await self.read_optional_dataframe(object_name)
         bases = contract.get("storageBases")

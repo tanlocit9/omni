@@ -10,6 +10,21 @@ retire active legacy JSON discovery. Console keeps existing Query/Platform read
 APIs; catalog availability now follows registered PostgreSQL evidence. Missing
 catalog rows do not prove physical data absence or justify another attempt's proof.
 
+## Sector Scanner pilot
+
+In local development, open **Market → Sector Scanner** or `/?view=sector-scanner`.
+To try the HTTP integration, start
+`nx run query-service:serve-market-structure-fixture` and open
+`/?view=sector-scanner&source=query` in the local Console. This route reads the
+shared Query fixture and opens charts through their exact version pins.
+The fixed `Cổ phiếu cơ sở CW · TCBS` group uses the 20 symbols supplied for the
+pilot and synthetic Analyzer examples. Select a symbol to
+inspect its zone, reason, price history and OHLC table. A member without a
+fixture stays visible with an explicit missing-sample state.
+
+Both pilot routes are available in Vite dev. The default fixture view runs in
+the browser. The opt-in Query view uses the local fixture API.
+
 ## Listing sync
 
 Use **Operations → Listings → Sync Listings** to queue VSDC acquisition. The
@@ -194,6 +209,15 @@ case results below are historical checkpoints. Browser/live backend, rollout and
 numeric coverage are not established. Evidence is recorded in root release notes.
 
 ## I10 request detail and output evidence - source follow-up
+
+The **Requests** list opens a dedicated page at
+`?view=request-detail&requestId=<id>`. It shows failed and blocked members first
+when the request has issues. Use the status filter to view all members. The
+stored request graph supplies the symbol or work scope, job type and business
+date for each member, including attempts without published output.
+**View issue details** expands the selected attempt's diagnostic code, exact
+input-date evidence when recorded, and up to five direct dependencies from
+the frozen graph. The operator sees when a rejected row sample is unavailable.
 
 Work Operations opens a read-only Request detail panel from the request list or
 after backfill acceptance. It keeps root state separate from member execution,

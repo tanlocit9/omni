@@ -179,13 +179,13 @@ describe('Work Operations', () => {
     fireEvent.click(form);
     expect(onRequestChange).toHaveBeenCalledWith('accepted-request');
 
-    rerender(<WorkOperations view="requests" requestId="accepted-request" />);
+    rerender(
+      <WorkOperations view="request-detail" requestId="accepted-request" />
+    );
     expect(
       screen.getByText('Selected request: accepted-request')
     ).toBeInTheDocument();
-    expect(screen.getByTestId('request-refresh')).toHaveTextContent(
-      '1:accepted-request'
-    );
+    expect(screen.queryByTestId('request-refresh')).not.toBeInTheDocument();
     expect(getAtomicSnapshot).not.toHaveBeenCalled();
     expect(getPublishedUnfinished).not.toHaveBeenCalled();
   });

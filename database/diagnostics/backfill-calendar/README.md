@@ -4,14 +4,33 @@ The Console reads monthly coverage through Platform. Coverage uses a PostgreSQL 
 
 ## Local setup
 
-Run [create-prototype.sql](create-prototype.sql) once against the intended local Omni database as the owner of the prototype. It creates the dedicated `backfill_calendar` schema, materialized view, indexes and snapshot marker in one transaction. For the repository's local PostgreSQL container, run from the workspace root.
+[Flyway V29](../../migrations/V29__backfill_calendar_read_model.sql) manages the
+schema, materialized view, indexes and snapshot table. It adopts an existing
+matching prototype without replacing the populated snapshot. An incompatible
+definition fails migration for review. `create-prototype.sql` describes the
+legacy prototype used by the adoption fixture.
+
+[Flyway V30](../../migrations/V30__backfill_calendar_refresh.sql) adds the
+shared refresh operation. With the `dev` profile, Platform submits one refresh
+after startup. It populates a missing snapshot, refreshes an older READY
+revision, or leaves a current snapshot alone. Platform can serve other requests
+while the task runs. A failed refresh leaves the prior snapshot available.
+
+For manual use, including profiles outside dev, run the following as the
+Calendar object owner. For the repository's local PostgreSQL container, run
+from the workspace root.
 
 ```powershell
-Get-Content -Raw database/diagnostics/backfill-calendar/create-prototype.sql |
+Get-Content -Raw database/diagnostics/backfill-calendar/refresh-prototype.sql |
   docker exec -i postgres psql -X -U postgres -d omni -v ON_ERROR_STOP=1
 ```
 
-Open **Work Operations** in the Console served by the matching Platform build. Select a goal, preset when applicable, sector level and sectors. Use **New backfill** to open the existing form. The coverage endpoint returns unavailable if the prototype objects are missing or unreadable. Both read routes use the existing Platform operator boundary.
+Open **Work Operations** in the Console served by the matching Platform build.
+Select a goal, preset when applicable, sector level and sectors. Use **New backfill**
+to open the existing form. Coverage reports that the snapshot has not been
+initialized until the first materialization commits. Missing or unreadable
+objects produce a separate unavailable response. Both read routes use the
+existing Platform operator boundary.
 
 Calendar rereads monthly coverage, current running attempts and the selected day's details every 30 seconds while the tab is visible. Returning to the tab reads immediately. Scheduled reads and the **Refresh** button use the existing snapshot.
 
@@ -41,14 +60,21 @@ per-sector rows alongside the existing union totals. The selected-day route can
 return the first 40 missing symbols with `includeMissing=true`, using the same
 materialized view and exact work identities as coverage.
 
-Run [refresh-prototype.sql](refresh-prototype.sql) with the same connection and owner after a batch when a newer snapshot is needed. The refresh script takes a transaction advisory lock, replaces the snapshot concurrently and writes its revision and timestamp in the same transaction.
+Run [refresh-prototype.sql](refresh-prototype.sql) with the same connection and
+owner after a batch when a newer snapshot is needed. The script locks refresh
+per transaction, populates a new view normally, and refreshes an existing view
+concurrently. It commits the data, revision and timestamp together.
 
 ```powershell
 Get-Content -Raw database/diagnostics/backfill-calendar/refresh-prototype.sql |
   docker exec -i postgres psql -X -U postgres -d omni -v ON_ERROR_STOP=1
 ```
 
-The prototype uses a manual local setup. A migration, a dedicated reader identity and scheduled refresh can be evaluated after local results. Grant a non-owner Platform reader access to the prototype schema and the two read objects through the deployment's approved database role management. Grafana can be evaluated separately using a limited diagnostic projection.
+Startup runs once. Console polling rereads the stored coverage and flags a
+newer READY revision. After Backfill finishes, use the manual refresh when
+needed. Apply approved database role management for a non-owner Platform reader
+to access the schema and its two read objects. Scheduled refresh and dedicated
+reader provisioning are separate work.
 
 ## Local measurement on 2026-11-28
 

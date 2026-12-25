@@ -3,6 +3,7 @@ package com.omni.platform.modules.scheduler.topology;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 
@@ -25,7 +26,12 @@ class StaticJobTopologyTest {
     void buildsCanonicalTopologyFromEverySeedAndMapsSharedJobTypes() {
         StaticJobTopology topology = new StaticJobTopologyProvider().topology();
 
-        assertThat(topology.nodes()).hasSize(JobType.values().length);
+        var expectedJobTypes = EnumSet.allOf(JobType.class);
+        // The operator request provisions SYNC_LISTINGS outside the static seeds.
+        expectedJobTypes.remove(JobType.SYNC_LISTINGS);
+        assertThat(topology.nodes())
+                .containsExactlyInAnyOrderElementsOf(
+                        expectedJobTypes.stream().map(TopologyNodeKey::forJobType).toList());
         assertThat(topology.roots())
                 .contains(
                         TopologyNodeKey.forJobType(JobType.SYNC_SYMBOLS),

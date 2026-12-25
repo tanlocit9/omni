@@ -104,10 +104,28 @@ prototype:
 
 Both accept `month` (`YYYY-MM`), `goal`, optional `targetDefinitionId` and sector
 filters (`sectorLevel` defaults to 2 and `sectorCodes` are optional). The day
-route also requires `day` (`YYYY-MM-DD`). See the [local snapshot setup and limits](../../database/diagnostics/backfill-calendar/README.md).
+route also requires `day` (`YYYY-MM-DD`). Flyway manages the Calendar schema.
+Platform dev queues snapshot initialization or refresh once after startup.
+The API reports an explicit uninitialized state until the first snapshot is
+ready. See the [local snapshot setup and limits](../../database/diagnostics/backfill-calendar/README.md).
 Calendar selection opens the existing confirmation form. Only the existing
 backfill POST admits work. The November 28 prototype evidence is local and
 scoped to the [recorded checks](../development/backfill-calendar-review-prompt.md#verification).
+
+### System group scope
+
+Select **Nhóm hệ thống** in Backfill or the Calendar to use the fixed
+**Cổ phiếu cơ sở CW · TCBS** roster. `GET /api/v1/jobs/backfills/system-groups`
+returns its ID, name and member count. Coverage, day detail and the Backfill POST
+accept `systemGroupId=system-cw-tcbs` as a separate scope from sector codes.
+Group mode supports Indicators and Signals goals. The Symbols snapshot keeps
+its exchange selector.
+
+Platform requires exactly one active listing for every group symbol. The
+Calendar and request admission both skip sessions before a known listing date.
+The request freezes eligible work during graph admission and preserves existing
+dependency, idempotency and READY rules. The group does not alter taxonomy or
+generate separate analysis per group. User-managed groups remain deferred.
 
 ### Sector discovery and recommended Console default - November 19
 

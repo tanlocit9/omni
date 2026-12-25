@@ -58,7 +58,8 @@ public final class WorkExpansion {
                     "dependsOnDatasets",
                     "producesDatasets",
                     "workExpansionRequest",
-                    "_expansionScope");
+                    "_expansionScope",
+                    "_expansionSymbolKeys");
     private static final Set<String> IDENTITY_FIELDS =
             Set.of(
                     "jobDefinitionId",
@@ -114,6 +115,7 @@ public final class WorkExpansion {
                         "parameters",
                         "sectorCodes",
                         "sectorLevel",
+                        "symbolKeys",
                         "dataPolicy",
                         "force",
                         "rerun")
@@ -123,6 +125,22 @@ public final class WorkExpansion {
             config.put("sectorCodes", request.get("sectorCodes"));
         if (request.containsKey("sectorLevel"))
             config.put("sectorLevel", request.get("sectorLevel"));
+        if (request.containsKey("symbolKeys")) {
+            if (unit(job.getJobType()) != WorkType.SYMBOL
+                    || request.containsKey("scope")
+                    || !(request.get("symbolKeys") instanceof List<?> keys)
+                    || keys.isEmpty()
+                    || keys.size() > 100
+                    || keys.stream()
+                            .anyMatch(
+                                    key ->
+                                            !(key instanceof String value)
+                                                    || !value.matches(
+                                                            "[A-Z0-9_]{1,16}-[A-Z0-9_]{1,32}"))) {
+                throw new IllegalArgumentException("Invalid explicit symbol membership");
+            }
+            config.put("_expansionSymbolKeys", keys);
+        }
         Object override = request.get("parameters");
         if (override != null && !(override instanceof Map<?, ?>))
             throw new IllegalArgumentException("Expansion parameters must be an object");
@@ -235,10 +253,15 @@ public final class WorkExpansion {
         Map<String, Object> config = job.getConfigJson() == null ? Map.of() : job.getConfigJson();
         Map<String, Object> scope = map(config.get("_expansionScope"));
         List<String> exchanges = JobConfigMapper.readStringList(config, "exchanges");
+        var symbolKeys = Set.copyOf(JobConfigMapper.readStringList(config, "_expansionSymbolKeys"));
         var selected =
                 input.stream()
                         .filter(
                                 s -> {
+                                    if (!symbolKeys.isEmpty()
+                                            && !symbolKeys.contains(
+                                                    s.symbolKey().toUpperCase(Locale.ROOT)))
+                                        return false;
                                     String exchange =
                                             s.getExchange().trim().toUpperCase(Locale.ROOT);
                                     if (!exchanges.isEmpty()

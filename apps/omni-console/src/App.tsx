@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 
 import { listDatasets, type DatasetManifest } from './api';
 import { DatasetExplorer } from './components/DatasetExplorer';
@@ -13,6 +20,7 @@ type View =
   | 'sql'
   | 'jobs'
   | 'dashboard'
+  | 'sector-scanner'
   | 'listing-import'
   | WorkView;
 
@@ -21,9 +29,28 @@ function isWorkView(view: View): view is WorkView {
     view === 'work' ||
     view === 'backfill' ||
     view === 'requests' ||
+    view === 'request-detail' ||
     view === 'diagnostics'
   );
 }
+
+const enableSectorDemo = import.meta.env.DEV;
+const SectorScannerPage = enableSectorDemo
+  ? lazy(async () => {
+      const { SectorScannerPage } = await import(
+        './market-structure/SectorScannerPage'
+      );
+      return { default: SectorScannerPage };
+    })
+  : null;
+const QuerySectorScannerPage = enableSectorDemo
+  ? lazy(async () => {
+      const { QuerySectorScannerPage } = await import(
+        './market-structure/QuerySectorScannerPage'
+      );
+      return { default: QuerySectorScannerPage };
+    })
+  : null;
 
 const navigationGroups: {
   label: string;
@@ -47,22 +74,44 @@ const navigationGroups: {
       { id: 'sql', label: 'SQL Console' },
     ],
   },
-  { label: 'Market', items: [{ id: 'dashboard', label: 'Market Review' }] },
+  {
+    label: 'Market',
+    items: [
+      { id: 'dashboard', label: 'Market Review' },
+      ...(enableSectorDemo
+        ? [{ id: 'sector-scanner' as const, label: 'Sector Scanner' }]
+        : []),
+    ],
+  },
 ];
 const navigation = navigationGroups.flatMap((group) => group.items);
 
-function readRoute(): { view: View; requestId: string | null } {
+function readRoute(): {
+  view: View;
+  requestId: string | null;
+  queryScanner: boolean;
+} {
   const params = new URLSearchParams(window.location.search);
   const requestId = params.get('requestId')?.trim() || null;
+  const route = params.get('view');
   const view =
-    navigation.find((item) => item.id === params.get('view'))?.id ??
-    (requestId ? 'work' : 'dashboard');
-  return { view, requestId };
+    route === 'request-detail' || (route === 'requests' && requestId)
+      ? requestId
+        ? 'request-detail'
+        : 'requests'
+      : navigation.find((item) => item.id === route)?.id ??
+        (requestId ? 'work' : 'dashboard');
+  return {
+    view,
+    requestId,
+    queryScanner: view === 'sector-scanner' && params.get('source') === 'query',
+  };
 }
 
 export function App() {
   const [route, setRoute] = useState(readRoute);
-  const { view, requestId } = route;
+  const { view, requestId, queryScanner } = route;
+  const navigationView = view === 'request-detail' ? 'requests' : view;
   const explicitNavigation = useRef(
     new URLSearchParams(window.location.search).has('view') ||
       new URLSearchParams(window.location.search).has('requestId')
@@ -73,8 +122,9 @@ export function App() {
     url.searchParams.set('view', nextView);
     if (nextRequestId) url.searchParams.set('requestId', nextRequestId);
     else url.searchParams.delete('requestId');
+    if (nextView !== 'sector-scanner') url.searchParams.delete('source');
     window.history.pushState(null, '', url);
-    setRoute({ view: nextView, requestId: nextRequestId });
+    setRoute(readRoute());
   };
   const [manifest, setManifest] = useState<DatasetManifest | null>(null);
   const selectManifest = useCallback(
@@ -92,11 +142,12 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    if (explicitNavigation.current) return;
     let current = true;
     listDatasets()
       .then((datasets) => {
         if (current && datasets.length === 0 && !explicitNavigation.current) {
-          setRoute({ view: 'explorer', requestId: null });
+          setRoute({ view: 'explorer', requestId: null, queryScanner: false });
         }
       })
       .catch(() => undefined);
@@ -130,8 +181,8 @@ export function App() {
             {group.items.map((item) => (
               <button
                 key={item.id}
-                className={view === item.id ? 'active' : ''}
-                aria-current={view === item.id ? 'page' : undefined}
+                className={navigationView === item.id ? 'active' : ''}
+                aria-current={navigationView === item.id ? 'page' : undefined}
                 onClick={() => navigate(item.id)}
               >
                 {item.label}
@@ -155,11 +206,25 @@ export function App() {
             view={view}
             requestId={requestId}
             onRequestChange={(id) =>
-              navigate(view === 'work' ? 'work' : 'requests', id)
+              navigate(
+                view === 'work' ? 'work' : id ? 'request-detail' : 'requests',
+                id
+              )
             }
           />
         )}
         {view === 'dashboard' && <DashboardPage />}
+        {SectorScannerPage && view === 'sector-scanner' && (
+          <Suspense
+            fallback={<p role="status">Đang tải màn hình thử nghiệm…</p>}
+          >
+            {queryScanner && QuerySectorScannerPage ? (
+              <QuerySectorScannerPage />
+            ) : (
+              <SectorScannerPage />
+            )}
+          </Suspense>
+        )}
       </div>
     </div>
   );

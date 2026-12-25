@@ -20,6 +20,15 @@ PREPARING/PREPARED; history means SUCCESS/FAILED/CANCELLED. There is no PENDING
 request state in the current database schema. Member PENDING is separate.
 limit defaults to 20 and must be 1..100. Invalid filters/cursors return HTTP 400.
 
+Request detail at `GET /api/v1/jobs/atomic-work/requests/{id}` includes a
+bounded `reasonCode` for known execution and scheduler diagnostics. When the
+worker reports exact-date coverage using the canonical error format, the
+affected member also includes `inputDateEvidence` with `requiredDate` and
+`latestAvailableDate`. A null latest date means the input had no dated rows.
+The Console uses the stored graph for direct dependency identities. Raw
+exception text, outbox diagnostic text and rejected input rows are excluded
+from this response.
+
 The camelCase response is:
 
 ```json

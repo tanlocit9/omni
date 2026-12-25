@@ -19,6 +19,11 @@ Reviewed against docs/refactor at 56bd7e4125beed1a7bb58b7f6158a17609d4235a on 20
 
 ## Use
 
+`TD-*` identifies the debt record. When remediation is approved for
+delivery, link the existing increment or a new increment under the
+[delivery identifier convention](../governance/001-implementation-plan-standard.md#delivery-identifiers-and-historical-plans).
+Keep the TD ID and its evidence when the associated implementation closes.
+
 Keep active Job Operations, manual EOD Data Health and small Market Review in the roadmap. This index owns debt classification, risk priority and activation triggers; [TD-011](011-deferred-observability-capacity-and-realtime.md) owns deferred feature scope. Promotion into the [increment registry](../plans/roadmap/implementation-increments.md) requires a concrete bounded slice; priority alone is not permission to execute it.
 
 P0 is conditional on exposure. P1 correctness precedes capacity decisions when evidence establishes relevance. P2 needs P13-I1 baseline evidence. P3 needs explicit product/operational demand. These are risk priorities, not a promise to implement every item in order; data-loss/security defects may be promoted immediately without a full P11/P12 rollout.

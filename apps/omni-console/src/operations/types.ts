@@ -8,6 +8,7 @@ export interface BackfillRequest {
   targetDefinitionId: string;
   sectorCodes?: string[];
   sectorLevel?: number;
+  systemGroupId?: string;
   dateFrom?: string;
   dateTo?: string;
   exchange?: string;
@@ -23,17 +24,23 @@ export interface BackfillAccepted {
   membershipPolicy: string;
 }
 
+export interface BackfillSystemGroup {
+  id: string;
+  name: string;
+  memberCount: number;
+}
+
 export type BackfillDraft = Required<
-  Pick<
-    BackfillRequest,
-    | 'goal'
-    | 'targetDefinitionId'
-    | 'sectorCodes'
-    | 'sectorLevel'
-    | 'dateFrom'
-    | 'dateTo'
-  >
->;
+  Pick<BackfillRequest, 'goal' | 'targetDefinitionId' | 'dateFrom' | 'dateTo'>
+> &
+  (
+    | { sectorCodes: string[]; sectorLevel: number; systemGroup?: never }
+    | {
+        systemGroup: BackfillSystemGroup;
+        sectorCodes?: never;
+        sectorLevel?: never;
+      }
+  );
 
 export type AtomicRequestFilter = 'active' | 'history' | 'all';
 
@@ -91,8 +98,21 @@ export interface OutputReadyEvidence {
   businessDate: string | null;
 }
 
+export interface RequestWorkIdentity {
+  workKey: string;
+  workType: string;
+  jobType: string;
+  businessDate: string;
+}
+
 export interface AtomicRequestMember {
   atomicWorkId: string;
+  work?: RequestWorkIdentity;
+  upstreamWorkIds?: string[];
+  inputDateEvidence?: {
+    requiredDate: string;
+    latestAvailableDate: string | null;
+  };
   atomicAttemptId: string;
   jobRunId: string | null;
   executionId: string;

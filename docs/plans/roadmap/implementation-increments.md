@@ -1,5 +1,9 @@
 # Dependency-Ordered Implementation Increments
 
+December 11 draft: [Plan 031](../031-market-waves-and-technical-setups.md) proposes structure-first entry research,
+with optional wave context. Earlier wave-first descriptions are historical proposal
+context, not the amended order. No scheduling or runtime change; owner review pending.
+
 November 24 completion: [P14-I10 owner-verified closure](../../reference/019-i10-review-20261111.md#november-24-owner-verified-completion)
 records parent PASS 28/28, the complete impact/source/test/coverage and dated
 retained-evidence package, and explicit owner review. Verifier ID is optional under
@@ -705,8 +709,17 @@ existing READY contract. The primary agent owns shared planning docs.
 owns the deferred multi-replica work under the existing P12 sequence.
 
 [Plan 031 — Market Waves and Technical Setups](../031-market-waves-and-technical-setups.md)
-is an unscheduled proposal. Its work items have no registry IDs, dependency
-edges or automation eligibility. The internal starting point is current
-wave classification and group ranking.
+is an unscheduled proposal. It uses `MSI-*` checkpoint IDs under the
+[delivery identifier convention](../../governance/001-implementation-plan-standard.md#delivery-identifiers-and-historical-plans).
+An owner-approved checkpoint will keep its MSI ID when registered. Use
+`SYS-*` for new bounded shared system increments. Existing `P*-I*`
+rows retain their IDs. `OW-*` and `TD-*` link to delivery rows when
+implementation is approved. Use the
+[existing plan coverage and remaining work](../031-market-waves-and-technical-setups.md#existing-plan-coverage-and-remaining-work)
+to route listing history, Indicator replay and Query caching, and Track B
+qualification to their existing owners.
+See the [offline early-alert follow-up](../031-market-waves-and-technical-setups.md#december-18-early-alerts-and-indicator-context)
+for research scope and the [local evidence and remaining gates](../031-market-waves-and-technical-setups.md#local-evidence-and-remaining-gates)
+for current verification boundaries. Scheduling remains owner-gated.
 
 [Cross-plan field/DTO inventory](../../reference/002-planned-field-dto-impact.md) records change kinds, LOW/MEDIUM/HIGH impact and candidate contract decisions. Plan 029 separates contract inventory, additive timing, stage read projection, legacy reader migration, baseline, operations API/ETA/heuristics, scanner checks/cache/calendar and fixed UI into bounded tasks. Plan 030 includes P14-I1 through P14-I12, with I6 superseded. The [I11/I12 work items](../030-static-graph-dispatch-planner.md#listing-history-work-items) are internal tasks within the two approval-gated increments. Deferred P10/P11/P12 and proposed Plan 028 remain outside automatic selection.

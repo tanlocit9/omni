@@ -116,6 +116,81 @@ function readRoute(): {
   };
 }
 
+function SectionTabs({
+  current,
+  navigate,
+}: {
+  current: View;
+  navigate: (view: View) => void;
+}) {
+  const [selected, setSelected] = useState(() =>
+    navigationGroups.findIndex((group) =>
+      group.items.some((item) => item.id === current)
+    )
+  );
+  const tabs = useRef<(HTMLButtonElement | null)[]>([]);
+  return (
+    <nav aria-label="Console sections" className="console-navigation">
+      <div className="section-tabs" role="tablist" aria-label="Menu groups">
+        {navigationGroups.map(({ label }, index) => (
+          <button
+            type="button"
+            key={label}
+            role="tab"
+            id={'tab-' + label}
+            ref={(el) => {
+              tabs.current[index] = el;
+            }}
+            aria-controls={'menu-' + label}
+            aria-selected={selected === index}
+            tabIndex={selected === index ? 0 : -1}
+            onClick={() => setSelected(index)}
+            onKeyDown={(event) => {
+              const n = navigationGroups.length;
+              const target = (
+                {
+                  Home: 0,
+                  End: n - 1,
+                  ArrowRight: (index + 1) % n,
+                  ArrowLeft: (index + n - 1) % n,
+                } as Record<string, number>
+              )[event.key];
+              if (target === undefined) return;
+              event.preventDefault();
+              setSelected(target);
+              tabs.current[target]?.focus();
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {navigationGroups.map((group, index) => (
+        <div
+          key={group.label}
+          role="tabpanel"
+          id={'menu-' + group.label}
+          aria-labelledby={'tab-' + group.label}
+          hidden={selected !== index}
+          className="console-navigation-group"
+        >
+          {group.items.map((item) => (
+            <button
+              type="button"
+              key={item.id}
+              className={current === item.id ? 'active' : ''}
+              aria-current={current === item.id ? 'page' : undefined}
+              onClick={() => navigate(item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      ))}
+    </nav>
+  );
+}
+
 export function App() {
   const [route, setRoute] = useState(readRoute);
   const { view, requestId, queryScanner } = route;
@@ -183,28 +258,11 @@ export function App() {
           PRIVATE
         </div>
       </header>
-      <nav aria-label="Console sections" className="console-navigation">
-        {navigationGroups.map((group) => (
-          <div
-            className="console-navigation-group"
-            key={group.label}
-            role="group"
-            aria-label={group.label}
-          >
-            <p aria-hidden="true">{group.label}</p>
-            {group.items.map((item) => (
-              <button
-                key={item.id}
-                className={navigationView === item.id ? 'active' : ''}
-                aria-current={navigationView === item.id ? 'page' : undefined}
-                onClick={() => navigate(item.id)}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
-        ))}
-      </nav>
+      <SectionTabs
+        key={navigationView}
+        current={navigationView}
+        navigate={navigate}
+      />
       <div className="console-content mx-auto w-full min-w-0 max-w-[1720px] px-(--page-gutter) pt-6 pb-10 [@media(max-width:760px)]:pt-4 [@media(max-width:760px)]:pb-7.5">
         {view === 'explorer' && (
           <DatasetExplorer

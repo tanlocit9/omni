@@ -101,8 +101,32 @@ summary:focus-visible {
 .console-navigation-group {
   @apply flex flex-wrap items-center gap-1;
 }
-.console-navigation-group > p {
-  @apply m-0 px-2 text-xs font-semibold uppercase tracking-wide text-console-muted;
+.console-navigation-group[hidden] {
+  display: none;
+}
+.section-tabs {
+  display: grid;
+  grid-template-columns: auto auto auto;
+  width: 100%;
+  border-bottom: 1px solid var(--line);
+}
+.section-tabs > button {
+  @apply bg-transparent text-xs font-semibold text-console-muted;
+  min-height: 40px;
+  padding: 0 3px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+}
+.section-tabs > button:hover {
+  background: var(--panel-2);
+}
+.section-tabs > button[aria-selected='true'] {
+  color: var(--accent);
+  border-bottom-color: currentColor;
+}
+.section-tabs > button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 .console-navigation-group > button {
   @apply min-h-10 rounded-[7px] border border-solid border-transparent bg-transparent px-3.5 text-[13px] font-semibold text-console-muted;
@@ -121,7 +145,7 @@ summary:focus-visible {
     display: grid;
     grid-template:
       'brand content' auto
-      'navigation content' 1fr / 12rem minmax(0, 1fr);
+      'navigation content' 1fr / 14rem minmax(0, 1fr);
   }
   .app-shell > header,
   .app-shell > nav {

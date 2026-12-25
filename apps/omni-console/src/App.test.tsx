@@ -266,8 +266,30 @@ describe('App', () => {
     expect(new URLSearchParams(window.location.search).has('view')).toBe(false);
   });
 
+  it('switches menu groups without leaving the current page and follows history', () => {
+    window.history.replaceState(null, '', '/requests');
+    render(<App />);
+    const operations = screen.getByRole('tab', {
+      name: 'Operations',
+      selected: true,
+    });
+    fireEvent.keyDown(operations, { key: 'ArrowRight' });
+    expect(
+      screen.getByRole('tab', { name: 'Data', selected: true })
+    ).toHaveFocus();
+    expect(screen.queryByRole('button', { name: 'Requests' })).toBeNull();
+    expect(window.location.pathname).toBe('/requests');
+    fireEvent.click(screen.getByRole('button', { name: 'Dataset Explorer' }));
+    window.history.replaceState(null, '', '/requests');
+    fireEvent.popState(window);
+    expect(
+      screen.getByRole('tab', { name: 'Operations', selected: true })
+    ).toBeVisible();
+  });
+
   it('follows browser history route changes and persists manual navigation', async () => {
     render(<App />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Operations' }));
     fireEvent.click(screen.getByRole('button', { name: 'Work Operations' }));
     expect(window.location.pathname).toBe('/work');
     window.history.replaceState(
@@ -332,6 +354,10 @@ describe('App', () => {
   ])('keeps %s reachable', (buttonName, expectedHeading) => {
     render(<App />);
 
+    const group = ['Dataset Explorer', 'SQL Console'].includes(buttonName)
+      ? 'Data'
+      : 'Operations';
+    fireEvent.click(screen.getByRole('tab', { name: group }));
     fireEvent.click(screen.getByRole('button', { name: buttonName }));
 
     expect(screen.getByRole('button', { name: buttonName })).toHaveAttribute(
@@ -345,6 +371,7 @@ describe('App', () => {
 
   it('keeps an empty Dataset Explorer read-only while manual recovery is deferred', async () => {
     render(<App />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Data' }));
     fireEvent.click(screen.getByRole('button', { name: 'Dataset Explorer' }));
 
     expect(
@@ -358,7 +385,9 @@ describe('App', () => {
   it('returns to Market Review using the original dashboard route ID', () => {
     render(<App />);
 
+    fireEvent.click(screen.getByRole('tab', { name: 'Data' }));
     fireEvent.click(screen.getByRole('button', { name: 'Dataset Explorer' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Market' }));
     fireEvent.click(screen.getByRole('button', { name: 'Market Review' }));
 
     expect(window.location.pathname).toBe('/dashboard');

@@ -384,3 +384,5 @@ Navigation uses view paths such as /requests, /requests/:id and /sector-scanner?
 Legacy ?view links still load. Serve index.html on direct navigation as in the nginx template.
 The history selector filters terminal requests by finish time. Active totals span all ages.
 Recorded execution time excludes open intervals. See [request timing](../../docs/reference/014-atomic-request-polling.md).
+
+The left menu groups Operations, Data and Market into tabs. Switching tabs keeps the current page open. Arrow keys, Home and End move between groups. Selecting a destination or following browser history restores its group.

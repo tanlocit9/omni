@@ -1369,3 +1369,73 @@ tbody tr:focus-within {
 .sector-picker-options p {
   @apply m-0 px-2.5 py-2 text-console-muted;
 }
+
+.app-shell > header a {
+  color: inherit;
+  text-decoration: none;
+}
+.app-shell > header a:hover {
+  color: var(--accent);
+}
+.menu-toggle {
+  padding: 0;
+  cursor: pointer;
+}
+.app-shell[data-collapsed='true'] > nav,
+.menu-resizer {
+  display: none;
+}
+@media (min-width: 1050px) {
+  .app-shell {
+    grid-template-columns: var(--menu-width) minmax(0, 1fr);
+  }
+  .app-shell[data-collapsed='true'] {
+    grid-template-columns: 66px minmax(0, 1fr);
+  }
+  .app-shell[data-collapsed='true'] > header > div {
+    display: none;
+  }
+  .app-shell[data-collapsed='true'] > header {
+    grid-row: 1 / -1;
+    align-content: start;
+  }
+  .menu-resizer {
+    display: block;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--menu-width) - 4px);
+    width: 8px;
+    cursor: col-resize;
+    touch-action: none;
+    z-index: 2;
+  }
+  .menu-resizer:hover,
+  .menu-resizer:focus-visible {
+    background: var(--accent-soft);
+    box-shadow: inset -2px 0 var(--accent);
+  }
+}
+.busy-indicator::before,
+form[aria-busy='true'] button[type='submit']::before {
+  content: '';
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: 0.55em;
+  vertical-align: -0.15em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .busy-indicator::before,
+  form[aria-busy='true'] button[type='submit']::before {
+    animation: omni-spin 0.8s linear infinite;
+  }
+}
+@keyframes omni-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

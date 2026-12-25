@@ -266,6 +266,20 @@ describe('App', () => {
     expect(new URLSearchParams(window.location.search).has('view')).toBe(false);
   });
 
+  it('links home and toggles the sidebar without navigating', () => {
+    render(<App />);
+    expect(screen.getByRole('link', { name: 'Omni Console' })).toHaveAttribute(
+      'href',
+      '/dashboard'
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }));
+    expect(
+      screen.getByRole('button', { name: 'Expand sidebar' })
+    ).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(screen.getByRole('button', { name: 'Expand sidebar' }));
+    expect(screen.getByRole('navigation')).toBeInTheDocument();
+  });
+
   it('switches menu groups without leaving the current page and follows history', () => {
     window.history.replaceState(null, '', '/requests');
     render(<App />);

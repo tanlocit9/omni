@@ -25,6 +25,7 @@ former scale slice moves to
 the current source baseline and proposes replay parity and measurement,
 followed by less repeated computation and I/O, version-aware query caching
 and multi-replica publication verification.
+
 ## 2026-12-23 - Request issue details and Plan 031 evidence
 
 Console opens request details on a dedicated route and shows recorded failure

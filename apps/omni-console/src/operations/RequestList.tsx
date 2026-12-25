@@ -210,7 +210,9 @@ export function RequestList({
       )}
       <div aria-live="polite">
         {loading && (
-          <p>{page ? 'Refreshing requests…' : 'Loading requests…'}</p>
+          <p className="busy-indicator">
+            {page ? 'Refreshing requests…' : 'Loading requests…'}
+          </p>
         )}
         {error && (
           <p role="alert" className="callout warning">

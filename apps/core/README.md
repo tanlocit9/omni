@@ -143,14 +143,14 @@ guard and outbox remain active. No force/bypass or alternate manual dispatch pat
 
 See [Kafka contracts](../../docs/data/001-kafka-contracts.md).
 
-| Topic                        | Purpose                                        |
-| ---------------------------- | ---------------------------------------------- |
-| `topic-sync-job-status`      | Worker status updates.                         |
-| `topic-upsert-symbols`       | Symbol projection updates from Ingestor.       |
-| `topic-sync-listings` | Operator listing sync requests dispatched through the scheduler outbox. |
-| `topic-import-listings` | Normalized observations and ordered sync completion from Ingestor. |
-| `topic-upsert-sectors`       | Sector projection updates from Ingestor.       |
-| `topic-signal-notifications` | Signal transition notifications from Analyzer. |
+| Topic                        | Purpose                                                                 |
+| ---------------------------- | ----------------------------------------------------------------------- |
+| `topic-sync-job-status`      | Worker status updates.                                                  |
+| `topic-upsert-symbols`       | Symbol projection updates from Ingestor.                                |
+| `topic-sync-listings`        | Operator listing sync requests dispatched through the scheduler outbox. |
+| `topic-import-listings`      | Normalized observations and ordered sync completion from Ingestor.      |
+| `topic-upsert-sectors`       | Sector projection updates from Ingestor.                                |
+| `topic-signal-notifications` | Signal transition notifications from Analyzer.                          |
 
 ## Produces
 

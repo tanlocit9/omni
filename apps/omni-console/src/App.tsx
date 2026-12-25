@@ -130,7 +130,11 @@ function SectionTabs({
   );
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   return (
-    <nav aria-label="Console sections" className="console-navigation">
+    <nav
+      id="console-menu"
+      aria-label="Console sections"
+      className="console-navigation"
+    >
       <div className="section-tabs" role="tablist" aria-label="Menu groups">
         {navigationGroups.map(({ label }, index) => (
           <button
@@ -191,7 +195,32 @@ function SectionTabs({
   );
 }
 
+function menuPreference(key: string) {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
 export function App() {
+  const [collapsed, setCollapsed] = useState(
+    () => menuPreference('omni.menu.closed') === 'true'
+  );
+  const [width, setWidth] = useState(() =>
+    Math.max(
+      224,
+      Math.min(380, Number(menuPreference('omni.menu.width')) || 224)
+    )
+  );
+  useEffect(() => {
+    try {
+      localStorage.setItem('omni.menu.closed', String(collapsed));
+      localStorage.setItem('omni.menu.width', String(width));
+    } catch {
+      /* Use in-memory state when browser storage is unavailable. */
+    }
+  }, [collapsed, width]);
   const [route, setRoute] = useState(readRoute);
   const { view, requestId, queryScanner } = route;
   const navigationView = view === 'request-detail' ? 'requests' : view;
@@ -246,11 +275,38 @@ export function App() {
   }, []);
 
   return (
-    <div className="app-shell min-h-screen bg-console-canvas">
+    <div
+      className="app-shell min-h-screen bg-console-canvas"
+      data-collapsed={collapsed}
+      style={{ '--menu-width': width + 'px' } as React.CSSProperties}
+    >
       <header className="flex min-h-18 items-center gap-3.5 border-0 border-b border-solid border-console-line bg-console-panel px-(--page-gutter) py-3">
-        <div className="brand-mark">O</div>
+        <button
+          type="button"
+          className="brand-mark menu-toggle"
+          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-expanded={!collapsed}
+          aria-controls="console-menu"
+          onClick={() => setCollapsed(!collapsed)}
+        >
+          <svg
+            width="21"
+            height="21"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            aria-hidden="true"
+          >
+            <rect x="2" y="4" width="20" height="16" rx="3" />
+            <path d="M9 4v16" />
+            <path d={collapsed ? 'M13 9l3 3-3 3' : 'M17 9l-3 3 3 3'} />
+          </svg>
+        </button>
         <div>
-          <h1>Omni Console</h1>
+          <h1>
+            <a href="/dashboard">Omni Console</a>
+          </h1>
           <p>Operations · Metadata · Query</p>
         </div>
         <div className="environment">
@@ -258,6 +314,34 @@ export function App() {
           PRIVATE
         </div>
       </header>
+      {!collapsed && (
+        <div
+          className="menu-resizer"
+          role="separator"
+          tabIndex={0}
+          aria-label="Sidebar width"
+          aria-orientation="vertical"
+          aria-valuenow={width}
+          aria-valuemin={224}
+          aria-valuemax={380}
+          onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
+          onPointerMove={(e) => {
+            if (e.currentTarget.hasPointerCapture(e.pointerId))
+              setWidth(Math.min(380, Math.max(224, Math.round(e.clientX))));
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+              e.preventDefault();
+              setWidth(
+                Math.min(
+                  380,
+                  Math.max(224, width + (e.key === 'ArrowLeft' ? -12 : 12))
+                )
+              );
+            }
+          }}
+        />
+      )}
       <SectionTabs
         key={navigationView}
         current={navigationView}

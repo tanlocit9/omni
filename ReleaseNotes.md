@@ -13,6 +13,23 @@ Platform supports periodic revision checks and snapshot refresh through
 `BACKFILL_CALENDAR_REFRESH_CRON`. See the
 [Calendar refresh setup](database/diagnostics/backfill-calendar/README.md#local-setup).
 
+## 2026-12-26 - Monitor PostgreSQL I/O and Requests latency in Grafana
+
+Omni Local adds PostgreSQL block read and write rates and GET Requests p95.
+See [local monitoring and metric scope](docs/plans/007-portable-docker-deployment.md#local-monitoring).
+
+## Dispatch performance
+
+Operations → Diagnostics groups retained output waits by partition, shows median and P95 dispatch latency by job, and separates pending dependency waits from retained reasons.
+
+## Listings Management
+
+Browse VSDC observations, destination-filtered transfers and recent sync status. Work diagnostics identifies the request sample and retains the separate execution backlog.
+
+## Request monitoring and output admission
+
+Console gains request paths, history windows, global totals and measured worker intervals. Core retries output waits separately and wakes a successor on READY advancement. [Four SQL diagnostics](database/diagnostics/requests/README.md) support comparison. Range batching remains design-only.
+
 ## 2026-12-23 - Reconcile Plan 031 with the P15 baseline
 
 The roadmap uses structure-first research. Plan 031 separates fixture coverage

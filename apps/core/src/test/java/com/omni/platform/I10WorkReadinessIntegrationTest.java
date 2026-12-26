@@ -124,8 +124,8 @@ class I10WorkReadinessIntegrationTest {
         var graph =
                 context.getBean(
                         com.omni.platform.modules.scheduler.work.GraphWorkRequestService.class);
-        var failedSwitch = directory.resolve("provider-control/fail-stock");
-        Files.writeString(failedSwitch, "fail before write");
+        var failedSwitch = directory.resolve("provider-control/rate-limit-stock");
+        Files.writeString(failedSwitch, "HTTP 429 before write");
         UUID failed =
                 JobRunAtomicSharingIntegrationTest.request(
                         JobType.SYNC_INDICATORS, "i10-provider-failure");
@@ -136,7 +136,21 @@ class I10WorkReadinessIntegrationTest {
                     return "FAILED".equals(status(failed));
                 },
                 150,
-                "provider failure closes request without publishing downstream");
+                "provider rate limit closes request without publishing downstream");
+        assertThat(
+                        jdbc.queryForList(
+                                """
+                    SELECT e.error FROM job_execution_histories e
+                    JOIN atomic_work_attempts a ON a.execution_id=e.id
+                    JOIN atomic_work_request_members m ON m.attempt_id=a.id
+                    JOIN atomic_work_requests r ON r.id=m.request_id
+                    WHERE r.execution_id=? AND e.status='FAILED'
+                      AND e.meta_json->'workExpansion'->>'jobType'='SYNC_STOCK_PRICE'
+                    """,
+                                String.class,
+                                failed))
+                .singleElement()
+                .satisfies(error -> assertThat(error).contains("429"));
         assertThat(
                         jdbc.queryForObject(
                                 "SELECT count(*) FROM scheduler_outbox_messages o JOIN job_execution_histories e ON e.id=o.execution_id "

@@ -91,13 +91,16 @@ Prometheus keeps up to seven days of samples with a 1 GB retention target.
 The dashboard shows total Kafka consumer lag by group and a breakdown by group
 and topic. Group lag requires committed offsets. Docker CPU and memory panels
 sum usage across each service's replicas and show totals for the whole stack.
-CPU at 100% represents one logical core. Platform HTTP and JVM panels cover
-the application separately. Per-job throughput and Python worker stage duration
-require separate instrumentation.
+CPU at 100% represents one logical core. The dashboard shows PostgreSQL
+container block reads and writes in bytes per second, Platform JVM metrics,
+and server-side p95 for the GET request list. The request p95 includes errors.
+Use Console Operations → Diagnostics to inspect dispatch latency for the
+current request page.
 
-The owner approved the local collector's Docker socket access. Telegraf reads
-Docker Stats, exports only CPU and memory metrics for project `omni`, and
-publishes no host port. Docker socket access carries engine privileges.
+The owner approved the local collector's Docker socket access. Telegraf exports
+CPU, memory, and block I/O for Compose project `omni` and publishes no host port.
+Docker socket access carries engine privileges. Prometheus scrapes the in-memory
+Requests API histogram. See [Platform Requests API latency](../../apps/core/README.md#local-requests-api-latency).
 
 The monitoring services can stop and start independently of the apps.
 

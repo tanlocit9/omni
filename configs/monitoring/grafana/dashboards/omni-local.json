@@ -930,6 +930,71 @@
       ],
       "title": "Platform mean HTTP request duration",
       "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "omni-prometheus"
+      },
+      "description": "Container block-device read and write bytes per second over five minutes.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 23
+      },
+      "id": 14,
+      "title": "PostgreSQL block I/O",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "sum by (com_docker_compose_service) (rate(docker_container_blkio_io_service_bytes_recursive_read{job=\"container-metrics\",com_docker_compose_service=\"postgres\"}[5m]))",
+          "legendFormat": "Read ? {{com_docker_compose_service}}",
+          "refId": "A"
+        },
+        {
+          "expr": "sum by (com_docker_compose_service) (rate(docker_container_blkio_io_service_bytes_recursive_write{job=\"container-metrics\",com_docker_compose_service=\"postgres\"}[5m]))",
+          "legendFormat": "Write ? {{com_docker_compose_service}}",
+          "refId": "B"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "omni-prometheus"
+      },
+      "description": "Server-side duration of GET request-list calls over five minutes, including both successful and failed responses.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 23
+      },
+      "id": 15,
+      "title": "Requests API p95",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(omni_requests_api_latency_seconds_bucket{job=\"platform\"}[5m])))",
+          "legendFormat": "p95",
+          "refId": "A"
+        }
+      ]
     }
   ],
   "preload": false,
@@ -947,6 +1012,6 @@
   "timezone": "browser",
   "title": "Omni Local",
   "uid": "omni-local",
-  "version": 2,
+  "version": 4,
   "weekStart": ""
 }

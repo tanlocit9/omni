@@ -143,14 +143,14 @@ guard and outbox remain active. No force/bypass or alternate manual dispatch pat
 
 See [Kafka contracts](../../docs/data/001-kafka-contracts.md).
 
-| Topic                        | Purpose                                        |
-| ---------------------------- | ---------------------------------------------- |
-| `topic-sync-job-status`      | Worker status updates.                         |
-| `topic-upsert-symbols`       | Symbol projection updates from Ingestor.       |
-| `topic-sync-listings` | Operator listing sync requests dispatched through the scheduler outbox. |
-| `topic-import-listings` | Normalized observations and ordered sync completion from Ingestor. |
-| `topic-upsert-sectors`       | Sector projection updates from Ingestor.       |
-| `topic-signal-notifications` | Signal transition notifications from Analyzer. |
+| Topic                        | Purpose                                                                 |
+| ---------------------------- | ----------------------------------------------------------------------- |
+| `topic-sync-job-status`      | Worker status updates.                                                  |
+| `topic-upsert-symbols`       | Symbol projection updates from Ingestor.                                |
+| `topic-sync-listings`        | Operator listing sync requests dispatched through the scheduler outbox. |
+| `topic-import-listings`      | Normalized observations and ordered sync completion from Ingestor.      |
+| `topic-upsert-sectors`       | Sector projection updates from Ingestor.                                |
+| `topic-signal-notifications` | Signal transition notifications from Analyzer.                          |
 
 ## Produces
 
@@ -529,3 +529,34 @@ No verification ran for this continuation; defaults remain unactivated. See
 Planned P14 handoff — 2026-10-29: Pending I8/I9 are planning extensions, not current runtime. Common expansion comes before graph-driven ancestors/shared ownership and definition consolidation; existing definitions remain config/presets and I9.a/b/c are internal gates.
 This note changes no implementation, configuration, preparation flag or existing
 runtime contract. See [current scope](../../docs/plans/030-static-graph-dispatch-planner.md#current-i8i9-handoff--2026-10-29).
+
+Output admission retries use APP_SCHEDULER_OUTPUTWRITERETRYMS (Spring property
+app.scheduler.output-write-retry-ms, default 2000 ms, minimum 1000 ms). Set 30000
+to restore the previous timer. Other dependency waits retain 30 seconds.
+READY advancement also moves one matching unclaimed first-attempt writer forward
+in the same transaction. Dispatch rechecks admission and ownership. Polling covers
+locked rows, failures and missed wakeups. Monitor database load with [request diagnostics](../../database/diagnostics/requests/README.md).
+
+### Listings evidence API
+
+The authenticated GET /api/v1/jobs/listings reads VSDC observations on PostgreSQL 16.
+Optional q (120 characters), exchange (HOSE, HNX, UPCOM), transfers (boolean)
+and page (zero-based, 25 rows) scope the table. Totals and the last 20 VSDC
+executions are independent of table filters. See [Listings](../../docs/flows/002-stock-sync.md#listing-sync).
+
+### Online dispatch performance
+
+GET /api/v1/jobs/atomic-work/snapshot adds performance for the same distinct attempt IDs
+(up to 1,000) under repeatable read. PostgreSQL 16 reads contracts and outbox records.
+The offline V18 SQL export remains unchanged. No worker payloads or raw reasons are returned.
+
+- Outputs group exact required output objects. Show at most 20 with multiple writers or a retained output wait, ordered by pending writers first. Partition labels are clipped to 240 characters. For multi-output writers, the reason cannot identify a particular blocker.
+- Latency is in milliseconds from attempt creation to first publish ACK. The residual median excludes attempts without complete upstream finishes and starts at the later of attempt creation and last upstream finish. Negative intervals are excluded. Neither metric establishes READY or worker start.
+- Waiting counts distinct executions per allowlisted reason. Pending means an outbox message is still pending with that reason. Delayed requires a future availability time and no live lease. Historical retries and total blocked duration cannot be reconstructed.
+
+### Local Requests API latency
+
+The `omni_requests_api_latency_seconds` Prometheus histogram covers
+GET `/api/v1/jobs/atomic-work/requests`.
+Grafana estimates the server-side p95 over five minutes from the histogram,
+including both successful and failed responses.

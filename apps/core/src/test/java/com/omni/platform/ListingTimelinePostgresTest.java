@@ -73,6 +73,41 @@ class ListingTimelinePostgresTest {
     }
 
     @Test
+    void managementShowsLatestEvidenceAndTransfersWithoutCreatingSessions() {
+        var id = UUID.randomUUID();
+        String isin = "VN000000ZQX1";
+        for (int day : List.of(21, 22, 23)) {
+            boolean transfer = day == 23;
+            String raw =
+                    transfer
+                            ? "[\"ZQX\",\"VN000000ZQX1\",\"Bank\",\"HNX\",\"HOSE\",\"date\",\"notice\"]"
+                            : "[\"ZQX\",\"VN000000ZQX1\",\"Bank\",\"\",\""
+                                    + (day == 21 ? "HNX" : "HOSE")
+                                    + "\",\"\",\"Unknown\"]";
+            var evidence =
+                    new Evidence(
+                            transfer ? EvidenceKind.TRANSFER : EvidenceKind.DIRECTORY,
+                            "https://example.invalid/listing",
+                            "zqx" + day,
+                            transfer ? null : date(day),
+                            transfer ? date(day) : null,
+                            RETRIEVED_AT,
+                            raw);
+            apply(event(id, isin, evidence, List.of()));
+        }
+        var api =
+                new com.omni.platform.modules.scheduler.listings.ListingManagementController(
+                        jdbc.getDataSource());
+        var directory = api.read("zqx", "HOSE", false, 0);
+        assertThat((List<?>) directory.get("items")).hasSize(1);
+        assertThat((List<?>) api.read("zqx", "HNX", false, 0).get("items")).isEmpty();
+        assertThat((List<?>) api.read("zqx", "HOSE", true, 0).get("items")).hasSize(1);
+        assertThat((List<?>) api.read("zqx", "", false, 1).get("items")).isEmpty();
+        assertThatThrownBy(() -> api.read("", "bad", false, 0))
+                .isInstanceOf(RuntimeException.class);
+    }
+
+    @Test
     void v28CreatesSecurityListingWithItsIndexAndDependentForeignKey() {
         assertThat(
                         jdbc.queryForObject(

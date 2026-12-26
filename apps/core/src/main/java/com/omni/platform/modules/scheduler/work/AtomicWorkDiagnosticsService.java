@@ -41,6 +41,7 @@ public class AtomicWorkDiagnosticsService {
     private final JdbcTemplate template;
     private final NamedParameterJdbcTemplate jdbc;
     private final JsonMapper json;
+    private final String performanceSql;
     private final String snapshotSql;
     private final String unfinishedSql;
     private final String workSql;
@@ -50,6 +51,7 @@ public class AtomicWorkDiagnosticsService {
         this.template.setQueryTimeout(5);
         this.jdbc = new NamedParameterJdbcTemplate(template);
         this.json = json;
+        this.performanceSql = sql("performance.sql");
         this.snapshotSql = sql("snapshot.sql");
         this.unfinishedSql = sql("published_unfinished.sql");
         this.workSql = sql("inspect_work.sql");
@@ -69,19 +71,27 @@ public class AtomicWorkDiagnosticsService {
                 || Duration.between(start, end).compareTo(Duration.ofDays(7)) > 0)
             invalid("Use a positive window of at most seven days ending no later than observedAt.");
         bound(limit, 100);
-        return query(
-                snapshotSql,
-                Map.of(
-                        "since",
-                        start.toString(),
-                        "until",
-                        end.toString(),
-                        "observed_at",
-                        observed.toString(),
-                        "after_id",
-                        cursor(afterId),
-                        "row_limit",
-                        limit));
+        var result =
+                query(
+                        snapshotSql,
+                        Map.of(
+                                "since",
+                                start.toString(),
+                                "until",
+                                end.toString(),
+                                "observed_at",
+                                observed.toString(),
+                                "after_id",
+                                cursor(afterId),
+                                "row_limit",
+                                limit));
+        var ids = new java.util.ArrayList<String>();
+        for (var row : json.valueToTree(result.get("attempts")))
+            ids.add(row.get("atomicAttemptId").asText());
+        result.put(
+                "performance",
+                query(performanceSql, Map.of("sample", json.writeValueAsString(ids))));
+        return result;
     }
 
     public Map<String, Object> unfinished(Instant observedAt, UUID afterId, int limit) {

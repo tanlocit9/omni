@@ -61,11 +61,13 @@ export function SectorCoverageGrid({
 
   const coveredDates = new Set(coverage?.days.map(({ day }) => day));
   const dates = coverage
-    ? monthWeekdays(month).map((day) => ({
-        day,
-        future: day > coverage.today,
-        unavailable: !coveredDates.has(day) || day > coverage.today,
-      }))
+    ? monthWeekdays(month)
+        .filter((day) => !coverage.marketClosures?.includes(day))
+        .map((day) => ({
+          day,
+          future: day > coverage.today,
+          unavailable: !coveredDates.has(day) || day > coverage.today,
+        }))
     : [];
   const names = new Map(catalog?.map(({ code, name }) => [code, name]));
   const sectors = (coverage?.sectors ?? []).map(({ code, days }) => {
@@ -81,7 +83,8 @@ export function SectorCoverageGrid({
   const rows = sectors
     .filter(({ missing }) => !onlyIncomplete || missing > 0)
     .sort((a, b) => b.missing - a.missing || a.name.localeCompare(b.name));
-  const wholeMonth = coverage && monthRange(month, coverage.today);
+  const wholeMonth =
+    coverage && monthRange(month, coverage.today, coverage.marketClosures);
   const selectedRange = range ?? wholeMonth;
   const validSelection =
     selected.length > 0 &&

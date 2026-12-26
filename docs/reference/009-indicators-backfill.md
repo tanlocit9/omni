@@ -99,13 +99,22 @@ prototype:
 
 - `GET /api/v1/jobs/backfills/coverage` reads monthly snapshot coverage
   and current running attempts. `bySector=true` adds per-sector coverage.
+  `marketClosures` lists known whole-market weekday closures in the month,
+  including future dates. These dates are excluded from coverage and from dated
+  Indicators and Signals backfill graph admission.
 - `GET /api/v1/jobs/backfills/coverage/day` reads the selected day and bounded
   attempt details. `includeMissing=true` includes up to 40 missing symbols.
+- `POST /api/v1/jobs/backfills/coverage/refresh` accepts `application/json` with
+  an empty JSON object. The authenticated
+  operator gets `status` of `INITIALIZED`, `REFRESHED`, `CURRENT` or `BUSY`.
+  An unavailable snapshot refresh returns HTTP 503. The refresh changes only
+  the Calendar read model.
 
-Both accept `month` (`YYYY-MM`), `goal`, optional `targetDefinitionId` and sector
+Both GET routes accept `month` (`YYYY-MM`), `goal`, optional `targetDefinitionId` and sector
 filters (`sectorLevel` defaults to 2 and `sectorCodes` are optional). The day
 route also requires `day` (`YYYY-MM-DD`). Flyway manages the Calendar schema.
 Platform dev queues snapshot initialization or refresh once after startup.
+Set `BACKFILL_CALENDAR_REFRESH_CRON` to enable periodic checks in Platform.
 The API reports an explicit uninitialized state until the first snapshot is
 ready. See the [local snapshot setup and limits](../../database/diagnostics/backfill-calendar/README.md).
 Calendar selection opens the existing confirmation form. Only the existing

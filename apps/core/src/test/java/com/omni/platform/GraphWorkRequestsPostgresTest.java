@@ -1,8 +1,13 @@
 package com.omni.platform;
 
 import static org.assertj.core.api.Assertions.*;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -111,7 +116,7 @@ class GraphWorkRequestsPostgresTest {
     }
 
     @Test
-    void calendarReadsTheMaterializedSnapshotThroughTheCanonicalPreset() {
+    void calendarReadsTheMaterializedSnapshotThroughTheCanonicalPreset() throws Exception {
         var definition = target(JobType.SYNC_INDICATORS);
         var sector = JobDefinitionConfig.ENABLED_SECTOR_CODES.getFirst();
         jdbc.update(
@@ -133,7 +138,7 @@ class GraphWorkRequestsPostgresTest {
                 .hasMessageContaining("Calendar snapshot has not been initialized");
         var refreshes = new java.util.ArrayDeque<Runnable>();
         var startup =
-                new com.omni.platform.modules.scheduler.work.BackfillCalendarDevStartup(
+                new com.omni.platform.modules.scheduler.work.BackfillCalendarRefresh(
                         jdbc,
                         context.getBean(
                                 org.springframework.transaction.PlatformTransactionManager.class),
@@ -200,6 +205,14 @@ class GraphWorkRequestsPostgresTest {
                             assertThat(day.ready()).isZero();
                             assertThat(day.running()).isZero();
                         });
+        var november =
+                reader.coverage(
+                        "2026-11", "SYNC_INDICATORS", 2, List.of(sector), definition.getId());
+        assertThat(november.marketClosures()).containsExactly(LocalDate.of(2026, 11, 24));
+        assertThat(november.days())
+                .extracting(com.omni.platform.modules.scheduler.work.BackfillCalendarReader.Day::day)
+                .contains(LocalDate.of(2026, 11, 23), LocalDate.of(2026, 11, 25))
+                .doesNotContain(LocalDate.of(2026, 11, 24));
         assertThat(
                         reader.day(
                                         month.toString(),
@@ -220,8 +233,7 @@ class GraphWorkRequestsPostgresTest {
                                         definition.getId())
                                 .snapshotStale())
                 .isTrue();
-        startup.queueRefresh();
-        refreshes.remove().run();
+        verifyManualCalendarRefresh();
         assertThat(
                         reader.coverage(
                                         month.toString(),
@@ -233,6 +245,34 @@ class GraphWorkRequestsPostgresTest {
                 .isFalse();
         verifyCalendarLiveAttempt(reader, definition, sector, month.atDay(1));
         verifySystemGroupScope(reader, definition, sector, month.atDay(1));
+    }
+
+    private void verifyManualCalendarRefresh() throws Exception {
+        int port = context.getEnvironment().getRequiredProperty("local.server.port", Integer.class);
+        var request =
+                HttpRequest.newBuilder(
+                                URI.create(
+                                        "http://127.0.0.1:" + port
+                                                + "/api/v1/jobs/backfills/coverage/refresh"))
+                        .timeout(Duration.ofSeconds(10))
+                        .POST(HttpRequest.BodyPublishers.ofString("{}"));
+        try (var client = HttpClient.newHttpClient()) {
+            var handler = HttpResponse.BodyHandlers.ofString();
+            var anonymous = request.copy().header("Content-Type", "application/json").build();
+            assertThat(client.send(anonymous, handler).statusCode()).isEqualTo(401);
+            request.header("X-Omni-User", "operator");
+            var form = request.copy().header("Content-Type", "text/plain").build();
+            assertThat(client.send(form, handler).statusCode()).isEqualTo(415);
+            var authorized = request.header("Content-Type", "application/json").build();
+            var refreshed = client.send(authorized, handler);
+            assertThat(refreshed.statusCode()).isEqualTo(200);
+            assertThat(JsonMapper.builder().build().readTree(refreshed.body()).get("status").asText())
+                    .isEqualTo("REFRESHED");
+            var repeated = client.send(authorized, handler);
+            assertThat(repeated.statusCode()).isEqualTo(200);
+            assertThat(JsonMapper.builder().build().readTree(repeated.body()).get("status").asText())
+                    .isEqualTo("CURRENT");
+        }
     }
 
     private void verifySystemGroupScope(
@@ -350,6 +390,34 @@ class GraphWorkRequestsPostgresTest {
                             String.class,
                             (UUID) accepted.get("requestId"));
             assertThat(targets).containsExactlyInAnyOrderElementsOf(firstDayKeys);
+            var spanningHoliday =
+                    controller.create(
+                            "operator",
+                            "tcbs-calendar-holiday-range",
+                            new com.omni.platform.modules.scheduler.controllers
+                                    .IndicatorBackfillController.Backfill(
+                                    "SYNC_INDICATORS",
+                                    null,
+                                    null,
+                                    LocalDate.of(2026, 11, 23),
+                                    LocalDate.of(2026, 11, 25),
+                                    "PREFER_EXISTING",
+                                    definition.getId(),
+                                    null,
+                                    null,
+                                    group));
+            assertThat(
+                            jdbc.queryForList(
+                                    """
+                                    SELECT DISTINCT e.meta_json->>'workBusinessDate'
+                                    FROM atomic_work_request_members m
+                                    JOIN atomic_work_attempts a ON a.id=m.attempt_id
+                                    JOIN job_execution_histories e ON e.id=a.execution_id
+                                    WHERE m.request_id=? AND m.is_target
+                                    """,
+                                    String.class,
+                                    spanningHoliday.get("requestId")))
+                    .containsExactlyInAnyOrder("2026-11-23", "2026-11-25");
         } finally {
             org.springframework.test.util.ReflectionTestUtils.setField(
                     actual, "backfillEnabled", false);

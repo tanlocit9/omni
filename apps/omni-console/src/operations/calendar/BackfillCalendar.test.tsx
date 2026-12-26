@@ -2,7 +2,11 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { getBackfillGoals } from '../api';
 import { BackfillCalendar } from './BackfillCalendar';
-import { readCalendarDay, readCoverage } from './calendarApi';
+import {
+  readCalendarDay,
+  readCoverage,
+  refreshCalendarSnapshot,
+} from './calendarApi';
 
 vi.mock('../api', () => ({
   getBackfillGoals: vi.fn().mockResolvedValue([
@@ -25,7 +29,34 @@ vi.mock('../api', () => ({
 vi.mock('./calendarApi', () => ({
   readCoverage: vi.fn(),
   readCalendarDay: vi.fn(),
+  refreshCalendarSnapshot: vi.fn(),
 }));
+
+it('refreshes the PostgreSQL snapshot and keeps known market closures out of both grids', async () => {
+  vi.mocked(readCoverage).mockImplementation(async ({ month }) => ({
+    snapshotAt: '2026-11-25T03:42:00Z',
+    snapshotStale: false,
+    observedAt: '2026-11-25T03:45:00Z',
+    today: `${month}-25`,
+    marketClosures: [`${month}-24`],
+    days: [],
+  }));
+  vi.mocked(refreshCalendarSnapshot).mockResolvedValue({ status: 'REFRESHED' });
+  render(<BackfillCalendar refreshToken={0} onRequest={vi.fn()} />);
+  expect(await screen.findByText('Market closed')).toBeVisible();
+  expect(screen.queryByRole('button', { name: /-24,/ })).not.toBeInTheDocument();
+
+  const reads = vi.mocked(readCoverage).mock.calls.length;
+  fireEvent.click(screen.getByRole('button', { name: 'Refresh snapshot' }));
+  expect(screen.getByRole('button', { name: 'Refreshing snapshot…' })).toBeDisabled();
+  expect(await screen.findByText('Coverage snapshot refreshed.')).toBeVisible();
+  expect(refreshCalendarSnapshot).toHaveBeenCalledTimes(1);
+  expect(vi.mocked(readCoverage).mock.calls.length).toBeGreaterThan(reads);
+
+  fireEvent.click(screen.getByRole('button', { name: 'By sector' }));
+  expect(await screen.findByText(/Market closed: .*?-24/)).toBeVisible();
+  expect(screen.queryByRole('columnheader', { name: '24' })).not.toBeInTheDocument();
+});
 
 it('reads coverage and creates a Calendar draft for the selected system group', async () => {
   vi.mocked(readCoverage).mockImplementation(async ({ month }) => ({

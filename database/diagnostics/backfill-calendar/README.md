@@ -16,6 +16,21 @@ after startup. It populates a missing snapshot, refreshes an older READY
 revision, or leaves a current snapshot alone. Platform can serve other requests
 while the task runs. A failed refresh leaves the prior snapshot available.
 
+Platform can check the snapshot on a schedule in any runtime profile except
+`test`. Set `BACKFILL_CALENDAR_REFRESH_CRON="0 * * * * *"` for one check per
+minute. The default `-` disables scheduled checks. For local Docker Compose,
+put the setting in the root `.env` read by the Platform service and recreate
+that service with the matching build. The same environment setting works with
+other Platform deployments.
+
+Each check calls `backfill_calendar.refresh_snapshot(false)`. It skips a current
+snapshot and uses a PostgreSQL advisory lock to keep concurrent callers from
+refreshing together. Platform queues at most one refresh per instance and keeps
+serving the previous snapshot during a refresh. The Platform database role needs
+permission to execute the V30 function, refresh the Calendar materialized view,
+and write its snapshot metadata. A successful scheduled refresh updates Calendar
+coverage on the next Console read.
+
 For manual use, including profiles outside dev, run the following as the
 Calendar object owner. For the repository's local PostgreSQL container, run
 from the workspace root.
@@ -32,7 +47,21 @@ initialized until the first materialization commits. Missing or unreadable
 objects produce a separate unavailable response. Both read routes use the
 existing Platform operator boundary.
 
-Calendar rereads monthly coverage, current running attempts and the selected day's details every 30 seconds while the tab is visible. Returning to the tab reads immediately. Scheduled reads and the **Refresh** button use the existing snapshot.
+Calendar rereads monthly coverage, current running attempts and the selected
+day's details every 30 seconds while the tab is visible. Returning to the tab
+reads immediately. **Refresh** rereads existing coverage. **Refresh snapshot**
+asks Platform to initialize or update the PostgreSQL snapshot and reloads
+coverage after the response. The same database lock coordinates this action
+with scheduled refresh. The button is available when the snapshot is missing.
+
+Calendar marks official whole-market weekday closures in the date view and
+omits them from the sector grid. They contribute no coverage and Platform omits
+them from Indicators and Signals backfills, including ranges that span a
+closure. The bundled [market calendar](../../../apps/core/src/main/resources/calendar/vietnam-market-closures.txt)
+contains announced closures for 2026 and 2027 and records the exchange notices
+used to maintain it. For other years, weekends are excluded and any additional
+closures require an explicit calendar entry. Exchange- or symbol-specific
+halts are outside this list.
 
 **By sector** ranks sectors by the number of missing symbols on the focused day.
 Click a cell to inspect the sector and day, or drag between cells to select a
@@ -70,11 +99,10 @@ Get-Content -Raw database/diagnostics/backfill-calendar/refresh-prototype.sql |
   docker exec -i postgres psql -X -U postgres -d omni -v ON_ERROR_STOP=1
 ```
 
-Startup runs once. Console polling rereads the stored coverage and flags a
-newer READY revision. After Backfill finishes, use the manual refresh when
-needed. Apply approved database role management for a non-owner Platform reader
-to access the schema and its two read objects. Scheduled refresh and dedicated
-reader provisioning are separate work.
+Console polling rereads stored coverage and flags a newer READY revision. When
+needed, use **Refresh snapshot** or the database-owner refresh script.
+Apply approved database role management for a non-owner Platform reader to
+access the schema and its two read objects.
 
 ## Local measurement on 2026-11-28
 

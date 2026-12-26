@@ -55,7 +55,8 @@ public class BackfillCalendarReader {
             Instant observedAt,
             LocalDate today,
             List<Day> days,
-            List<SectorCoverage> sectors) {}
+            List<SectorCoverage> sectors,
+            List<LocalDate> marketClosures) {}
 
     public record SectorCoverage(String code, List<Day> days) {}
 
@@ -189,7 +190,13 @@ public class BackfillCalendarReader {
                             .map(entry -> new SectorCoverage(entry.getKey(), entry.getValue()))
                             .toList();
             return new Coverage(
-                    snapshot.capturedAt(), snapshot.stale(), observed, today, days, sectors);
+                    snapshot.capturedAt(),
+                    snapshot.stale(),
+                    observed,
+                    today,
+                    days,
+                    sectors,
+                    MarketClosures.inMonth(filter.month()));
         } catch (DataAccessException e) {
             throw new ResponseStatusException(
                     HttpStatus.SERVICE_UNAVAILABLE, "Calendar snapshot unavailable", e);
@@ -284,7 +291,8 @@ public class BackfillCalendarReader {
                                 d ->
                                         !d.isAfter(today)
                                                 && d.getDayOfWeek() != DayOfWeek.SATURDAY
-                                                && d.getDayOfWeek() != DayOfWeek.SUNDAY)
+                                                && d.getDayOfWeek() != DayOfWeek.SUNDAY
+                                                && !MarketClosures.includes(d))
                         .toList();
         if (days.isEmpty()) return "[]";
         var candidates =

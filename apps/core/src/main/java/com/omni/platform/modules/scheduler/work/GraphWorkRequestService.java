@@ -220,6 +220,7 @@ public class GraphWorkRequestService {
         entities.clear();
         JobDefinition target = assertClaim(targetId, claim, now);
         boolean symbolsSnapshot = target.getJobType() == JobDefinition.JobType.SYNC_SYMBOLS;
+        boolean marketBackfill = backfill && !symbolsSnapshot;
         if (backfill
                 && !symbolsSnapshot
                 && Boolean.TRUE.equals(
@@ -321,6 +322,15 @@ public class GraphWorkRequestService {
                                             .getProducer(definition.getJobType())
                                             .previewAtomicWork(
                                                     definition, projected, instant, jdbc, json);
+                            if (marketBackfill && definition.getId().equals(targetId)) {
+                                messages =
+                                        messages.stream()
+                                                .filter(
+                                                        message ->
+                                                                !MarketClosures.includes(
+                                                                        message.businessDate()))
+                                                .toList();
+                            }
                             if (definition.getId().equals(targetId)
                                     && projected.containsKey("symbolKeys"))
                                 messages =
@@ -363,7 +373,10 @@ public class GraphWorkRequestService {
             }
             var acceptedParent = new JobExecutionHistory();
             acceptedParent.setMetaJson(Map.of("expansionRequest", previewExpansion));
-            var days = WorkExpansion.resolve(target, acceptedParent, now).days();
+            var days =
+                    WorkExpansion.resolve(target, acceptedParent, now).days().stream()
+                            .filter(day -> !marketBackfill || !MarketClosures.includes(day))
+                            .toList();
             Set<String> expected =
                     backfillSymbols.stream()
                             .flatMap(

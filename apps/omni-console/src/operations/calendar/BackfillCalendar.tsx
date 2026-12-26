@@ -15,6 +15,7 @@ import { monthRange } from './calendarDisplay';
 import {
   readCalendarDay,
   readCoverage,
+  refreshCalendarSnapshot,
   type CalendarDayDetail,
   type CalendarCoverage,
   type CalendarGoal,
@@ -110,6 +111,11 @@ export function BackfillCalendar({
   const [catalog, setCatalog] = useState<BackfillSector[] | null>(null);
   const [catalogError, setCatalogError] = useState(false);
   const [revision, setRevision] = useState(0);
+  const [refreshingSnapshot, setRefreshingSnapshot] = useState(false);
+  const [snapshotNotice, setSnapshotNotice] = useState<{
+    message: string;
+    error?: boolean;
+  }>();
   const [selected, setSelected] = useState<string | null>(null);
   const [result, setResult] = useState<{
     key: string;
@@ -208,7 +214,8 @@ export function BackfillCalendar({
     () => (sector?.code ? { ...filter, sectors: [sector.code] } : filter),
     [filter, sector?.code]
   );
-  const fullMonth = coverage && monthRange(month, coverage.today);
+  const fullMonth =
+    coverage && monthRange(month, coverage.today, coverage.marketClosures);
 
   useEffect(() => {
     if (!filter.targetDefinitionId || waitingForGroup) return;
@@ -243,6 +250,30 @@ export function BackfillCalendar({
     setSelected(null);
     setInspectedSector(null);
     setMonth(value);
+  }
+
+  async function refreshSnapshot() {
+    setRefreshingSnapshot(true);
+    setSnapshotNotice(undefined);
+    try {
+      const { status } = await refreshCalendarSnapshot();
+      setSnapshotNotice({
+        message:
+          status === 'BUSY'
+            ? 'A snapshot refresh is already running. Calendar will reload automatically.'
+            : status === 'CURRENT'
+            ? 'The coverage snapshot is already current.'
+            : 'Coverage snapshot refreshed.',
+      });
+      setRevision((value) => value + 1);
+    } catch (error) {
+      setSnapshotNotice({
+        message: error instanceof Error ? error.message : 'Snapshot refresh failed.',
+        error: true,
+      });
+    } finally {
+      setRefreshingSnapshot(false);
+    }
   }
 
   function startBackfill(
@@ -466,7 +497,25 @@ export function BackfillCalendar({
         >
           Refresh
         </button>
+        <button
+          type="button"
+          className="calendar-refresh"
+          disabled={refreshingSnapshot}
+          onClick={refreshSnapshot}
+        >
+          {refreshingSnapshot ? 'Refreshing snapshot…' : 'Refresh snapshot'}
+        </button>
       </div>
+      {snapshotNotice && (
+        <p role={snapshotNotice.error ? 'alert' : 'status'}>
+          {snapshotNotice.message}
+        </p>
+      )}
+      {!!coverage?.marketClosures?.length && bySector && (
+        <p className="calendar-scope">
+          Market closed: {coverage.marketClosures.join(', ')}
+        </p>
+      )}
       {(failed || goalError) && (
         <p role="alert">
           Coverage unavailable. Check Platform and the PostgreSQL snapshot.

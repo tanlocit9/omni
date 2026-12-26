@@ -53,19 +53,20 @@ export function monthWeekdays(month: string) {
   return dates;
 }
 
-export function monthRange(month: string, today: string) {
-  const from = `${month}-01`;
-  if (from > today) return undefined;
+export function monthRange(
+  month: string,
+  today: string,
+  marketClosures: string[] = []
+) {
+  if (
+    !monthWeekdays(month).some(
+      (day) => day <= today && !marketClosures.includes(day)
+    )
+  ) {
+    return undefined;
+  }
   const end = new Date(`${shiftMonth(month, 1)}-01T00:00:00Z`);
   end.setUTCDate(0);
   const last = end.toISOString().slice(0, 10);
-  const to = last < today ? last : today;
-  for (
-    let day = new Date(`${from}T00:00:00Z`);
-    day.toISOString().slice(0, 10) <= to;
-    day.setUTCDate(day.getUTCDate() + 1)
-  ) {
-    if (day.getUTCDay() > 0 && day.getUTCDay() < 6) return { from, to };
-  }
-  return undefined;
+  return { from: `${month}-01`, to: last < today ? last : today };
 }

@@ -111,6 +111,17 @@ export function CalendarGrid({
               <span aria-hidden="true" className="calendar-day" key={index} />
             );
           const date = `${month}-${String(number).padStart(2, '0')}`;
+          if (coverage?.marketClosures?.includes(date))
+            return (
+              <span
+                className="calendar-day calendar-outside"
+                key={date}
+                aria-label={`${date}, Market closed`}
+              >
+                <strong>{number}</strong>
+                <span className="calendar-count">Market closed</span>
+              </span>
+            );
           const day = days.get(date);
           if (!day || day.expected === 0)
             return (

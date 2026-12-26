@@ -1,5 +1,18 @@
 # Omni Release Notes
 
+## Backfill Calendar market closures and manual refresh
+
+Work Operations can refresh the coverage snapshot from the Calendar. Platform
+also excludes announced Vietnamese market closures for 2026 and 2027 from
+Calendar coverage and dated Indicators and Signals backfills.
+[Calendar API and schedule](docs/reference/009-indicators-backfill.md#backfill-calendar-prototype)
+
+## Backfill Calendar periodic refresh
+
+Platform supports periodic revision checks and snapshot refresh through
+`BACKFILL_CALENDAR_REFRESH_CRON`. See the
+[Calendar refresh setup](database/diagnostics/backfill-calendar/README.md#local-setup).
+
 ## 2026-12-23 - Reconcile Plan 031 with the P15 baseline
 
 The roadmap uses structure-first research. Plan 031 separates fixture coverage

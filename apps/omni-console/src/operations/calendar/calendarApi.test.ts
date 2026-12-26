@@ -3,10 +3,23 @@ import { platformRequest } from '../../api';
 import {
   readCalendarDay,
   readCoverage,
+  refreshCalendarSnapshot,
   type CalendarFilter,
 } from './calendarApi';
 
 vi.mock('../../api', () => ({ platformRequest: vi.fn() }));
+
+it('posts a snapshot refresh separately from coverage reads', async () => {
+  await refreshCalendarSnapshot();
+  expect(platformRequest).toHaveBeenLastCalledWith(
+    '/api/v1/jobs/backfills/coverage/refresh',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{}',
+    }
+  );
+});
 
 it('sends only the system group scope for monthly coverage and day details', async () => {
   const filter: CalendarFilter = {
@@ -22,7 +35,7 @@ it('sends only the system group scope for monthly coverage and day details', asy
   await readCalendarDay(filter, '2026-12-01', signal);
   const urls = vi
     .mocked(platformRequest)
-    .mock.calls.map(([path]) => new URL(path, 'http://fixture'));
+    .mock.calls.slice(-2).map(([path]) => new URL(path, 'http://fixture'));
   expect(urls.map(({ pathname }) => pathname)).toEqual([
     '/api/v1/jobs/backfills/coverage',
     '/api/v1/jobs/backfills/coverage/day',

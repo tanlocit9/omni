@@ -28,6 +28,7 @@ export interface CalendarCoverage {
   snapshotStale: boolean;
   observedAt: string;
   today: string;
+  marketClosures?: string[];
   days: CalendarDay[];
   sectors?: { code: string; days: CalendarDay[] }[];
 }
@@ -73,6 +74,16 @@ export function readCoverage(filter: CalendarFilter, signal: AbortSignal) {
     `/api/v1/jobs/backfills/coverage?${params}`,
     { signal }
   );
+}
+
+export function refreshCalendarSnapshot() {
+  return platformRequest<{
+    status: 'INITIALIZED' | 'REFRESHED' | 'CURRENT' | 'BUSY';
+  }>('/api/v1/jobs/backfills/coverage/refresh', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: '{}',
+  });
 }
 
 export function readCalendarDay(

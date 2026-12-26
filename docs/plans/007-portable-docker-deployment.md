@@ -61,6 +61,11 @@ Platform defaults to Flyway and job definition seeding disabled for adoption.
 separately approved setup. Startup against an existing database requires the
 current schema. Inspect it before adding the services.
 
+Set `BACKFILL_CALENDAR_REFRESH_CRON="0 * * * * *"` in the root `.env` to have
+Platform check the Backfill Calendar snapshot once per minute. This uses the
+existing Platform and PostgreSQL services. See the
+[Calendar refresh setup](../../database/diagnostics/backfill-calendar/README.md#local-setup).
+
 ```powershell
 docker compose -p omni ps --all
 docker compose -p omni logs --tail 100

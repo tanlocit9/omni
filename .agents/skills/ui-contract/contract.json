@@ -1,0 +1,96 @@
+{
+  "groups": {
+    "tokens": {
+      "colors": "semantic",
+      "focus": "visible"
+    },
+    "dropdown": {
+      "searchAbove": 10,
+      "considerAsyncAbove": 100,
+      "debounceMs": 300,
+      "maxHeightPx": 320,
+      "keyboard": "arrows, enter, escape, focus return"
+    },
+    "length": {
+      "buttonTarget": 24,
+      "titleTarget": 60,
+      "validation": "schema only",
+      "overflow": "wrap or provide full accessible value"
+    },
+    "routing": {
+      "path": "lowercase kebab-case, plural resources",
+      "identity": "path",
+      "filters": "query",
+      "secrets": "never",
+      "test": "reload and back/forward",
+      "segmentPattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "forms": {
+      "label": "required",
+      "errors": "inline, focus first invalid",
+      "submission": "prevent duplicates, preserve input"
+    },
+    "tables": {
+      "pageSize": 20,
+      "choices": [
+        20,
+        50,
+        100
+      ],
+      "missing": "—",
+      "numbers": "right",
+      "filterChange": "reset page"
+    },
+    "states": {
+      "empty": "current successful request only",
+      "refresh": "retain same identity only",
+      "stale": "label age",
+      "retry": "safe reads"
+    },
+    "architecture": {
+      "data": "feature",
+      "presentation": "display props and intents",
+      "navigation": "router",
+      "local": "focus and transient state"
+    },
+    "accessibility": {
+      "contrast": "WCAG AA",
+      "test": "keyboard, accessible name, visible focus, non-color feedback, zoom 200%"
+    },
+    "duplicates": {
+      "minimumChars": 60,
+      "policy": "Prefer one shared implementation when behavior, styling, accessibility and ownership match."
+    },
+    "checks": {
+      "TOK-01": "Use semantic colors",
+      "URL-08": "No credentials in URLs",
+      "LEN-01": "Verify limits against schema",
+      "ARC-01": "Keep fetch out of shared UI",
+      "URL-01": "Static segments follow routing.segmentPattern",
+      "URL-02": "No duplicate routes in the same scope",
+      "DUP-01": "Review identical component files",
+      "DUP-02": "Review repeated component names",
+      "TW-01": "Use a semantic color utility instead of a palette step or literal color",
+      "TW-02": "Check arbitrary spacing against tailwind.spacingPx",
+      "REACT-01": "Use a stable item identifier for reorderable lists"
+    },
+    "tailwind": {
+      "semanticColors": true,
+      "spacingPx": [
+        4,
+        8,
+        12,
+        16,
+        24,
+        32,
+        48,
+        64
+      ],
+      "utilities": "Prefer theme utilities. Preserve variants and responsive breakpoints. Confirm actual theme values before replacing arbitrary lengths."
+    },
+    "react": {
+      "stableKeys": true,
+      "componentReuse": "Prefer existing primitives. Keep requests outside shared UI."
+    }
+  }
+}

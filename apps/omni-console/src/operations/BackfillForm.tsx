@@ -358,7 +358,11 @@ export function BackfillForm({
         Choose a supported goal and scope. Platform validates scope and
         dependencies when accepting the request.
       </p>
-      {loading && <p role="status">Loading backfill goals…</p>}
+      {loading && (
+        <p role="status" className="busy-indicator">
+          Loading backfill goals…
+        </p>
+      )}
       {catalogError && (
         <div className="callout warning" role="alert">
           <p>{catalogError}</p>

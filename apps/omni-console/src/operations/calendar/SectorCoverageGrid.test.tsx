@@ -84,6 +84,23 @@ it('selects a rectangle and confirms a bounded month for multiple sectors', () =
     '2026-11-01',
     '2026-11-19'
   );
+  fireEvent.click(screen.getByText('Year or month range'));
+  expect(screen.getByText(/Scope: Banks\./)).toBeVisible();
+  fireEvent.change(screen.getByLabelText('Period'), {
+    target: { value: 'months' },
+  });
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Select Steel' }));
+  fireEvent.click(screen.getByText('Year or month range'));
+  expect(screen.getByLabelText('Period')).toHaveValue('year');
+  expect(screen.getByText(/Scope: Banks, Steel\./)).toBeVisible();
+  expect(screen.getByText(/2026-01-01 – 2026-11-19/)).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Review one request' }));
+  expect(onBackfill).toHaveBeenLastCalledWith(
+    ['BANK', 'STEEL'],
+    '2026-01-01',
+    '2026-11-19'
+  );
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Select Steel' }));
   fireEvent.click(screen.getByRole('checkbox', { name: 'Select Banks' }));
   onBackfill.mockClear();
 

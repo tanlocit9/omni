@@ -62,6 +62,7 @@ export function RequestList({
   acceptedRequestId?: string;
   onSelectRequest?: (requestId: string) => void;
 }) {
+  const [hours, setHours] = useState(0);
   const [view, setView] = useState<View>({
     status: 'active',
     revision: 0,
@@ -83,6 +84,7 @@ export function RequestList({
     const abort = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
     const query: AtomicRequestQuery = { status, limit: 20 };
+    if (hours) query.hours = hours;
     if (observedAt) query.observedAt = observedAt;
     if (beforeCreatedAt && beforeId) {
       query.beforeCreatedAt = beforeCreatedAt;
@@ -113,7 +115,15 @@ export function RequestList({
       abort.abort();
       clearTimeout(timer);
     };
-  }, [status, observedAt, beforeCreatedAt, beforeId, revision, refreshToken]);
+  }, [
+    hours,
+    status,
+    observedAt,
+    beforeCreatedAt,
+    beforeId,
+    revision,
+    refreshToken,
+  ]);
 
   return (
     <section className="panel work-panel" aria-label="Work requests">
@@ -131,7 +141,35 @@ export function RequestList({
           Refresh requests
         </button>
       </div>
+      {page?.totals && (
+        <div className="work-toolbar" aria-label="Request totals">
+          <strong>Active requests: {page.totals.active}</strong>
+          <span>
+            Unfinished across active requests: {page.totals.unfinished}
+          </span>
+          <span>
+            Completed: {page.totals.completed} · Failed: {page.totals.failed} ·
+            Cancelled: {page.totals.cancelled}
+          </span>
+        </div>
+      )}
       <div className="work-toolbar">
+        <label>
+          History by finish time
+          <select
+            value={hours}
+            onChange={(event) => {
+              setHours(Number(event.target.value));
+              setView({ status, revision: revision + 1, refreshToken });
+            }}
+          >
+            <option value={0}>All time</option>
+            <option value={1}>Last hour</option>
+            <option value={24}>Last 24 hours</option>
+            <option value={168}>Last 7 days</option>
+            <option value={720}>Last 30 days</option>
+          </select>
+        </label>
         <label>
           Request filter
           <select
@@ -172,7 +210,9 @@ export function RequestList({
       )}
       <div aria-live="polite">
         {loading && (
-          <p>{page ? 'Refreshing requests…' : 'Loading requests…'}</p>
+          <p className="busy-indicator">
+            {page ? 'Refreshing requests…' : 'Loading requests…'}
+          </p>
         )}
         {error && (
           <p role="alert" className="callout warning">
@@ -239,6 +279,15 @@ export function RequestList({
                         </p>
                       </td>
                       <td>
+                        {request.totalMembers > 0 && (
+                          <progress
+                            aria-label="Settled members"
+                            max={request.totalMembers}
+                            value={
+                              request.totalMembers - request.unfinishedMembers
+                            }
+                          />
+                        )}
                         <p>Total members: {request.totalMembers}</p>
                         <p>{counts(request.memberCounts)}</p>
                         <p>Unfinished members: {request.unfinishedMembers}</p>
@@ -265,6 +314,16 @@ export function RequestList({
                       </td>
                       <td>
                         {time(request.createdAt)}
+                        <p title="Union of completed worker intervals. Parallel time counts once. Open intervals are excluded.">
+                          Recorded execution:{' '}
+                          {request.activeDurationMs == null
+                            ? '—'
+                            : elapsed(request.activeDurationMs)}
+                        </p>
+                        <p>
+                          Timing coverage: {request.measuredMembers ?? '—'} /{' '}
+                          {request.totalMembers}
+                        </p>
                         <p>Elapsed: {elapsed(request.elapsedMs)}</p>
                         <p>Finished: {time(request.finishedAt)}</p>
                       </td>

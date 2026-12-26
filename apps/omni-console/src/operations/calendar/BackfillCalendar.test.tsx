@@ -14,15 +14,13 @@ vi.mock('../api', () => ({
   getBackfillSectors: vi
     .fn()
     .mockResolvedValue([{ code: 'BANKS', name: 'Banks' }]),
-  getBackfillSystemGroups: vi
-    .fn()
-    .mockResolvedValue([
-      {
-        id: 'system-cw-tcbs',
-        name: 'Cổ phiếu cơ sở CW · TCBS',
-        memberCount: 20,
-      },
-    ]),
+  getBackfillSystemGroups: vi.fn().mockResolvedValue([
+    {
+      id: 'system-cw-tcbs',
+      name: 'Cổ phiếu cơ sở CW · TCBS',
+      memberCount: 20,
+    },
+  ]),
 }));
 vi.mock('./calendarApi', () => ({
   readCoverage: vi.fn(),
@@ -65,6 +63,43 @@ it('reads coverage and creates a Calendar draft for the selected system group', 
     expect.objectContaining({ systemGroupId: 'system-cw-tcbs' }),
     expect.any(AbortSignal)
   );
+  fireEvent.click(screen.getByText('Year or month range'));
+  expect(screen.getByText(/Scope:.*20 securities/)).toBeVisible();
+  fireEvent.change(screen.getByLabelText('Backfill year'), {
+    target: { value: '2024' },
+  });
+  fireEvent.click(screen.getByText('Review one request'));
+  expect(onBackfill).toHaveBeenCalledTimes(1);
+  expect(onBackfill).toHaveBeenCalledWith(
+    expect.objectContaining({ dateFrom: '2024-01-01', dateTo: '2024-12-31' })
+  );
+  fireEvent.change(screen.getByLabelText('Period'), {
+    target: { value: 'months' },
+  });
+  fireEvent.change(screen.getByLabelText('First month'), {
+    target: { value: '2024-01' },
+  });
+  fireEvent.change(screen.getByLabelText('Last month'), {
+    target: { value: '2024-02' },
+  });
+  fireEvent.click(screen.getByText('Review one request'));
+  expect(onBackfill).toHaveBeenLastCalledWith(
+    expect.objectContaining({ dateFrom: '2024-01-01', dateTo: '2024-02-29' })
+  );
+  fireEvent.change(screen.getByLabelText('First month'), {
+    target: { value: '2024-03' },
+  });
+  expect(
+    screen.getByRole('button', { name: 'Review one request' })
+  ).toBeDisabled();
+  fireEvent.change(screen.getByLabelText('Last month'), {
+    target: { value: '9999-12' },
+  });
+  expect(
+    screen.getByRole('button', { name: 'Review one request' })
+  ).toBeDisabled();
+  expect(onBackfill).toHaveBeenCalledTimes(2);
+  onBackfill.mockClear();
   fireEvent.click(button);
   expect(onBackfill).toHaveBeenCalledWith(
     expect.objectContaining({
@@ -76,6 +111,13 @@ it('reads coverage and creates a Calendar draft for the selected system group', 
     })
   );
   expect(onBackfill.mock.calls[0][0]).not.toHaveProperty('sectorCodes');
+  fireEvent.change(screen.getByLabelText('Phạm vi Calendar'), {
+    target: { value: 'sectors' },
+  });
+  fireEvent.click(await screen.findByText('Year or month range'));
+  expect(screen.getByLabelText('Period')).toHaveValue('year');
+  expect(screen.getByText(/Scope: Level 2 · All sectors/)).toBeVisible();
+  expect(onBackfill).toHaveBeenCalledTimes(1);
 });
 
 it('keeps existing coverage visible alongside running attempts and opens the linked request', async () => {

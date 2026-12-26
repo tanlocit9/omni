@@ -113,6 +113,76 @@ beforeEach(() => {
   });
 });
 describe('Work Operations', () => {
+  it('compares writer waits, dispatch percentiles and pending reasons on one sample', async () => {
+    vi.mocked(getAtomicSnapshot).mockResolvedValue({
+      ...snapshot,
+      attemptsTruncated: true,
+      performance: {
+        executions: 8,
+        waiting: 7,
+        pending: 2,
+        outputCount: 2,
+        outputs: [
+          {
+            dataset: 'indicators',
+            partition: 'vib',
+            writers: 8,
+            waiting: 7,
+            pending: 2,
+          },
+          {
+            dataset: 'indicators',
+            partition: 'vcb',
+            writers: 0,
+            waiting: 0,
+            pending: 0,
+          },
+        ],
+        latency: [
+          {
+            job: 'SYNC_INDICATORS',
+            executions: 8,
+            measured: 6,
+            median: 1250,
+            p95: 90000,
+            upstream: null,
+          },
+          {
+            job: 'SYNC_EOD',
+            executions: 1,
+            measured: 1,
+            median: 0,
+            p95: 0,
+            upstream: 0,
+          },
+        ],
+        reasons: [
+          {
+            reason: 'OUTPUT_WRITE_WAITING',
+            executions: 7,
+            pending: 2,
+            delayed: 1,
+          },
+        ],
+      },
+    });
+    render(<WorkOperations view="diagnostics" />);
+    const panel = within(
+      await screen.findByRole('region', { name: 'Dispatch performance' })
+    );
+    expect(panel.getByText('87.5%')).toBeVisible();
+    expect(panel.getByText(/current request page · truncated/)).toBeVisible();
+    expect(panel.getByLabelText('Share unavailable')).toBeVisible();
+    fireEvent.click(panel.getByText('Dispatch Latency'));
+    expect(panel.getByText('1.25 s')).toBeVisible();
+    expect(panel.getByText('1.50 min')).toBeVisible();
+    expect(panel.getAllByText('0 ms')).toHaveLength(3);
+    expect(panel.getByText('—')).toBeVisible();
+    fireEvent.click(panel.getByText('Dependency Waiting'));
+    expect(panel.getByText('OUTPUT_WRITE_WAITING')).toBeVisible();
+    expect(panel.getByText(/2 still pending/)).toBeVisible();
+    expect(getAtomicSnapshot).toHaveBeenCalledTimes(1);
+  });
   it('shows whole-history totals separately and clears them on a failed refresh', async () => {
     render(<WorkOperations view="diagnostics" />);
     const panel = within(

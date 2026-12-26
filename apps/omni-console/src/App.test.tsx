@@ -139,7 +139,7 @@ describe('App', () => {
     render(<App />);
 
     expect(
-      screen.getByRole('button', { name: 'Sector Scanner' })
+      screen.getByRole('link', { name: 'Sector Scanner' })
     ).toHaveAttribute('aria-current', 'page');
     expect(
       await screen.findByRole('button', { name: /FPT/ })
@@ -161,7 +161,7 @@ describe('App', () => {
     await screen.findByRole('heading', { name: 'Request detail' });
     await waitFor(() =>
       expect(
-        screen.getByRole('button', { name: 'Work Operations' })
+        screen.getByRole('link', { name: 'Work Operations' })
       ).toHaveAttribute('aria-current', 'page')
     );
     fireEvent.click(screen.getByRole('button', { name: 'Close request' }));
@@ -205,13 +205,11 @@ describe('App', () => {
       await screen.findByRole('button', { name: 'View request listed-request' })
     );
 
-    expect(window.location.search).toBe(
-      '?view=request-detail&requestId=listed-request'
-    );
+    expect(window.location.pathname).toBe('/requests/listed-request');
     expect(
       screen.queryByRole('region', { name: 'Work requests' })
     ).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Requests' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Requests' })).toHaveAttribute(
       'aria-current',
       'page'
     );
@@ -219,7 +217,7 @@ describe('App', () => {
       screen.getByRole('heading', { name: 'Request detail' })
     ).toHaveFocus();
     fireEvent.click(screen.getByRole('button', { name: 'Back to requests' }));
-    expect(window.location.search).toBe('?view=requests');
+    expect(window.location.pathname).toBe('/requests');
     expect(
       screen.getByRole('region', { name: 'Work requests' })
     ).toBeInTheDocument();
@@ -268,12 +266,68 @@ describe('App', () => {
     expect(new URLSearchParams(window.location.search).has('view')).toBe(false);
   });
 
+  it('links home and toggles the sidebar without navigating', () => {
+    render(<App />);
+    expect(screen.getByRole('link', { name: 'Omni Console' })).toHaveAttribute(
+      'href',
+      '/dashboard'
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }));
+    expect(
+      screen.getByRole('button', { name: 'Expand sidebar' })
+    ).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(screen.getByRole('button', { name: 'Expand sidebar' }));
+    expect(screen.getByRole('navigation')).toBeInTheDocument();
+  });
+
+  it('switches menu groups without leaving the current page and follows history', () => {
+    window.history.replaceState(null, '', '/requests');
+    render(<App />);
+    const operations = screen.getByRole('tab', {
+      name: 'Operations',
+      selected: true,
+    });
+    fireEvent.keyDown(operations, { key: 'ArrowRight' });
+    expect(
+      screen.getByRole('tab', { name: 'Data', selected: true })
+    ).toHaveFocus();
+    expect(screen.queryByRole('link', { name: 'Requests' })).toBeNull();
+    expect(window.location.pathname).toBe('/requests');
+    const explorer = screen.getByRole('link', { name: 'Dataset Explorer' });
+    expect(explorer).toHaveAttribute(
+      'href',
+      expect.stringContaining('/explorer')
+    );
+    explorer.focus();
+    fireEvent.click(explorer);
+    expect(explorer).toHaveFocus();
+    expect(explorer).toHaveAttribute('aria-current', 'page');
+    window.history.replaceState(null, '', '/requests');
+    fireEvent.popState(window);
+    expect(
+      screen.getByRole('tab', { name: 'Operations', selected: true })
+    ).toBeVisible();
+  });
+
+  it.each(['/requests/one/extra', '/requests/%E0%A4%A'])(
+    'opens the request list for a malformed detail path %s',
+    (path) => {
+      window.history.replaceState(null, '', path);
+      render(<App />);
+      expect(
+        screen.getByRole('region', { name: 'Work requests' })
+      ).toBeVisible();
+      expect(
+        screen.queryByRole('heading', { name: 'Request detail' })
+      ).toBeNull();
+    }
+  );
+
   it('follows browser history route changes and persists manual navigation', async () => {
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: 'Work Operations' }));
-    expect(new URLSearchParams(window.location.search).get('view')).toBe(
-      'work'
-    );
+    fireEvent.click(screen.getByRole('tab', { name: 'Operations' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Work Operations' }));
+    expect(window.location.pathname).toBe('/work');
     window.history.replaceState(
       null,
       '',
@@ -294,9 +348,10 @@ describe('App', () => {
     expect(
       screen.getByRole('heading', { name: 'Market Review' })
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: 'Market Review' })
-    ).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Market Review' })).toHaveAttribute(
+      'aria-current',
+      'page'
+    );
     expect(screen.getByText('Market breadth')).toBeInTheDocument();
     expect(screen.getByText('Data freshness')).toBeInTheDocument();
     expect(screen.getAllByLabelText('Loading widget')).toHaveLength(5);
@@ -336,9 +391,13 @@ describe('App', () => {
   ])('keeps %s reachable', (buttonName, expectedHeading) => {
     render(<App />);
 
-    fireEvent.click(screen.getByRole('button', { name: buttonName }));
+    const group = ['Dataset Explorer', 'SQL Console'].includes(buttonName)
+      ? 'Data'
+      : 'Operations';
+    fireEvent.click(screen.getByRole('tab', { name: group }));
+    fireEvent.click(screen.getByRole('link', { name: buttonName }));
 
-    expect(screen.getByRole('button', { name: buttonName })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: buttonName })).toHaveAttribute(
       'aria-current',
       'page'
     );
@@ -349,7 +408,8 @@ describe('App', () => {
 
   it('keeps an empty Dataset Explorer read-only while manual recovery is deferred', async () => {
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: 'Dataset Explorer' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Data' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Dataset Explorer' }));
 
     expect(
       await screen.findByText('No metadata partition found.')
@@ -362,12 +422,12 @@ describe('App', () => {
   it('returns to Market Review using the original dashboard route ID', () => {
     render(<App />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Dataset Explorer' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Market Review' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Data' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Dataset Explorer' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Market' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Market Review' }));
 
-    expect(new URLSearchParams(window.location.search).get('view')).toBe(
-      'dashboard'
-    );
+    expect(window.location.pathname).toBe('/dashboard');
     expect(
       screen.getByRole('heading', { name: 'Market Review' })
     ).toBeInTheDocument();

@@ -1,3 +1,4 @@
+import { PeriodPicker } from './PeriodPicker';
 import { useEffect, useMemo, useState } from 'react';
 import type {
   BackfillDraft,
@@ -430,6 +431,21 @@ export function BackfillCalendar({
             </details>
           </>
         )}
+        {!bySector && onBackfill && coverage && targetDefinitionId && (
+          <PeriodPicker
+            key={JSON.stringify(filter)}
+            month={month}
+            today={coverage.today}
+            scope={
+              groupMode && systemGroup
+                ? `${systemGroup.name} (${systemGroup.memberCount} securities)`
+                : `Level ${level} · ${
+                    filter.sectors.join(', ') || 'All sectors'
+                  }`
+            }
+            onReview={(from, to) => startBackfill(filter.sectors, from, to)}
+          />
+        )}
         <span className="calendar-scope">Coverage uses current listings</span>
         {!bySector && onBackfill && (
           <button
@@ -462,7 +478,14 @@ export function BackfillCalendar({
         </p>
       )}
       {!failed && !goalError && !coverage && (
-        <p role="status">
+        <p
+          role="status"
+          className={
+            !waitingForGroup && (goals === null || targetDefinitionId)
+              ? 'busy-indicator'
+              : undefined
+          }
+        >
           {waitingForGroup
             ? 'Chọn nhóm hệ thống để xem coverage.'
             : goals !== null && !targetDefinitionId
@@ -528,7 +551,10 @@ export function BackfillCalendar({
                 max={day.expected}
               />
               {!dayDetail && (
-                <p role="status">
+                <p
+                  role="status"
+                  className={dayResult?.error ? undefined : 'busy-indicator'}
+                >
                   {dayResult?.error
                     ? 'Job status unavailable.'
                     : 'Loading job status…'}

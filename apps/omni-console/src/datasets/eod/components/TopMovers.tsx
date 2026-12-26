@@ -136,7 +136,7 @@ function MoverList({
       {rows.length === 0 ? (
         <p className="muted">No {tab} for the effective date.</p>
       ) : (
-        <ol className="mover-list">
+        <ol className="mover-list max-h-64 overflow-y-auto" tabIndex={0} aria-label={tab}>
           {rows.map((row) => (
             <li key={row.code}>
               <strong>{row.code.toUpperCase()}</strong>

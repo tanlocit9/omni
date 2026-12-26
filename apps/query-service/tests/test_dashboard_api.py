@@ -382,12 +382,10 @@ async def test_freshness_does_not_mark_large_discovered_dataset_unavailable() ->
     )
 
     class LargeCatalog:
-        async def list_datasets(self):
-            return [{"name": "eod"}]
-
-        async def list_partitions(self, dataset: str, **_kwargs):
-            assert dataset == "eod"
-            return {"items": [manifest] * 1001}
+        async def dashboard_document(self, timeout):
+            return SimpleNamespace(
+                datasets=[SimpleNamespace(name="eod", partitions=[manifest] * 1001)]
+            )
 
     service = DashboardService(
         catalog=LargeCatalog(),
@@ -407,7 +405,7 @@ async def test_signal_history_discovers_only_matching_ready_exchanges() -> None:
     def manifest(exchange: str, strategy: str, timeframe: str, status: str = "READY"):
         return SimpleNamespace(
             status=status,
-            partition={
+            values={
                 "exchange": exchange,
                 "strategy": strategy,
                 "timeframe": timeframe,
@@ -417,19 +415,20 @@ async def test_signal_history_discovers_only_matching_ready_exchanges() -> None:
         )
 
     class SignalCatalog:
-        async def list_partitions(self, dataset: str, **_kwargs):
-            assert dataset == "signals"
-            return {
-                "items": [
-                    manifest("hose", "trend_momentum_v1", "1d"),
-                    manifest("hnx", "trend_momentum_v1", "1d"),
-                    manifest("upcom", "ichimoku_v1", "1d"),
-                    manifest("upcom", "trend_momentum_v1", "1h"),
-                ]
-            }
+        async def dashboard_document(self, timeout):
+            return SimpleNamespace(
+                dataset=lambda name: SimpleNamespace(
+                    partitions=[
+                        manifest("hose", "trend_momentum_v1", "1d"),
+                        manifest("hnx", "trend_momentum_v1", "1d"),
+                        manifest("upcom", "ichimoku_v1", "1d"),
+                        manifest("upcom", "trend_momentum_v1", "1h"),
+                    ]
+                )
+            )
 
     class CapturingResolver:
-        async def resolve_many(self, refs):
+        async def resolve_many(self, refs, *, document):
             ref = refs[0]
             assert ref.partition["exchange"] == "hnx"
             raise ManifestNotFoundError(ref.dataset, ref.partition)
@@ -448,13 +447,13 @@ async def test_signal_history_discovers_only_matching_ready_exchanges() -> None:
 @pytest.mark.asyncio
 async def test_signal_history_maps_missing_ready_manifest_to_unavailable() -> None:
     class MissingManifestResolver:
-        async def resolve_many(self, refs):
+        async def resolve_many(self, refs, *, document):
             ref = refs[0]
             raise ManifestNotFoundError(ref.dataset, ref.partition)
 
     manifest = SimpleNamespace(
         status="READY",
-        partition={
+        values={
             "exchange": "hose",
             "strategy": "trend_momentum_v1",
             "timeframe": "1d",
@@ -463,9 +462,10 @@ async def test_signal_history_maps_missing_ready_manifest_to_unavailable() -> No
     )
 
     class SignalCatalog:
-        async def list_partitions(self, dataset: str, **_kwargs):
-            assert dataset == "signals"
-            return {"items": [manifest]}
+        async def dashboard_document(self, timeout):
+            return SimpleNamespace(
+                dataset=lambda name: SimpleNamespace(partitions=[manifest])
+            )
 
     service = DashboardService(
         catalog=SignalCatalog(),

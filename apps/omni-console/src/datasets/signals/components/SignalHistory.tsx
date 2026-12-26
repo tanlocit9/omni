@@ -140,7 +140,12 @@ export function SignalHistory({ definition }: DatasetWidgetProps) {
         </form>
       }
       renderReady={(data) => (
-        <div className="signal-history-table-wrap">
+        <div
+          className="signal-history-table-wrap max-h-72 overflow-y-auto"
+          tabIndex={0}
+          role="region"
+          aria-label="Signal history results"
+        >
           <table className="signal-history-table">
             <thead>
               <tr>

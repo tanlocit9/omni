@@ -1,4 +1,6 @@
+import asyncio
 from pathlib import Path
+from unittest.mock import AsyncMock
 
 import pytest
 from py_common.storage.global_metadata import (
@@ -12,10 +14,37 @@ from py_common.storage.global_metadata import (
 
 from app.models import DatasetRef
 from app.settings import QueryServiceSettings
-from app.storage import DatasetResolver
+from app.storage import DatasetCatalogService, DatasetResolver
 
 HASH = "sha256:" + "a" * 64
 SCHEMA_HASH = "sha256:" + "b" * 64
+
+
+@pytest.mark.asyncio
+async def test_dashboard_shares_in_flight_read_without_reusing_completed_document():
+    ready = asyncio.Event()
+    finish = asyncio.Event()
+    document = object()
+
+    async def read():
+        ready.set()
+        await finish.wait()
+        return document
+
+    reader = AsyncMock()
+    reader.read.side_effect = read
+    catalog = DatasetCatalogService(reader)
+    first = asyncio.create_task(catalog.dashboard_document(1))
+    await ready.wait()
+    second = asyncio.create_task(catalog.dashboard_document(1))
+    first.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await first
+    finish.set()
+    assert await second is document
+    reader.read.assert_awaited_once()
+    assert await catalog.dashboard_document(1) is document
+    assert reader.read.await_count == 2
 
 
 def test_postgres_services_share_the_query_readiness_reader():

@@ -6,7 +6,12 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
+import pandas as pd
 from py_common.storage.exceptions import ManifestNotFoundError
+from py_common.storage.global_metadata import (
+    GlobalMetadataDocument,
+    GlobalPartitionMetadata,
+)
 
 from app.executor import DuckDBExecutor
 from app.models import DatasetRef
@@ -60,21 +65,22 @@ class DashboardService:
         self._resolver = resolver
         self._executor = executor
         self._settings = settings
+        self._eod_reads: dict[str, asyncio.Task[DashboardSnapshot]] = {}
 
     @property
     def max_movers(self) -> int:
         return self._settings.dashboard_max_movers
 
     async def freshness(self) -> dict[str, Any]:
-        datasets = await self._catalog.list_datasets()
+        datasets = (await self._dashboard_document()).datasets
         if len(datasets) > self._settings.dashboard_max_datasets:
             raise DashboardUnavailableError(
                 "Dataset catalog exceeds dashboard freshness bounds"
             )
         items: list[dict[str, Any]] = []
         for dataset in datasets:
-            name = str(dataset["name"])
-            manifests = await self._list_partitions(name)
+            name = dataset.name
+            manifests = dataset.partitions
             if not manifests:
                 items.append({"dataset": name, "status": "UNAVAILABLE"})
                 continue
@@ -96,11 +102,40 @@ class DashboardService:
         if normalized_exchange not in _ALLOWED_EXCHANGES:
             raise ValueError(f"Unsupported exchange: {exchange}")
 
+        task = self._eod_reads.get(normalized_exchange)
+        if task is None or task.done():
+            task = asyncio.create_task(self._bounded_eod_snapshot(normalized_exchange))
+            self._eod_reads[normalized_exchange] = task
+            task.add_done_callback(
+                lambda completed: self._clear_eod_read(normalized_exchange, completed)
+            )
+        return await asyncio.shield(task)
+
+    def _clear_eod_read(
+        self, exchange: str, task: asyncio.Task[DashboardSnapshot]
+    ) -> None:
+        if self._eod_reads.get(exchange) is task:
+            del self._eod_reads[exchange]
+        if not task.cancelled():
+            task.exception()
+
+    async def _bounded_eod_snapshot(self, exchange: str) -> DashboardSnapshot:
+        try:
+            async with asyncio.timeout(50):
+                return await self._load_eod_snapshot(exchange)
+        except TimeoutError as exc:
+            raise DashboardUnavailableError(
+                "EOD dashboard exceeded its request budget"
+            ) from exc
+
+    async def _load_eod_snapshot(self, normalized_exchange: str) -> DashboardSnapshot:
+        document = await self._dashboard_document()
         manifests = [
             item
-            for item in await self._list_partitions("eod")
-            if item.partition.get("exchange", "").upper() == normalized_exchange
-            and item.partition.get("code")
+            for item in self._partitions(document, "eod")
+            if item.status == "READY"
+            and item.values.get("exchange", "").upper() == normalized_exchange
+            and item.values.get("code")
         ]
         if not manifests:
             raise DashboardUnavailableError(
@@ -121,14 +156,45 @@ class DashboardService:
             )
 
         refs = [
-            DatasetRef(dataset="eod", partition=item.partition) for item in manifests
+            DatasetRef(
+                dataset="eod", partition=item.values, data_version=item.dataVersion
+            )
+            for item in manifests
         ]
-        resolved = await self._resolver.resolve_many(refs)
+        paths: list[str] = []
+        frames = []
+        try:
+            async with asyncio.timeout(self._settings.query_timeout_seconds):
+                resolved = await self._resolver.resolve_metadata_many(
+                    refs, document=document
+                )
+                for source in resolved:
+                    loaded = await self._resolver.load_resolved("eod", source)
+                    if loaded.frame is None:
+                        paths.extend(loaded.paths)
+                    else:
+                        frame = (
+                            loaded.frame.loc[:, ["date", "close"]]
+                            .dropna(subset=["date"])
+                            .sort_values("date")
+                            .tail(2)
+                        )
+                        code = source.manifest.values["code"]
+                        frames.append(frame.assign(filename=f"{code}.parquet"))
+        except TimeoutError as exc:
+            raise DashboardUnavailableError(
+                "EOD dashboard source read timed out"
+            ) from exc
+        if frames and paths:
+            raise DashboardUnavailableError(
+                "EOD market source mixes incompatible storage modes"
+            )
         combined = ResolvedDataset(
             view_name="eod_market",
             manifest=manifests[0],
-            paths=[path for item in resolved for path in item.paths],
+            paths=paths,
             include_filename=True,
+            frame=pd.concat(frames, ignore_index=True) if frames else None,
         )
         sql = validate_read_only_sql(
             """
@@ -169,15 +235,16 @@ class DashboardService:
             raise DashboardUnavailableError(
                 "EOD dashboard query exceeded the configured timeout"
             ) from exc
+        except asyncio.CancelledError:
+            self._executor.cancel(query_id)
+            raise
         if not payload.rows:
             raise DashboardUnavailableError("EOD source contains no market rows")
         effective_date = str(payload.rows[0]["price_date"])
         return DashboardSnapshot(
             effective_data_date=effective_date,
             generated_at=max(item.generatedAt for item in manifests),
-            data_versions={
-                item.partition["code"]: item.dataVersion for item in manifests
-            },
+            data_versions={item.values["code"]: item.dataVersion for item in manifests},
             rows=payload.rows,
             truncated=payload.truncated,
         )
@@ -193,14 +260,16 @@ class DashboardService:
             "timeframe": "1d",
             "exchange": normalized_exchange.lower(),
         }
+        document = await self._dashboard_document()
         try:
             resolved = (
-                await self._resolver.resolve_many(
+                await self._resolve_signal(
                     [
                         DatasetRef(
                             dataset="signals", partition=partition, alias="signals_feed"
                         )
-                    ]
+                    ],
+                    document=document,
                 )
             )[0]
         except (FileNotFoundError, ManifestNotFoundError, ValueError) as exc:
@@ -228,9 +297,7 @@ class DashboardService:
             """,
             {"signals_feed"},
         )
-        payload = await self._executor.execute(
-            str(uuid.uuid4()), sql, [resolved], {}, limit
-        )
+        payload = await self._execute_signal(sql, resolved, {}, limit)
         if not payload.rows:
             raise DashboardUnavailableError("Ichimoku signal source contains no rows")
         return DashboardSnapshot(
@@ -249,16 +316,17 @@ class DashboardService:
         limit: int,
     ) -> DashboardSnapshot:
         partition_strategy = strategy.lower()
+        document = await self._dashboard_document()
         manifests = [
             item
-            for item in await self._list_partitions("signals")
+            for item in self._partitions(document, "signals")
             if item.status == "READY"
-            and item.partition.get("strategy") == partition_strategy
-            and item.partition.get("timeframe") == "1d"
-            and item.partition.get("exchange", "").upper() in _ALLOWED_EXCHANGES
+            and item.values.get("strategy") == partition_strategy
+            and item.values.get("timeframe") == "1d"
+            and item.values.get("exchange", "").upper() in _ALLOWED_EXCHANGES
         ]
         available_exchanges = tuple(
-            sorted({item.partition["exchange"].upper() for item in manifests})
+            sorted({item.values["exchange"].upper() for item in manifests})
         )
         if not available_exchanges:
             raise DashboardUnavailableError(
@@ -272,19 +340,20 @@ class DashboardService:
         manifest = next(
             item
             for item in manifests
-            if item.partition["exchange"].upper() == normalized_exchange
+            if item.values["exchange"].upper() == normalized_exchange
         )
         try:
             resolved = (
-                await self._resolver.resolve_many(
+                await self._resolve_signal(
                     [
                         DatasetRef(
                             dataset="signals",
-                            partition=manifest.partition,
+                            partition=manifest.values,
                             data_version=manifest.dataVersion,
                             alias="signal_history",
                         )
-                    ]
+                    ],
+                    document=document,
                 )
             )[0]
         except (FileNotFoundError, ManifestNotFoundError, ValueError) as exc:
@@ -323,9 +392,7 @@ class DashboardService:
             if normalized_symbol
             else {}
         )
-        payload = await self._executor.execute(
-            str(uuid.uuid4()), sql, [resolved], parameters, limit
-        )
+        payload = await self._execute_signal(sql, resolved, parameters, limit)
         return DashboardSnapshot(
             effective_data_date=(
                 max(str(row["signal_date"]) for row in payload.rows)
@@ -340,17 +407,53 @@ class DashboardService:
             selected_exchange=normalized_exchange,
         )
 
-    async def _list_partitions(self, dataset: str) -> list[Any]:
-        page = await self._catalog.list_partitions(
-            dataset,
-            limit=self._settings.dashboard_max_partitions + 1,
-        )
-        items = page.get("items")
-        if not isinstance(items, list):
+    async def _resolve_signal(
+        self, refs: list[DatasetRef], *, document: GlobalMetadataDocument
+    ) -> list[ResolvedDataset]:
+        try:
+            async with asyncio.timeout(min(self._settings.query_timeout_seconds, 12)):
+                return await self._resolver.resolve_many(refs, document=document)
+        except TimeoutError as exc:
             raise DashboardUnavailableError(
-                f"Invalid metadata partition page for {dataset}"
+                "Dashboard signal source read timed out"
+            ) from exc
+
+    async def _execute_signal(
+        self,
+        sql: str,
+        resolved: ResolvedDataset,
+        parameters: dict[str, Any],
+        limit: int,
+    ):
+        query_id = str(uuid.uuid4())
+        try:
+            async with asyncio.timeout(min(self._settings.query_timeout_seconds, 12)):
+                return await self._executor.execute(
+                    query_id, sql, [resolved], parameters, limit
+                )
+        except TimeoutError as exc:
+            self._executor.cancel(query_id)
+            raise DashboardUnavailableError("Dashboard signal query timed out") from exc
+        except asyncio.CancelledError:
+            self._executor.cancel(query_id)
+            raise
+
+    async def _dashboard_document(self) -> GlobalMetadataDocument:
+        try:
+            return await self._catalog.dashboard_document(
+                min(self._settings.query_timeout_seconds, 25)
             )
-        return items
+        except TimeoutError as exc:
+            raise DashboardUnavailableError(
+                "Dashboard readiness read timed out"
+            ) from exc
+
+    @staticmethod
+    def _partitions(
+        document: GlobalMetadataDocument, dataset: str
+    ) -> list[GlobalPartitionMetadata]:
+        section = document.dataset(dataset)
+        return section.partitions if section is not None else []
 
 
 def _manifest_effective_date(manifest: Any) -> str | None:

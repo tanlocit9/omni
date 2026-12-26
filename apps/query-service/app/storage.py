@@ -11,6 +11,7 @@ from py_common.storage.adapters import create_minio_client
 from py_common.storage.adapters.minio import MinioStorageAdapter
 from py_common.storage.global_metadata import (
     GlobalDatasetMetadata,
+    GlobalMetadataDocument,
     GlobalMetadataReader,
     GlobalPartitionMetadata,
 )
@@ -51,17 +52,20 @@ class DatasetResolver:
         self._parquet_storage = parquet_storage
         self._stat_version = stat_version
 
-    async def resolve_many(self, refs: list[DatasetRef]) -> list[ResolvedDataset]:
-        resolved = await self.resolve_metadata_many(refs)
+    async def resolve_many(
+        self, refs: list[DatasetRef], *, document: GlobalMetadataDocument | None = None
+    ) -> list[ResolvedDataset]:
+        resolved = await self.resolve_metadata_many(refs, document=document)
         return [
             await self.load_resolved(ref.dataset, item)
             for ref, item in zip(refs, resolved, strict=True)
         ]
 
     async def resolve_metadata_many(
-        self, refs: list[DatasetRef]
+        self, refs: list[DatasetRef], *, document: GlobalMetadataDocument | None = None
     ) -> list[ResolvedDataset]:
-        document = await self._reader.read()
+        if document is None:
+            document = await self._reader.read()
         resolved = []
         for ref in refs:
             manifest = document.resolve(ref.dataset, ref.partition)
@@ -166,6 +170,22 @@ class DatasetCatalogService:
 
     def __init__(self, reader: GlobalMetadataReader) -> None:
         self._reader = reader
+        self._dashboard_read: asyncio.Task[GlobalMetadataDocument] | None = None
+
+    async def dashboard_document(self, timeout: float) -> GlobalMetadataDocument:
+        # Share the current read across widgets without retaining old READY data.
+        if self._dashboard_read is None or self._dashboard_read.done():
+            self._dashboard_read = asyncio.create_task(
+                asyncio.wait_for(self._reader.read(), timeout=timeout)
+            )
+            self._dashboard_read.add_done_callback(self._clear_dashboard_read)
+        return await asyncio.shield(self._dashboard_read)
+
+    def _clear_dashboard_read(self, task: asyncio.Task[GlobalMetadataDocument]) -> None:
+        if self._dashboard_read is task:
+            self._dashboard_read = None
+        if not task.cancelled():
+            task.exception()
 
     async def list_datasets(self) -> list[dict[str, Any]]:
         document = await self._reader.read()

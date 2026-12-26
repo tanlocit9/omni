@@ -76,7 +76,11 @@ export function LatestSignalFeed({ definition }: DatasetWidgetProps) {
         </div>
       }
       renderReady={(data) => (
-        <ol className="signal-list">
+        <ol
+          className="signal-list max-h-64 overflow-y-auto"
+          tabIndex={0}
+          aria-label="Ichimoku symbols"
+        >
           {data.signals.map((item) => (
             <li key={item.code}>
               <div>

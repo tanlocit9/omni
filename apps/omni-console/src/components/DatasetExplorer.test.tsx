@@ -197,6 +197,50 @@ it('distinguishes an unavailable catalog from empty metadata', async () => {
   ).not.toBeInTheDocument();
 });
 
+it('restarts at the first page when filter or sort changes after a preview', async () => {
+  catalog();
+  vi.mocked(getDatasetPartitionPage).mockResolvedValue({
+    items: [partition('A')],
+    offset: 0,
+    limit: 500,
+    total: 1,
+  });
+  vi.mocked(submitQuery).mockResolvedValue('query-one');
+  vi.mocked(waitForQuery).mockResolvedValue(succeeded());
+  vi.mocked(getJsonResult).mockResolvedValue({
+    columns: ['close'],
+    rows: Array.from({ length: 100 }, (_, i) => ({ close: 1000 + i })),
+    rowCount: 100,
+    truncated: false,
+    dataVersions: { eod: 'version-A' },
+  });
+  render(<DatasetExplorer onSelect={vi.fn()} />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Preview' }));
+  await screen.findByText('1099');
+  fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+  await screen.findByText('Page 2');
+  fireEvent.change(screen.getByRole('textbox', { name: 'SQL filter' }), {
+    target: { value: 'close > 42' },
+  });
+  fireEvent.change(screen.getByRole('combobox', { name: 'Sort column' }), {
+    target: { value: 'close' },
+  });
+  expect(screen.getByRole('status')).toHaveTextContent(
+    'Preview to load the first page'
+  );
+  expect(screen.queryByText('1099')).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+  fireEvent.click(screen.getByRole('button', { name: 'Preview' }));
+  await screen.findByText('1099');
+  expect(submitQuery).toHaveBeenLastCalledWith(
+    'SELECT * FROM "eod" WHERE close > 42 ORDER BY "close" ASC LIMIT 100 OFFSET 0',
+    expect.any(Array),
+    100
+  );
+  expect(screen.getByText('Page 1')).toBeVisible();
+});
+
 it('keeps catalog controls usable when a partition filter returns to All', async () => {
   catalog();
   vi.mocked(getDatasetPartitionPage).mockResolvedValue({

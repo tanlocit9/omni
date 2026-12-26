@@ -41,9 +41,16 @@ export function DatasetExplorer({ onSelect, onOpenWork }: Props) {
   const [filter, setFilter] = useState('');
   const [sortColumn, setSortColumn] = useState('');
   const [sortDirection, setSortDirection] = useState<'ASC' | 'DESC'>('ASC');
-  const [page, setPage] = useState(0);
-  const [result, setResult] = useState<QueryResult | null>(null);
+  const [previewPage, setPreviewPage] = useState<{
+    sql: string;
+    page: number;
+    result: QueryResult;
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [previewFailure, setPreviewFailure] = useState<{
+    sql: string;
+    message: string;
+  } | null>(null);
   const [loading, setLoading] = useState(false);
   const [previewing, setPreviewing] = useState(false);
   const [partitionTotal, setPartitionTotal] = useState(0);
@@ -77,9 +84,9 @@ export function DatasetExplorer({ onSelect, onOpenWork }: Props) {
     onSelect(null);
     setPartitions([]);
     setPartitionTotal(0);
-    setResult(null);
+    setPreviewPage(null);
+    setPreviewFailure(null);
     setPreviewing(false);
-    setPage(0);
     setFilter('');
     setSortColumn('');
     setError(null);
@@ -143,12 +150,26 @@ export function DatasetExplorer({ onSelect, onOpenWork }: Props) {
   );
 
   const selectedDataset = datasets.find((item) => item.name === dataset);
+  const alias = manifest?.dataset.replaceAll('-', '_').replaceAll('.', '_');
+  const where = filter.trim() ? ` WHERE ${filter.trim()}` : '';
+  const order = sortColumn
+    ? ` ORDER BY ${quoteIdentifier(sortColumn)} ${sortDirection}`
+    : '';
+  const previewSql = alias
+    ? `SELECT * FROM ${quoteIdentifier(alias)}${where}${order}`
+    : null;
+  const appliedPage = previewPage?.sql === previewSql ? previewPage : null;
+  const result = appliedPage?.result ?? null;
+  const page = appliedPage?.page ?? 0;
+  const visibleError =
+    error ??
+    (previewFailure?.sql === previewSql ? previewFailure.message : null);
 
   function selectPartition(next: Record<string, string>) {
     selectionEpoch.current += 1;
-    setResult(null);
+    setPreviewPage(null);
+    setPreviewFailure(null);
     setPreviewing(false);
-    setPage(0);
     setSortColumn('');
     setFilter('');
     setPartitionFilter(next);
@@ -161,19 +182,13 @@ export function DatasetExplorer({ onSelect, onOpenWork }: Props) {
     onSelect(selected ?? null);
   }
 
-  async function preview(nextPage = page) {
-    if (!manifest) return;
+  async function preview(nextPage: number) {
+    if (!manifest || !previewSql) return;
     const epoch = selectionEpoch.current;
     setPreviewing(true);
     setError(null);
-    const alias = manifest.dataset.replaceAll('-', '_').replaceAll('.', '_');
-    const where = filter.trim() ? ` WHERE ${filter.trim()}` : '';
-    const order = sortColumn
-      ? ` ORDER BY ${quoteIdentifier(sortColumn)} ${sortDirection}`
-      : '';
-    const sql = `SELECT * FROM ${quoteIdentifier(
-      alias
-    )}${where}${order} LIMIT ${pageSize} OFFSET ${nextPage * pageSize}`;
+    setPreviewFailure(null);
+    const sql = `${previewSql} LIMIT ${pageSize} OFFSET ${nextPage * pageSize}`;
     try {
       const queryId = await submitQuery(
         sql,
@@ -192,11 +207,13 @@ export function DatasetExplorer({ onSelect, onOpenWork }: Props) {
         throw new Error(status.error ?? status.state);
       const nextResult = await getJsonResult(queryId);
       if (selectionEpoch.current !== epoch) return;
-      setResult(nextResult);
-      setPage(nextPage);
+      setPreviewPage({ sql: previewSql, page: nextPage, result: nextResult });
     } catch (reason) {
       if (selectionEpoch.current === epoch)
-        setError(reason instanceof Error ? reason.message : 'Preview failed');
+        setPreviewFailure({
+          sql: previewSql,
+          message: reason instanceof Error ? reason.message : 'Preview failed',
+        });
     } finally {
       if (selectionEpoch.current === epoch) setPreviewing(false);
     }
@@ -257,7 +274,11 @@ export function DatasetExplorer({ onSelect, onOpenWork }: Props) {
             )}
           </div>
         )}
-        {error && <div className="error-banner">{error}</div>}
+        {visibleError && (
+          <div role="alert" className="error-banner">
+            {visibleError}
+          </div>
+        )}
         {(loading || previewing) && (
           <div className="loading-line">Loading…</div>
         )}
@@ -403,6 +424,7 @@ export function DatasetExplorer({ onSelect, onOpenWork }: Props) {
                 onChange={(event) => setFilter(event.target.value)}
               />
               <select
+                aria-label="Sort column"
                 value={sortColumn}
                 onChange={(event) => setSortColumn(event.target.value)}
               >
@@ -427,6 +449,11 @@ export function DatasetExplorer({ onSelect, onOpenWork }: Props) {
                 Preview
               </button>
             </div>
+            {previewPage && !appliedPage && (
+              <p role="status">
+                Filter or sort changed. Preview to load the first page.
+              </p>
+            )}
             <ResultTable result={result} />
             <div className="pager">
               <button

@@ -13,6 +13,7 @@ from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+import httpx
 import pandas as pd
 from py_common.config.models import KafkaSettings, MinioSettings
 from py_common.messaging import atomic_work as atomic_contract
@@ -57,6 +58,14 @@ class FixtureProvider:
             raise TimeoutError(
                 "Fixture provider ReadTimeout before any canonical write"
             )
+        if self.control and (self.control / "rate-limit-stock").exists():
+            httpx.Response(
+                429,
+                headers={"Retry-After": "30"},
+                request=httpx.Request(
+                    "GET", "https://provider.invalid/v4/stock_prices"
+                ),
+            ).raise_for_status()
         today = self.business_date or datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).date()
         revised = self.control and (self.control / "second-generation").exists()
         rows = 180

@@ -189,6 +189,12 @@ nx run ingestor:lint
 nx run ingestor:format
 ```
 
+The VNDirect HTTP fixture returns `429 Too Many Requests` with
+`Retry-After: 30`. It checks that an atomic EOD fetch publishes a terminal
+error without writing Parquet, registering output, or advancing the offset.
+The P14 fixture can inject the same response with its `rate-limit-stock`
+control. This fixture exercises a provider failure after dispatch.
+
 The real object-storage publication gate requires the healthy MinIO service from
 [`docker-compose.infra.yaml`](../../docker-compose.infra.yaml). It creates and
 removes an isolated bucket and verifies exact Parquet identity, immutable manifest

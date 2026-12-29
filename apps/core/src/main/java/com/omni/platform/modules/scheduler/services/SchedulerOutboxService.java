@@ -316,6 +316,26 @@ public class SchedulerOutboxService implements ClaimableOutboxStore<SchedulerOut
             String instanceId,
             Duration leaseDuration,
             Map<DatasetRef, String> approvedInputVersions) {
+        return claimEligible(messageId, now, instanceId, leaseDuration, approvedInputVersions, false);
+    }
+
+    @Transactional
+    public SchedulerOutboxClaim claimMarketStructure(
+            UUID messageId,
+            Instant now,
+            String instanceId,
+            Duration leaseDuration,
+            Map<DatasetRef, String> approvedInputVersions) {
+        return claimEligible(messageId, now, instanceId, leaseDuration, approvedInputVersions, true);
+    }
+
+    private SchedulerOutboxClaim claimEligible(
+            UUID messageId,
+            Instant now,
+            String instanceId,
+            Duration leaseDuration,
+            Map<DatasetRef, String> approvedInputVersions,
+            boolean marketStructure) {
         SchedulerOutboxMessage message = repository.findById(messageId).orElse(null);
         if (message == null || message.getStatus() != SchedulerOutboxMessage.Status.PENDING) {
             return null;
@@ -323,7 +343,9 @@ public class SchedulerOutboxService implements ClaimableOutboxStore<SchedulerOut
         JobExecutionHistory work =
                 candidateExecution(message, parseCandidatePayload(message), true);
         SchedulerOutboxClaim claim =
-                repository.claimEligible(messageId, now, instanceId, leaseDuration);
+                marketStructure
+                        ? repository.claimMarketStructure(messageId, now, instanceId, leaseDuration)
+                        : repository.claimEligible(messageId, now, instanceId, leaseDuration);
         if (claim != null && !approvedInputVersions.isEmpty())
             persistApprovedInputs(work, approvedInputVersions);
         if (claim != null && storageHeads != null) storageHeads.freeze(work.getId());

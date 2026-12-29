@@ -5,6 +5,7 @@ from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.responses import JSONResponse
 from py_common.runtime import create_fastapi_app, run_asgi_app
 from py_common.storage.exceptions import StorageError
+from py_common.storage.output_readiness import PostgresMetadataReader
 from py_common.storage.parquet import ParquetStorage
 from py_common.storage.ports import StorageProviderInfo
 from py_common.storage.providers import StorageProvider
@@ -14,6 +15,7 @@ from pydantic import ValidationError
 from app.indicators.handler import IndicatorJobHandler
 from app.indicators.kafka import IndicatorKafkaService
 from app.indicators.messages import IndicatorJobMessage
+from app.market_structure.kafka import MarketStructureKafkaService
 from app.metadata.handler import MetadataSyncJobHandler
 from app.metadata.kafka import MetadataSyncKafkaService
 from app.sector_transition.handler import SectorTransitionJobHandler
@@ -142,6 +144,13 @@ async def startup_event(app: FastAPI) -> None:
         app.state.parquet_storage,
     )
     _logger.info("Analyzer storage providers validated")
+    if settings.market_structure_kafka_enabled:
+        if not isinstance(metadata_reader, PostgresMetadataReader):
+            raise ValueError("Market Structure requires PostgreSQL readiness")
+        app.state.market_structure_kafka_service = MarketStructureKafkaService(
+            settings, metadata_reader, app.state.parquet_storage
+        )
+        await app.state.market_structure_kafka_service.start()
     if settings.indicator_kafka_enabled:
         app.state.indicator_kafka_service = IndicatorKafkaService(
             settings,
@@ -237,6 +246,8 @@ async def startup_event(app: FastAPI) -> None:
 
 async def shutdown_event(app: FastAPI) -> None:
     _logger.info("Shutting down Analyzer service...")
+    if hasattr(app.state, "market_structure_kafka_service"):
+        await app.state.market_structure_kafka_service.stop()
     if hasattr(app.state, "indicator_kafka_service"):
         await app.state.indicator_kafka_service.stop()
     if hasattr(app.state, "metadata_sync_kafka_service"):

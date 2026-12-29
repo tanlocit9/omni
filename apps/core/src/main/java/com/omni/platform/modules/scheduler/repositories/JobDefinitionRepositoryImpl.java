@@ -41,6 +41,7 @@ public class JobDefinitionRepositoryImpl implements JobDefinitionClaimRepository
                 SELECT id, next_run
                 FROM job_definitions
                 WHERE is_active = TRUE AND schedule_enabled = TRUE
+                AND job_type <> 'PRECOMPUTE_MARKET_STRUCTURE'
                 AND (next_run <= :now OR next_run IS NULL)
                 AND (claim_until IS NULL OR claim_until <= :now)
                 %s
@@ -106,6 +107,7 @@ public class JobDefinitionRepositoryImpl implements JobDefinitionClaimRepository
                 FROM job_definitions
                 WHERE id = :jobDefinitionId
                 AND is_active = TRUE
+                AND job_type <> 'PRECOMPUTE_MARKET_STRUCTURE'
                 AND (claim_until IS NULL OR claim_until <= :now)
                 FOR UPDATE SKIP LOCKED
                 """)

@@ -18,7 +18,17 @@ def build_publication_frame(
     current: ApprovedMarketStructureInput, prior: ApprovedMarketStructureInput
 ) -> pd.DataFrame | None:
     """Materialize one exact-date row from the two explicitly approved EOD roles."""
-    if len(current.approved_eod_versions) != 1 or len(prior.approved_eod_versions) != 1:
+    if (
+        not current.approved_eod_versions
+        or not prior.approved_eod_versions
+        or len(set(prior.approved_eod_versions)) != len(prior.approved_eod_versions)
+        or any(
+            len(version.covered_dates) != 1
+            for version in prior.approved_eod_versions[1:]
+        )
+        or not set(current.approved_eod_versions[1:])
+        <= set(prior.approved_eod_versions)
+    ):
         return None
 
     current_version = current.approved_eod_versions[0]
@@ -32,12 +42,21 @@ def build_publication_frame(
         candidate is None
         or (candidate.exchange.lower(), candidate.code.lower()) != partition
         or candidate.eod_data_version != current_version.data_version
-        or set(candidate.input_versions) != {current_version, prior_version}
+        or set(candidate.input_versions)
+        != {*current.approved_eod_versions, *prior.approved_eod_versions}
     ):
         return None
 
     observations = dumps(
-        [asdict(observation) for observation in candidate.observations],
+        [
+            {
+                key: value
+                for key, value in asdict(observation).items()
+                if value is not None
+                or key not in {"toward_zone", "previous_session_date"}
+            }
+            for observation in candidate.observations
+        ],
         default=date.isoformat,
         sort_keys=True,
         separators=(",", ":"),
@@ -45,7 +64,7 @@ def build_publication_frame(
     )
     prior_at = prior.run.research_input.cutoff.as_of_at.astimezone(UTC)
     exchange, code = partition
-    return pd.DataFrame(
+    result = pd.DataFrame(
         {
             "date": [candidate.date],
             "as_of_at": pd.array([candidate.as_of_at], dtype="datetime64[us, UTC]"),
@@ -69,3 +88,14 @@ def build_publication_frame(
             "observations_json": [observations],
         }
     )
+    if len(current.approved_eod_versions) > 1:
+        previous_bar = prior.run.research_input.visible_bars[-1]
+        result["eod_history_mode"] = "PREVIOUS_SNAPSHOT"
+        result["previous_session_date"] = previous_bar.business_date.isoformat()
+    if len(prior.approved_eod_versions) > 1:
+        result["correction_eod_data_versions"] = dumps(
+            sorted(
+                {version.data_version for version in prior.approved_eod_versions[1:]}
+            )
+        )
+    return result

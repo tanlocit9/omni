@@ -113,3 +113,28 @@ def test_complete_confirmed_lineage_survives_parquet_in_strict_snapshot_mode():
     assert {
         item.partition.get("strategy") for item in inputs if item.dataset == "signals"
     } == {"trend_momentum_v1", "ichimoku_v1"}
+
+
+@pytest.mark.parametrize(
+    "corrections", [None, '["sha256:' + "c" * 64 + '"]', "{}", "[null]"]
+)
+def test_market_structure_correction_lineage_is_additive_and_validated(corrections):
+    frame = pd.DataFrame(
+        [
+            {
+                "eod_data_version": "sha256:" + "a" * 64,
+                "prior_eod_data_version": "sha256:" + "b" * 64,
+                "correction_eod_data_versions": corrections,
+            }
+        ]
+    )
+    partition = {"exchange": "hose", "code": "acb"}
+    if corrections in {"{}", "[null]"}:
+        with pytest.raises(ManifestInvalidError):
+            extract_output_lineage("market-structure", frame, partition)
+    else:
+        inputs = extract_output_lineage("market-structure", frame, partition)
+        versions = {item.dataVersion for item in inputs}
+        assert versions == {
+            "sha256:" + c * 64 for c in ("ab" if corrections is None else "abc")
+        }

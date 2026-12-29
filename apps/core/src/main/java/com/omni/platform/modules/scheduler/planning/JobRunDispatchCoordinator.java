@@ -140,6 +140,22 @@ public class JobRunDispatchCoordinator {
         }
     }
 
+    public Batch loadMarketStructure(Instant now, int budget) {
+        if (budget < 1 || budget > 100)
+            throw new IllegalArgumentException("Dispatch budget must be 1..100");
+        return new Batch(
+                Mode.MARKET_STRUCTURE,
+                store.findMarketStructureCandidates(now, budget * CANDIDATE_MULTIPLIER));
+    }
+
+    public SchedulerOutboxClaim claimMarketStructure(
+            PlannedCandidate candidate, Instant now, String owner, Duration lease,
+            Map<DatasetRef, String> approved) {
+        if (candidate.selection() == null) return null;
+        return store.claimMarketStructure(
+                candidate.selection(), candidate.candidate().messageId(), now, owner, lease, approved);
+    }
+
     /** Primary quotas first, then bounded round-robin overflow to reuse slots lost to WAIT/BLOCKED/races. */
     private static void weave(List<Group> groups, List<PlannedCandidate> result, boolean primary) {
         for (int round = 0; round < 400; round++) {
@@ -194,6 +210,7 @@ public class JobRunDispatchCoordinator {
         PLANNED,
         FALLBACK,
         FAILED,
-        DISABLED
+        DISABLED,
+        MARKET_STRUCTURE
     }
 }

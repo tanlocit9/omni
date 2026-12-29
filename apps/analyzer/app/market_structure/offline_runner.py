@@ -1,6 +1,7 @@
 """Run the Market Structure foundation against one pinned in-memory fixture."""
 
 import json
+from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from datetime import UTC, date, datetime, time
 from hashlib import sha256
@@ -54,9 +55,31 @@ def run_offline(
     fixture: OfflineFixture,
     manifest: FixtureManifest,
     cutoff: ResearchCutoff,
+    *,
+    allow_disjoint_versions: bool = False,
 ) -> ResearchRun:
     """Assemble the as-of input from the same records validated by the digest."""
     manifest.verify_content(fixture.canonical_bytes())
+    return _assemble_run(
+        fixture, manifest, cutoff, allow_disjoint_versions=allow_disjoint_versions
+    )
+
+
+def bind_offline_fixture(
+    fixture: OfflineFixture, manifest: FixtureManifest
+) -> Callable[[ResearchCutoff], ResearchRun]:
+    """Validate one immutable fixture once for a sequence of in-process cuts."""
+    manifest.verify_content(fixture.canonical_bytes())
+    return lambda cutoff: _assemble_run(fixture, manifest, cutoff)
+
+
+def _assemble_run(
+    fixture: OfflineFixture,
+    manifest: FixtureManifest,
+    cutoff: ResearchCutoff,
+    *,
+    allow_disjoint_versions: bool = False,
+) -> ResearchRun:
     sessions = resolve_sessions(
         fixture.instrument_id,
         cutoff,
@@ -72,6 +95,7 @@ def run_offline(
         sessions,
         fixture.versions,
         fixture.bars,
+        allow_disjoint_versions=allow_disjoint_versions,
     )
     identity = {
         "contract_version": research_input.contract_version,

@@ -117,6 +117,20 @@ class DatasetResolver:
             )
         return replace(resolved, frame=frame)
 
+    async def read_verified_frame(
+        self, dataset: str, manifest: GlobalPartitionMetadata
+    ):
+        """Read an immutable container after validating its exact work proof."""
+        if (
+            self._parquet_storage is None
+            or not manifest.workScope
+            or not manifest.storageVersionId
+        ):
+            raise ValueError("Exact immutable work proof is required")
+        return await self._parquet_storage.read_bound_dataframe(
+            dataset, manifest, manifest.dataVersion
+        )
+
     def cache_coordinates(
         self, datasets: list[ResolvedDataset]
     ) -> set[tuple[str, str]]:

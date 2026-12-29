@@ -12,6 +12,7 @@ import com.omni.platform.modules.scheduler.planning.JobRunDispatchCoordinator;
 import com.omni.platform.modules.scheduler.dependencies.DependencyDecision;
 import com.omni.platform.modules.scheduler.dependencies.DependencyRegistry;
 import com.omni.platform.modules.scheduler.dependencies.DependencyRequest;
+import com.omni.platform.modules.scheduler.entities.JobDefinition.JobType;
 import com.omni.platform.modules.scheduler.repositories.SchedulerOutboxClaim;
 import com.omni.platform.modules.scheduler.services.JobOperationsCatalogService;
 import com.omni.platform.modules.scheduler.services.SchedulerOutboxService;
@@ -61,16 +62,18 @@ public class SchedulerOutboxDispatcher {
     }
 
     void dispatchBatch(Instant now) {
+        dispatchBatch(now, schedulerProperties.claim().batchSize(), false);
+    }
+
+    void dispatchMarketStructureBatch(Instant now) {
+        dispatchBatch(now, 1, true);
+    }
+
+    private void dispatchBatch(Instant now, int batchSize, boolean marketStructure) {
         long batchStartedAt = System.nanoTime();
-        int batchSize = schedulerProperties.claim().batchSize();
-        int candidateLimit = batchSize * JobRunDispatchCoordinator.CANDIDATE_MULTIPLIER;
-        log.info(
-                "{} Loading candidates at={} batchSize={} candidateLimit={}",
-                TRACE_TAG,
-                now,
-                batchSize,
-                candidateLimit);
-        var batch = coordinator.load(now, batchSize);
+        var batch = marketStructure
+                ? coordinator.loadMarketStructure(now, batchSize)
+                : coordinator.load(now, batchSize);
         var candidates = batch.candidates();
         log.info("{} Selection mode={} candidates={}", TRACE_TAG, batch.mode(), candidates.size());
         log.info(
@@ -87,6 +90,11 @@ public class SchedulerOutboxDispatcher {
             var candidate = selected.candidate();
             if (claims.size() >= batchSize) {
                 break;
+            }
+            if (marketStructure != (candidate.jobDefinition().getJobType() == JobType.PRECOMPUTE_MARKET_STRUCTURE)) {
+                log.warn("{} Skipping mismatched dispatch lane messageId={}", TRACE_TAG, candidate.messageId());
+                coordinator.skipped(selected);
+                continue;
             }
             long evaluationStartedAt = System.nanoTime();
             log.info(
@@ -171,12 +179,19 @@ public class SchedulerOutboxDispatcher {
             }
             readyCount++;
             SchedulerOutboxClaim claim =
-                    coordinator.claim(
-                            selected,
-                            now,
-                            schedulerProperties.instanceId(),
-                            schedulerProperties.claim().leaseDuration(),
-                            decision.approvedInputVersions());
+                    batch.mode() == JobRunDispatchCoordinator.Mode.MARKET_STRUCTURE
+                            ? coordinator.claimMarketStructure(
+                                    selected,
+                                    now,
+                                    schedulerProperties.instanceId(),
+                                    schedulerProperties.claim().leaseDuration(),
+                                    decision.approvedInputVersions())
+                            : coordinator.claim(
+                                    selected,
+                                    now,
+                                    schedulerProperties.instanceId(),
+                                    schedulerProperties.claim().leaseDuration(),
+                                    decision.approvedInputVersions());
             log.info(
                     "{} Candidate ready messageId={} claimed={}",
                     TRACE_TAG,

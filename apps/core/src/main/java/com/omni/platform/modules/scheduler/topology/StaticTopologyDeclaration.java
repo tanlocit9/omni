@@ -18,6 +18,8 @@ public record StaticTopologyDeclaration(
             case SYNC_SYMBOLS, SYNC_METADATA, SYNC_LISTINGS -> List.of();
             case SYNC_STOCK_PRICE -> List.of(JobType.SYNC_SYMBOLS);
             case SYNC_INDICATORS -> List.of(JobType.SYNC_STOCK_PRICE);
+            case PRECOMPUTE_MARKET_STRUCTURE ->
+                    throw new IllegalArgumentException("Market Structure requires dedicated cutoff admission");
             case SYNC_SIGNALS -> {
                 String strategy =
                         String.valueOf(

@@ -12,7 +12,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 class OutputReadinessStoreTest {
     @Test
     void globalPromotionCannotBeEnabledWithoutEnrollment() {
-        assertThatThrownBy(() -> new OutputReadinessStore(mock(JdbcTemplate.class), true, false))
+        assertThatThrownBy(() -> new OutputReadinessStore(mock(JdbcTemplate.class), true, false, event -> {}))
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("enrollment");
     }
 
@@ -21,7 +21,7 @@ class OutputReadinessStoreTest {
         var jdbc = mock(JdbcTemplate.class);
         UUID execution = UUID.randomUUID();
         when(jdbc.queryForObject(contains("r.mode='BACKFILL'"), eq(Boolean.class), eq(execution))).thenReturn(false);
-        new OutputReadinessStore(jdbc, false, false).promote(execution);
+        new OutputReadinessStore(jdbc, false, false, event -> {}).promote(execution);
         verify(jdbc).queryForObject(contains("r.mode='BACKFILL'"), eq(Boolean.class), eq(execution));
         verifyNoMoreInteractions(jdbc);
     }
@@ -32,7 +32,7 @@ class OutputReadinessStoreTest {
         UUID execution = UUID.randomUUID();
         when(jdbc.queryForObject(contains("r.mode='BACKFILL'"), eq(Boolean.class), eq(execution))).thenReturn(true);
         when(jdbc.queryForList(anyString(), eq(execution))).thenReturn(List.of());
-        new OutputReadinessStore(jdbc, false, false).promote(execution);
+        new OutputReadinessStore(jdbc, false, false, event -> {}).promote(execution);
         verify(jdbc).queryForObject(contains("r.mode='BACKFILL'"), eq(Boolean.class), eq(execution));
         verify(jdbc).queryForList(anyString(), eq(execution));
         verifyNoMoreInteractions(jdbc);

@@ -99,6 +99,7 @@ public class JobDefinition extends AuditableEntity {
         SYNC_STOCK_PRICE,
         SYNC_SYMBOLS,
         SYNC_INDICATORS,
+        PRECOMPUTE_MARKET_STRUCTURE,
         SYNC_SIGNALS,
         EVALUATE_SIGNALS,
         PRECOMPUTE_SYMBOL_FEATURES,

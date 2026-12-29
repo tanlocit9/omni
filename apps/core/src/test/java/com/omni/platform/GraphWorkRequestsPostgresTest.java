@@ -17,10 +17,16 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.context.ApplicationEvent;
 import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.context.PayloadApplicationEvent;
+import org.springframework.context.event.ApplicationEventMulticaster;
+import org.springframework.context.event.GenericApplicationListener;
+import org.springframework.core.ResolvableType;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.event.TransactionalApplicationListenerAdapter;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
@@ -29,6 +35,8 @@ import com.omni.platform.modules.scheduler.constants.JobDefinitionConfig;
 import com.omni.platform.modules.scheduler.config.SchedulerProperties;
 import com.omni.platform.modules.scheduler.entities.JobDefinition;
 import com.omni.platform.modules.scheduler.entities.JobDefinition.JobType;
+import com.omni.platform.modules.scheduler.metadata.VersionedEodReady;
+import com.omni.platform.modules.scheduler.metadata.WorkerCompletionStore;
 import com.omni.platform.modules.scheduler.repositories.JobDefinitionRepository;
 import com.omni.platform.modules.scheduler.repositories.JobExecutionHistoryRepository;
 import com.omni.platform.modules.scheduler.repositories.SchedulerClaim;
@@ -2715,7 +2723,22 @@ class GraphWorkRequestsPostgresTest {
     @SuppressWarnings("unchecked")
     private CompletionFixture completionFixture(
             String key, boolean empty, JobDefinition requested) {
-        prepare(requested, key);
+        return completionFixture(key, empty, requested, "AAA", LocalDate.of(2035, 1, 2));
+    }
+
+    @SuppressWarnings("unchecked")
+    private CompletionFixture completionFixture(String key, boolean empty, JobDefinition requested,
+            String symbol, LocalDate day) {
+        if (symbol.equals("AAA")) prepare(requested, key);
+        else preparation.prepareManual(requested, claim(requested), NOW, "operator", key, "MS fixture",
+                Map.of("dateFrom", day.toString(), "dateTo", day.toString(),
+                        "scope", Map.of("type", "SYMBOL", "key", "HOSE-" + symbol)), Map.of());
+        return readCompletionFixture(key, empty, symbol, day, true);
+    }
+
+    @SuppressWarnings("unchecked")
+    private CompletionFixture readCompletionFixture(String key, boolean empty, String symbol,
+            LocalDate day, boolean enroll) {
         var row =
                 jdbc.queryForMap(
                         "SELECT a.id,a.execution_id,a.work_id,e.parent_log_id,e.job_id,e.meta_json::text AS metadata "
@@ -2729,11 +2752,13 @@ class GraphWorkRequestsPostgresTest {
         Map<String, Object> expansion = (Map<String, Object>) metadata.get("workExpansion");
         var logical =
                 new com.omni.platform.modules.scheduler.metadata.OutputRegistrationEvent
-                        .LogicalOutput("eod", Map.of("exchange", "hose", "code", "aaa"));
+                        .LogicalOutput("eod", Map.of("exchange", "hose", "code", symbol.toLowerCase(java.util.Locale.ROOT)));
         UUID execution = (UUID) row.get("execution_id");
         UUID attempt = (UUID) row.get("id");
-        context.getBean(com.omni.platform.modules.scheduler.metadata.OutputCompletionGate.class)
-                .enroll(execution, attempt, List.of(logical), List.of("TEST_VALID_EMPTY"));
+        if (enroll) {
+            context.getBean(com.omni.platform.modules.scheduler.metadata.OutputCompletionGate.class)
+                    .enroll(execution, attempt, List.of(logical), List.of("TEST_VALID_EMPTY"));
+        }
         var item = new java.util.LinkedHashMap<String, Object>();
         item.put("registrationId", UUID.randomUUID().toString());
         item.put("executionId", execution.toString());
@@ -2757,7 +2782,7 @@ class GraphWorkRequestsPostgresTest {
                                                 "dataVersion",
                                                 "sha256:" + "a".repeat(64),
                                                 "coverageDates",
-                                                List.of("2035-01-02"),
+                                                List.of(day.toString()),
                                                 "rowCount",
                                                 1,
                                                 "totalBytes",
@@ -2785,7 +2810,7 @@ class GraphWorkRequestsPostgresTest {
                                     "atomicWorkId",
                                     row.get("work_id"),
                                     "rowKeys",
-                                    List.of(Map.of("date", "2035-01-02"))));
+                                    List.of(Map.of("date", day.toString()))));
         String event =
                 mapper.writeValueAsString(
                         Map.of(
@@ -2977,6 +3002,277 @@ class GraphWorkRequestsPostgresTest {
                     .isInstanceOf(org.springframework.dao.DataAccessException.class);
         } finally {
             versionedStorage(false);
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void acbReadyReceiptsAdmitExactlyOneVersionedMarketStructureOutbox(boolean backfill) {
+        UUID instrument = UUID.randomUUID(), listing = UUID.randomUUID(), evidence = UUID.randomUUID();
+        versionedStorage(true);
+        org.springframework.test.util.ReflectionTestUtils.setField(graph, "registrationConsumerEnabled", true);
+        org.springframework.test.util.ReflectionTestUtils.setField(graph, "readyPromotionEnabled", true);
+        try {
+            jdbc.update("INSERT INTO symbols(code,exchange,is_active,meta_json) VALUES ('ACB','HOSE',true,jsonb_build_object('sectorLv2Code',?::text))",
+                    JobDefinitionConfig.ENABLED_SECTOR_CODES.getFirst());
+            var store = context.getBean(WorkerCompletionStore.class);
+            var eodDefinition = target(JobType.SYNC_STOCK_PRICE);
+            var ready = new ArrayList<CompletionFixture>();
+            if (backfill) {
+                var historical = completionFixture("ms-acb-original-23", false, eodDefinition,
+                        "ACB", LocalDate.of(2026, 12, 23));
+                var mapper = context.getBean("jsonMapper", JsonMapper.class);
+                var original = mapper.readTree(unifiedCompletion(historical, true));
+                ((tools.jackson.databind.node.ObjectNode) original.at("/registration/registrations/0/outputs/0"))
+                        .put("storageVersionId", "isolated-eod-23-original");
+                store.accept(original.toString());
+                promoteStorage(historical);
+            }
+            for (int date : List.of(24, 25)) {
+                var json = context.getBean("jsonMapper", JsonMapper.class);
+                String key = "ms-acb-eod-" + date;
+                LocalDate day = LocalDate.of(2026, 12, date);
+                CompletionFixture fixture;
+                if (backfill && date == 25) {
+                    jdbc.update("UPDATE job_definitions SET schedule_enabled=false");
+                    org.springframework.test.util.ReflectionTestUtils.setField(graph, "backfillEnabled", true);
+                    try {
+                        var parameters = Map.of("dateFrom", day.toString(), "dateTo", day.toString(),
+                                "sectorCodes", List.of(JobDefinitionConfig.ENABLED_SECTOR_CODES.getFirst()),
+                                "sectorLevel", 2, "scope", Map.of("type", "SYMBOL", "key", "HOSE-ACB"),
+                                "dataPolicy", "REFRESH");
+                        var request = new com.omni.platform.modules.scheduler.runs.JobRunSnapshot.Request(
+                                com.omni.platform.modules.scheduler.runs.JobRunSnapshot.Mode.BACKFILL,
+                                "operator", key, "ACB backfill verification", null, json.writeValueAsString(parameters));
+                        graph.prepareBackfill(request, target(JobType.SYNC_INDICATORS).getId(),
+                                NOW, Map.of("dataPolicy", "REFRESH"));
+                        fixture = readCompletionFixture(key, false, "ACB", day, false);
+                    } finally {
+                        org.springframework.test.util.ReflectionTestUtils.setField(graph, "backfillEnabled", false);
+                        jdbc.update("UPDATE job_definitions SET schedule_enabled=true");
+                    }
+                } else {
+                    fixture = completionFixture(key, false, eodDefinition, "ACB", day);
+                }
+                var wire = json.readTree(unifiedCompletion(fixture, true));
+                ((tools.jackson.databind.node.ObjectNode) wire.at("/registration/registrations/0/outputs/0"))
+                        .put("storageVersionId", "isolated-eod-" + date);
+                store.accept(wire.toString());
+                if (!backfill || date == 25) promoteStorage(fixture);
+                ready.add(fixture);
+            }
+            var pilot = new JobDefinition();
+            pilot.setSource(JobDefinition.DataSource.ANALYZER);
+            pilot.setJobType(JobType.PRECOMPUTE_MARKET_STRUCTURE);
+            pilot.setTitle("ACB pilot isolated");
+            pilot.setCronExpr(backfill ? "0 0 0 2 1 *" : "0 0 0 1 1 *");
+            pilot.setScheduleEnabled(false);
+            var id = definitions.saveAndFlush(pilot).getId();
+            jdbc.update("INSERT INTO listing_security(security_id,isin) VALUES (?,'VN000000ACB0')", instrument);
+            jdbc.update("INSERT INTO security_listing(listing_id,security_id,exchange,code) VALUES (?,?,'HOSE','ACB')", listing, instrument);
+            jdbc.update("""
+                    INSERT INTO listing_import_event(event_id,security_id,event_digest,revision,recorded_at,evidence_kind,source_url,retrieved_at,source_digest,raw_payload)
+                    VALUES (?,?,?,1,'2026-08-01T00:00:00Z','EXCHANGE_NOTICE','https://fixture.invalid','2026-08-01T00:00:00Z',?,'{}')
+                    """, evidence, instrument, "a".repeat(64), "b".repeat(64));
+            jdbc.update("""
+                    INSERT INTO listing_day_fact(fact_id,security_id,listing_id,kind,starts_on,ends_before,evidence_event_id,introduced_revision)
+                    VALUES (?,?,?,'LISTED','2026-08-01','2027-01-01',?,1)
+                    """, UUID.randomUUID(), instrument, listing, evidence);
+            var intake = new com.omni.platform.modules.scheduler.work.MarketStructureEodIntake(jdbc,
+                    context.getBean(com.omni.platform.modules.scheduler.metadata.OutputWorkReadiness.class),
+                    graph, id.toString(), """
+                            {"calendarKnownAt":"2026-08-01T00:00:00Z","vndPerPriceUnit":1000,"adjustmentBasis":"fixture-adjusted-v1"}
+                            """, context.getBean("jsonMapper", JsonMapper.class));
+            Instant wallClock = Instant.now().plusSeconds(30).truncatedTo(java.time.temporal.ChronoUnit.MILLIS);
+            Instant lateFixtureDate = Instant.parse("2026-12-27T10:00:00Z");
+            Instant tick = backfill
+                    ? (wallClock.isAfter(lateFixtureDate) ? wallClock : lateFixtureDate)
+                    : Instant.parse("2026-12-25T10:00:00Z");
+            Instant received = backfill ? tick.minusSeconds(5) : Instant.parse("2026-12-25T09:01:00Z");
+            jdbc.update("INSERT INTO eod_ready_observations(atomic_attempt_id,observed_at) VALUES (?,?)",
+                    ready.getLast().attempt(), java.sql.Timestamp.from(received));
+            intake.admitOne(tick);
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM atomic_work_requests WHERE target_definition_id=?", Integer.class, id)).isZero();
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM market_structure_eod_admissions", Integer.class)).isZero();
+            if (backfill) {
+                promoteStorage(ready.getFirst());
+            } else {
+                jdbc.update("INSERT INTO eod_ready_observations(atomic_attempt_id,observed_at) VALUES (?,'2026-12-24T09:01:00Z')", ready.getFirst().attempt());
+            }
+            intake.admitOne(tick);
+            intake.admitOne(tick);
+            assertThat(jdbc.queryForList("SELECT atomic_attempt_id FROM market_structure_eod_admissions", UUID.class))
+                    .containsExactly(ready.getLast().attempt());
+            assertThat(jdbc.queryForObject("SELECT observed_at FROM eod_ready_observations WHERE atomic_attempt_id=?",
+                    java.time.OffsetDateTime.class, ready.getLast().attempt()).toInstant())
+                    .isEqualTo(received.truncatedTo(java.time.temporal.ChronoUnit.MICROS));
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM atomic_work_requests WHERE target_definition_id=?", Integer.class, id)).isEqualTo(1);
+            assertThat(jdbc.queryForObject("""
+                    SELECT o.payload FROM scheduler_outbox_messages o JOIN job_execution_histories e ON e.id=o.execution_id
+                    WHERE e.job_id=? AND o.topic='topic-precompute-market-structure'
+                    """, String.class, id)).contains("marketStructureCutoffs", listing.toString(), "isolated-eod-24", "isolated-eod-25");
+            var dispatcher = context.getBean(com.omni.platform.modules.scheduler.planning.JobRunDispatchStore.class);
+            var candidates = dispatcher.findMarketStructureCandidates(tick, 3);
+            assertThat(candidates).hasSize(1);
+            var chosen = candidates.getFirst();
+            var candidate = chosen.candidate();
+            var dependencies = context.getBean(com.omni.platform.modules.scheduler.dependencies.DependencyRegistry.class);
+            var decision = dependencies.evaluate(new com.omni.platform.modules.scheduler.dependencies.DependencyRequest(
+                    candidate.messageId(), candidate.executionId(), candidate.parentExecutionId(), candidate.jobDefinition(),
+                    candidate.workType(), candidate.workKey(), candidate.runKey(), candidate.executionMetadata(), tick));
+            assertThat(decision.approvedInputVersions()).hasSize(2);
+            var published = dispatcher.claimMarketStructure(chosen.selection(), candidate.messageId(), tick,
+                    "test-ms", Duration.ofMinutes(2), decision.approvedInputVersions());
+            assertThat(published).isNotNull();
+            assertThat(published.payload()).contains("approvedInputs", "marketStructureCutoffs");
+            var json = context.getBean("jsonMapper", JsonMapper.class);
+            var command = json.readTree(published.payload());
+            assertThat(command.at("/metadata/marketStructureCutoffs/current/availabilityMode").asText())
+                    .isEqualTo(backfill ? "RECONSTRUCTED" : "AS_OBSERVED");
+            assertThat(command.at("/metadata/marketStructureCutoffs/current/observedAt").asText())
+                    .isEqualTo(received.truncatedTo(java.time.temporal.ChronoUnit.MICROS).toString());
+            var contract = command.at("/metadata/outputCompletion");
+            String work = command.required("atomicWorkId").asText();
+            String msDay = command.required("businessDate").asText();
+            assertThat(msDay).isEqualTo("2026-12-25");
+            var partition = Map.of("exchange", "hose", "code", "acb");
+            var ms = new java.util.LinkedHashMap<String, Object>();
+            ms.putAll(Map.of("dataset", "market-structure", "partition", partition,
+                    "dataVersion", "sha256:" + "d".repeat(64), "schemaVersion", 1,
+                    "schemaHash", "sha256:" + "b".repeat(64), "coverageDates", List.of(msDay),
+                    "rowCount", 1, "totalBytes", 128, "storageVersionId", "fixture-ms-object"));
+            ms.put("columns", List.of(Map.of("name", "date", "type", "DATE", "nullable", false),
+                    Map.of("name", "listing_id", "type", "STRING", "nullable", false)));
+            ms.put("inputs", List.of(Map.of("dataset", "eod", "partition", partition, "dataVersion", "sha256:" + "a".repeat(64))));
+            ms.put("workScope", Map.of("atomicWorkId", work, "rowKeys", List.of(Map.of("date", msDay, "listing_id", listing.toString()))));
+            var registration = new java.util.LinkedHashMap<String, Object>();
+            for (String field : List.of("executionId", "jobType", "workType", "workKey", "businessDate", "parameters", "atomicWorkId"))
+                registration.put(field, command.required(field));
+            for (String field : List.of("registrationId", "atomicAttemptId", "requiredOutputs"))
+                registration.put(field, contract.required(field));
+            registration.put("outputs", List.of(ms));
+            var status = new com.omni.platform.modules.scheduler.messaging.JobStatusMessage(
+                    id.toString(), candidate.executionId().toString(), candidate.parentExecutionId().toString(),
+                    com.omni.platform.shared.executions.WorkType.SYMBOL, "HOSE-ACB", "SUCCESS", Map.of(),
+                    null, tick, tick.plusSeconds(1), 1000, null, 1);
+            var completion = json.writeValueAsString(Map.of("kind", "WORKER_COMPLETION_V1", "schemaVersion", 1,
+                    "eventId", contract.required("eventId"), "atomicAttemptId", contract.required("atomicAttemptId"),
+                    "status", status, "registration", Map.of("schemaVersion", 1, "eventId", contract.required("eventId"),
+                            "registrations", List.of(registration))));
+            store.accept(completion);
+            promoteStorage(candidate.executionId());
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM output_work_ready_catalog WHERE dataset='market-structure' AND atomic_work_id=?", Integer.class, work))
+                    .isEqualTo(1);
+            if (backfill) {
+                var origin = jdbc.queryForObject("""
+                        SELECT id FROM atomic_work_requests WHERE idempotency_key='ms-acb-eod-25'
+                        """, UUID.class);
+                assertThat(json.valueToTree(graph.inspect(origin)).at("/marketStructure/0/state").asText())
+                        .isEqualTo("READY");
+                var correction = completionFixture("ms-acb-corrected-23", false, eodDefinition,
+                        "ACB", LocalDate.of(2026, 12, 23));
+                var corrected = json.readTree(unifiedCompletion(correction, true));
+                ((tools.jackson.databind.node.ObjectNode) corrected.at("/registration/registrations/0/outputs/0"))
+                        .put("storageVersionId", "isolated-eod-23-corrected")
+                        .put("dataVersion", "sha256:" + "e".repeat(64));
+                store.accept(corrected.toString());
+                promoteStorage(correction);
+                Instant replayTick = tick.plusSeconds(20);
+                jdbc.update("INSERT INTO eod_ready_observations(atomic_attempt_id,observed_at) VALUES (?,?)",
+                        correction.attempt(), java.sql.Timestamp.from(tick.plusSeconds(2)));
+                intake.admitOne(replayTick);
+                intake.admitOne(replayTick);
+                assertThat(jdbc.queryForObject("""
+                        SELECT count(*) FROM market_structure_eod_replays
+                        WHERE correction_attempt_id=? AND admitted_at IS NOT NULL
+                        """, Integer.class, correction.attempt())).isEqualTo(1);
+                assertThat(jdbc.queryForObject("""
+                        SELECT count(*) FROM atomic_work_requests WHERE target_definition_id=?
+                        """, Integer.class, id)).isEqualTo(2);
+                var replayed = dispatcher.findMarketStructureCandidates(replayTick, 3).getFirst().candidate();
+                var replayDecision = dependencies.evaluate(new com.omni.platform.modules.scheduler.dependencies.DependencyRequest(
+                        replayed.messageId(), replayed.executionId(), replayed.parentExecutionId(), replayed.jobDefinition(),
+                        replayed.workType(), replayed.workKey(), replayed.runKey(), replayed.executionMetadata(), replayTick));
+                assertThat(replayDecision.approvedInputVersions()).hasSize(3);
+                assertThat(replayed.executionMetadata()).containsKey("marketStructureCutoffs");
+                var progress = json.valueToTree(graph.inspect(origin));
+                assertThat(progress.at("/marketStructure/0/businessDate").asText()).isEqualTo("2026-12-25");
+                assertThat(progress.at("/marketStructure/0/state").asText()).isEqualTo("WAITING");
+                assertThat(jdbc.queryForObject("""
+                        SELECT count(*) FROM output_work_ready_catalog
+                        WHERE dataset='market-structure' AND atomic_work_id=?
+                        """, Integer.class, work)).isEqualTo(1);
+            }
+        } finally {
+            jdbc.update("DELETE FROM listing_day_fact WHERE listing_id=?", listing);
+            jdbc.update("DELETE FROM listing_import_event WHERE event_id=?", evidence);
+            jdbc.update("DELETE FROM security_listing WHERE listing_id=?", listing);
+            jdbc.update("DELETE FROM listing_security WHERE security_id=?", instrument);
+            versionedStorage(false);
+            org.springframework.test.util.ReflectionTestUtils.setField(graph, "registrationConsumerEnabled", false);
+            org.springframework.test.util.ReflectionTestUtils.setField(graph, "readyPromotionEnabled", false);
+        }
+    }
+
+    @Test
+    void versionedEodReadyReachesListenerOnlyAfterCommitAndOnlyOnceOnReplay() {
+        var readyEvents = new ArrayList<VersionedEodReady>();
+        class ReadyListener extends TransactionalApplicationListenerAdapter<ApplicationEvent>
+                implements GenericApplicationListener {
+            ReadyListener() {
+                super(event -> readyEvents.add((VersionedEodReady) ((PayloadApplicationEvent<?>) event).getPayload()));
+            }
+
+            @Override
+            public boolean supportsEventType(ResolvableType eventType) {
+                return eventType.as(PayloadApplicationEvent.class).getGeneric().resolve()
+                        == VersionedEodReady.class;
+            }
+        }
+        var listener = new ReadyListener();
+        listener.setListenerId("test.versioned-eod-ready-after-commit");
+        context.addApplicationListener(listener);
+        versionedStorage(true);
+        try {
+            var fixture = completionFixture("eod-ready-after-commit", false);
+            var mapper = context.getBean("jsonMapper", JsonMapper.class);
+            var wire = mapper.readTree(unifiedCompletion(fixture, true));
+            var registration = wire.required("registration").required("registrations").get(0);
+            ((tools.jackson.databind.node.ObjectNode) registration.required("outputs").get(0))
+                    .put("storageVersionId", "eod-ready-version");
+            String payload = wire.toString();
+            var store = context.getBean(WorkerCompletionStore.class);
+            var tx = new TransactionTemplate(context.getBean(PlatformTransactionManager.class));
+
+            tx.executeWithoutResult(
+                    status -> {
+                        store.accept(payload);
+                        promoteStorage(fixture);
+                        assertThat(count("output_work_ready")).isEqualTo(1);
+                        assertThat(readyEvents).isEmpty();
+                        status.setRollbackOnly();
+                    });
+            assertThat(count("output_work_ready")).isZero();
+            assertThat(readyEvents).isEmpty();
+
+            store.accept(payload);
+            promoteStorage(fixture);
+            store.accept(payload);
+            promoteStorage(fixture);
+            assertThat(count("output_work_ready")).isEqualTo(1);
+            assertThat(readyEvents)
+                    .containsExactly(
+                            new VersionedEodReady(
+                                    registration.required("atomicWorkId").asText(),
+                                    fixture.attempt(),
+                                    LocalDate.of(2035, 1, 2),
+                                    "hose",
+                                    "aaa",
+                                    "sha256:" + "a".repeat(64)));
+        } finally {
+            versionedStorage(false);
+            context.getBean("applicationEventMulticaster", ApplicationEventMulticaster.class)
+                    .removeApplicationListener(listener);
         }
     }
 
@@ -3605,7 +3901,7 @@ class GraphWorkRequestsPostgresTest {
         context.getBean(JobService.class).applyStatus(f.status());
         var promotion =
                 new com.omni.platform.modules.scheduler.metadata.OutputReadinessStore(
-                        jdbc, true, true);
+                        jdbc, true, true, context);
         new TransactionTemplate(context.getBean(PlatformTransactionManager.class))
                 .executeWithoutResult(tx -> promotion.promote(f.execution()));
         assertThat(provider.readManifest(ref).orElseThrow().sourceExecutionId())
@@ -3777,7 +4073,7 @@ class GraphWorkRequestsPostgresTest {
         context.getBean(JobService.class).applyStatus(f.status());
         var promotion =
                 new com.omni.platform.modules.scheduler.metadata.OutputReadinessStore(
-                        jdbc, true, true);
+                        jdbc, true, true, context);
         new TransactionTemplate(context.getBean(PlatformTransactionManager.class))
                 .executeWithoutResult(tx -> promotion.promote(f.execution()));
         var provider =
@@ -4557,7 +4853,7 @@ class GraphWorkRequestsPostgresTest {
         context.getBean(JobService.class).applyStatus(fresh.status());
         var promotion =
                 new com.omni.platform.modules.scheduler.metadata.OutputReadinessStore(
-                        jdbc, true, true);
+                        jdbc, true, true, context);
         new TransactionTemplate(context.getBean(PlatformTransactionManager.class))
                 .executeWithoutResult(tx -> promotion.promote(fresh.execution()));
         var member = inspectedMember(owner, old.attempt());
@@ -4613,16 +4909,20 @@ class GraphWorkRequestsPostgresTest {
     }
 
     private void promoteStorage(CompletionFixture fixture) {
+        promoteStorage(fixture.execution());
+    }
+
+    private void promoteStorage(UUID execution) {
         var promotion =
                 new com.omni.platform.modules.scheduler.metadata.OutputReadinessStore(
-                        jdbc, true, true);
+                        jdbc, true, true, context);
         org.springframework.test.util.ReflectionTestUtils.setField(
                 promotion,
                 "storageHeads",
                 context.getBean(
                         com.omni.platform.modules.scheduler.metadata.OutputStorageHeads.class));
         new TransactionTemplate(context.getBean(PlatformTransactionManager.class))
-                .executeWithoutResult(tx -> promotion.promote(fixture.execution()));
+                .executeWithoutResult(tx -> promotion.promote(execution));
     }
 
     private String withStorageVersion(CompletionFixture fixture, String version) {

@@ -228,6 +228,104 @@ async def test_scoped_query_filters_ready_rows_and_keeps_the_validated_buffer(
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("changed_ready_row", [False, True])
+async def test_market_structure_resolves_verified_listing_day_only(changed_ready_row):
+    from datetime import date
+    from types import SimpleNamespace
+
+    import httpx
+    import pandas as pd
+    from py_common.storage.exceptions import ManifestInvalidError
+    from py_common.storage.manifest import (
+        calculate_schema_hash,
+        extract_schema_from_dataframe,
+    )
+    from py_common.storage.output_readiness import PostgresMetadataReader
+    from py_common.storage.parquet import ParquetCodec, ParquetStorage
+    from py_common.storage.ports import VersionedStorage
+    from py_common.storage.providers import StorageProvider
+    from py_common.storage.work_rows import select_rows, work_version
+
+    dataset = "market-structure"
+    partition = {"exchange": "hose", "code": "acb"}
+    day = date(2026, 12, 25)
+    path = "features/market-structure/hose/acb.parquet"
+    pinned = "accepted-object"
+    scope = {
+        "atomicWorkId": "work:" + "a" * 64,
+        "rowKeys": [{"listing_id": "hose-acb", "date": day.isoformat()}],
+    }
+    frame = pd.DataFrame(
+        {
+            "listing_id": ["hose-acb", "old-listing"],
+            "date": [day, day],
+            "close": [10.0, 9.0],
+        }
+    )
+    rows = select_rows(dataset, ParquetCodec.decode(ParquetCodec.encode(frame)), scope)
+    columns = extract_schema_from_dataframe(rows)
+    schema = calculate_schema_hash(columns)
+    version = work_version(dataset, partition, scope, rows, schema, [])
+    if changed_ready_row:
+        frame.loc[0, "close"] = 11.0
+    parquet_bytes = ParquetCodec.encode(frame)
+    manifest = {
+        "values": partition,
+        "status": "READY",
+        "path": path,
+        "canonicalPath": path,
+        "dataVersion": version,
+        "schemaVersion": 1,
+        "schemaHash": schema,
+        "objectCount": 1,
+        "totalBytes": len(parquet_bytes),
+        "rowCount": 1,
+        "columnCount": len(columns),
+        "columns": [vars(column) for column in columns],
+        "inputs": [],
+        "workScope": scope,
+        "coverageDates": [day.isoformat()],
+        "storageVersionId": pinned,
+        "generatedAt": "2026-12-25T12:00:00Z",
+    }
+    transport = httpx.MockTransport(
+        lambda request: httpx.Response(
+            200,
+            json={
+                "revision": 1,
+                "hasMore": False,
+                "items": [{"dataset": dataset, "manifest": manifest}],
+            },
+        )
+    )
+    reader = PostgresMetadataReader(
+        "http://platform/readiness", "fixture", transport=transport
+    )
+    version_port = SimpleNamespace(
+        read_versioned_bytes=AsyncMock(return_value=parquet_bytes)
+    )
+    registry = SimpleNamespace(
+        get_port=lambda provider, port: (
+            version_port if port is VersionedStorage else None
+        )
+    )
+    storage = ParquetStorage(registry, StorageProvider.MINIO, "data")
+    resolver = DatasetResolver(
+        reader, QueryServiceSettings(query_storage_scheme="s3"), storage
+    )
+    refs = [DatasetRef(dataset=dataset, partition=partition, dataVersion=version)]
+    if changed_ready_row:
+        with pytest.raises(ManifestInvalidError, match="differs from approved version"):
+            await resolver.resolve_many(refs)
+    else:
+        [resolved] = await resolver.resolve_many(refs)
+        assert resolved.view_name == "market_structure"
+        assert resolved.frame["listing_id"].tolist() == ["hose-acb"]
+        assert resolved.frame["close"].tolist() == [10.0]
+    version_port.read_versioned_bytes.assert_awaited_once_with("data", path, pinned)
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("case", ["missing", "local-authority", "no-validator"])
 async def test_work_readiness_cannot_fall_back_to_unchecked_physical_data(
     case, tmp_path

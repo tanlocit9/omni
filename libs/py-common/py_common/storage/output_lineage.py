@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Mapping
 from typing import Any
@@ -39,6 +40,23 @@ def extract_output_lineage(
             candidates = [("eod", partition, row.get("eod_data_version"))]
             if dataset == "market-structure":
                 candidates.append(("eod", partition, row.get("prior_eod_data_version")))
+                corrections = row.get("correction_eod_data_versions")
+                if isinstance(corrections, str):
+                    try:
+                        versions = json.loads(corrections)
+                    except ValueError as error:
+                        raise ManifestInvalidError(
+                            "Invalid EOD correction provenance"
+                        ) from error
+                    if not isinstance(versions, list) or len(versions) > 59:
+                        raise ManifestInvalidError("Invalid EOD correction provenance")
+                    candidates.extend(
+                        ("eod", partition, version) for version in versions
+                    )
+                elif not pd.api.types.is_scalar(corrections) or not pd.isna(
+                    corrections
+                ):
+                    raise ManifestInvalidError("Invalid EOD correction provenance")
         else:
             parts = str(row.get("symbol_key", "")).lower().split("-", 1)
             if len(parts) != 2:

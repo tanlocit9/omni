@@ -7,6 +7,7 @@ from typing import Protocol
 from fastapi import APIRouter, FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api import _require_actor
 from app.market_structure_contract import (
     AnalysisPin,
     SectorChartResponse,
@@ -18,15 +19,14 @@ from app.market_structure_reader import (
     EodChartRef,
     read_pinned_chart,
 )
+from app.market_structure_source import PilotReadUnavailable
 from app.settings import settings
 
 
 class MarketStructureSource(Protocol):
     async def read_scanner(self) -> SectorScannerResponse: ...
 
-    async def read_proof(self, pin: AnalysisPin) -> AcceptedChartProof | None: ...
-
-    async def read_eod(self, ref: EodChartRef) -> BoundChartData | None: ...
+    async def read_chart(self, pin: AnalysisPin) -> SectorChartResponse | None: ...
 
 
 router = APIRouter(prefix="/v1/market-structure")
@@ -39,12 +39,17 @@ def _source(request: Request, response: Response) -> MarketStructureSource:
     response.headers["Cache-Control"] = "no-store"
     if isinstance(source, ScannerFixtureSource):
         response.headers["X-Omni-Evidence"] = "fixture"
+    else:
+        _require_actor(request.headers.get("X-Omni-User"))
     return source
 
 
 @router.get("/scanner", response_model=SectorScannerResponse)
 async def scanner(request: Request, response: Response) -> SectorScannerResponse:
-    return await _source(request, response).read_scanner()
+    try:
+        return await _source(request, response).read_scanner()
+    except PilotReadUnavailable as error:
+        raise HTTPException(503, "Market Structure readiness unavailable") from error
 
 
 @router.post("/chart", response_model=SectorChartResponse)
@@ -52,9 +57,10 @@ async def chart(
     pin: AnalysisPin, request: Request, response: Response
 ) -> SectorChartResponse:
     source = _source(request, response)
-    result = await read_pinned_chart(
-        pin, read_proof=source.read_proof, read_eod=source.read_eod
-    )
+    try:
+        result = await source.read_chart(pin)
+    except PilotReadUnavailable as error:
+        raise HTTPException(503, "Market Structure readiness unavailable") from error
     if result is None:
         raise HTTPException(404, "Pinned chart unavailable")
     return result
@@ -88,6 +94,11 @@ class ScannerFixtureSource:
 
     async def read_eod(self, ref: EodChartRef) -> BoundChartData | None:
         return self._eod.get(ref)
+
+    async def read_chart(self, pin: AnalysisPin) -> SectorChartResponse | None:
+        return await read_pinned_chart(
+            pin, read_proof=self.read_proof, read_eod=self.read_eod
+        )
 
 
 def create_fixture_app() -> FastAPI:

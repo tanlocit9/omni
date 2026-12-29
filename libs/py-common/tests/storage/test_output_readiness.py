@@ -106,6 +106,108 @@ def page(revision=1):
 
 
 @pytest.mark.anyio
+@pytest.mark.parametrize(
+    "change", ["none", "missing-version", "missing-scope", "wrong-path"]
+)
+async def test_market_structure_ready_coexists_with_eod_without_legacy_discovery(
+    change,
+):
+    from py_common.storage.dataset_registry import OMNI_DATASET_REGISTRY
+
+    payload = page()
+    partition = {"exchange": "upcom", "code": "hd6"}
+    day = "2026-11-02"
+    path = "features/market-structure/upcom/hd6.parquet"
+    work = "work:" + "a" * 64
+    attempt = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+    version = "sha256:" + "d" * 64
+    raw = {
+        **payload["items"][0]["manifest"],
+        "path": path,
+        "canonicalPath": path,
+        "dataVersion": version,
+        "coverageDates": [day],
+        "rowCount": 1,
+        "workScope": {
+            "atomicWorkId": work,
+            "rowKeys": [{"listing_id": "hd6-upcom", "date": day}],
+        },
+        "storageVersionId": "immutable-market-structure",
+    }
+    if change == "missing-version":
+        raw.pop("storageVersionId")
+    elif change == "missing-scope":
+        raw.pop("workScope")
+    elif change == "wrong-path":
+        raw["path"] = "eod/upcom/hd6.parquet"
+    payload["items"].append({"dataset": "market-structure", "manifest": raw})
+    binding = {
+        "dataset": "market-structure",
+        "partition": partition,
+        "atomicWorkId": work,
+        "atomicAttemptId": attempt,
+        "businessDate": day,
+        "dataVersion": version,
+    }
+
+    def respond(request):
+        if request.url.path.endswith("/work"):
+            output = {
+                "dataset": "market-structure",
+                "partition": partition,
+                **{
+                    field: raw[field]
+                    for field in (
+                        "dataVersion",
+                        "coverageDates",
+                        "rowCount",
+                        "totalBytes",
+                        "schemaVersion",
+                        "schemaHash",
+                        "columns",
+                        "inputs",
+                        "workScope",
+                        "storageVersionId",
+                    )
+                    if field in raw
+                },
+            }
+            return httpx.Response(
+                200,
+                json={"items": [{**binding, "executionId": attempt, "output": output}]},
+            )
+        return httpx.Response(200, json=payload)
+
+    reader = PostgresMetadataReader(
+        "http://platform/readiness", "fixture", transport=httpx.MockTransport(respond)
+    )
+    assert "market-structure" not in {
+        definition.name for definition in OMNI_DATASET_REGISTRY.all()
+    }
+    if change == "none":
+        document = await reader.read()
+        assert document.resolve("eod", partition) is not None
+        exact = await reader.read_for(
+            {"outputCompletion": {}, "approvedInputs": [binding]}
+        )
+        for manifest in (
+            document.resolve("market-structure", partition),
+            exact.resolve("market-structure", partition),
+        ):
+            assert manifest.path == path
+            assert manifest.dataVersion == version
+            assert manifest.storageVersionId == "immutable-market-structure"
+    else:
+        with pytest.raises(ManifestInvalidError):
+            await reader.read()
+        if change != "wrong-path":
+            with pytest.raises(ManifestInvalidError):
+                await reader.read_for(
+                    {"outputCompletion": {}, "approvedInputs": [binding]}
+                )
+
+
+@pytest.mark.anyio
 async def test_ready_api_preserves_snapshot_coverage_and_unknown_provenance():
     def respond(request):
         assert request.headers["Authorization"] == "Bearer test-token"

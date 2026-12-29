@@ -174,4 +174,30 @@ class OutputReadinessProviderTest {
             assertThat(manifest.get("minTimestamp").isNull()).isEqualTo(dataset.equals("signals"));
         }
     }
+
+    @Test
+    void versionedMarketStructureUsesCanonicalFeaturePathBesideEod() throws Exception {
+        var marketStructure = output();
+        marketStructure.put("dataset", "market-structure");
+        marketStructure.put("rowCount", 1);
+        marketStructure.putArray("coverageDates").add("2026-11-02");
+        marketStructure.put("storageVersionId", "immutable-market-structure");
+        var scope = marketStructure.putObject("workScope");
+        scope.put("atomicWorkId", "work:" + "a".repeat(64));
+        scope.putArray("rowKeys").addObject().put("listing_id", "hd6-upcom").put("date", "2026-11-02");
+        when(jdbc.queryForList(anyString(), anyInt(), anyInt()))
+                .thenReturn(List.of(row(output()), row(marketStructure)));
+        var page = json.valueToTree(provider.page(0, 200, null));
+        assertThat(page.at("/items/0/dataset").asText()).isEqualTo("eod");
+        var manifest = page.at("/items/1/manifest");
+        assertThat(manifest.get("canonicalPath").asText())
+                .isEqualTo("features/market-structure/upcom/hd6.parquet");
+        assertThat(manifest.get("path")).isEqualTo(manifest.get("canonicalPath"));
+        assertThat(manifest.get("storageVersionId").asText())
+                .isEqualTo("immutable-market-structure");
+        when(environment.getProperty(eq("stock-data.paths.market-structure.base"), anyString()))
+                .thenReturn("pilot/structure/");
+        page = json.valueToTree(provider.page(0, 200, null));
+        assertThat(page.at("/items/1/manifest/path").asText()).isEqualTo("pilot/structure/upcom/hd6.parquet");
+    }
 }

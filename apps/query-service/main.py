@@ -13,6 +13,7 @@ from app.dashboard import DashboardService
 from app.executor import DuckDBExecutor
 from app.manager import QueryManager
 from app.market_structure_api import router as market_structure_router
+from app.market_structure_source import PostgresAcbPilotSource
 from app.settings import settings
 from app.storage import build_metadata_services, create_storage_registry
 
@@ -26,6 +27,10 @@ async def lifespan(app: FastAPI):
     resolver, catalog = build_metadata_services(registry, settings)
     executor = DuckDBExecutor(settings)
     app.state.catalog_service = catalog
+    if settings.query_market_structure_acb_pilot_enabled:
+        app.state.market_structure_source = PostgresAcbPilotSource(
+            catalog, resolver, settings.query_timeout_seconds
+        )
     app.state.dashboard_service = DashboardService(
         catalog=catalog,
         resolver=resolver,

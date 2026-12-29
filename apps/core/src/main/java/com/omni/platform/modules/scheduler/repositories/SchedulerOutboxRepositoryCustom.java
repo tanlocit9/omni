@@ -14,6 +14,9 @@ public interface SchedulerOutboxRepositoryCustom {
     SchedulerOutboxClaim claimEligible(
             UUID messageId, Instant now, String claimedBy, Duration leaseDuration);
 
+    SchedulerOutboxClaim claimMarketStructure(
+            UUID messageId, Instant now, String claimedBy, Duration leaseDuration);
+
     List<SchedulerOutboxClaim> claimPending(
             Instant now, String claimedBy, Duration leaseDuration, int batchSize);
 

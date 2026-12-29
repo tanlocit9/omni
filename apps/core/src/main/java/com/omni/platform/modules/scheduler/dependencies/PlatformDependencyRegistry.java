@@ -1,9 +1,14 @@
 package com.omni.platform.modules.scheduler.dependencies;
 
 import java.time.Duration;
+import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 
 import org.springframework.stereotype.Service;
+
+import com.omni.platform.modules.scheduler.entities.JobDefinition.JobType;
+import com.omni.platform.modules.scheduler.metadata.MarketStructureEodProofReader;
 
 /**
  * V1 Platform-local registry. It adapts the existing manifest guard without
@@ -41,6 +46,8 @@ public class PlatformDependencyRegistry implements DependencyRegistry {
                     "OUTPUT_WRITE_WAITING",
                     "Earlier output generation is unfinished or has unresolved timeout ownership",
                     request.evaluatedAt().plusMillis(Math.max(1000L, outputRetryMs)));
+        if (request.jobDefinition().getJobType() == JobType.PRECOMPUTE_MARKET_STRUCTURE)
+            return evaluateMarketStructure(request);
         var context =
                 contextFactory.create(
                         request.jobDefinition(),
@@ -136,6 +143,49 @@ public class PlatformDependencyRegistry implements DependencyRegistry {
         }
         return DependencyDecision.waiting(
                 "DEPENDENCY_WAITING", reason, request.evaluatedAt().plus(WAIT_RETRY));
+    }
+
+    private DependencyDecision evaluateMarketStructure(DependencyRequest request) {
+        var symbol = request.workKey().toLowerCase(java.util.Locale.ROOT).split("-", 2);
+        Object workDate = request.executionMetadata().get("workBusinessDate");
+        if (symbol.length != 2 || workDate == null)
+            return DependencyDecision.blocked("MARKET_STRUCTURE_SCOPE_INVALID", "Expected a dated symbol");
+        var day = LocalDate.parse(workDate.toString());
+        var partition = Map.of("exchange", symbol[0], "code", symbol[1]);
+        var bindings = workReadiness == null || !workReadiness.enrolled(request.executionId())
+                ? null
+                : workReadiness.bind(request.executionId(), Map.of(DatasetRef.of("eod", partition), "work-scope"));
+        int corrections = 0;
+        if (request.executionMetadata().get("marketStructureCutoffs") instanceof Map<?, ?> cutoffs
+                && cutoffs.containsKey("corrections")) {
+            if (!(cutoffs.get("corrections") instanceof List<?> rows) || rows.isEmpty() || rows.size() > 59) {
+                return DependencyDecision.blocked("MARKET_STRUCTURE_SCOPE_INVALID", "Invalid corrected EOD inputs");
+            }
+            corrections = rows.size();
+        }
+        if (bindings != null && bindings.size() == 2 + corrections) {
+            var proofs = new MarketStructureEodProofReader(workReadiness);
+            var dates = new java.util.HashSet<LocalDate>();
+            boolean valid = bindings.entrySet().stream().allMatch(binding -> {
+                var ref = binding.getKey();
+                return ref.getBusinessDate() != null
+                        && !ref.getBusinessDate().isAfter(day)
+                        && dates.add(ref.getBusinessDate())
+                        && "eod".equals(ref.getDataset())
+                        && partition.equals(ref.getPartition())
+                        && proofs.read(ref.getAtomicWorkId(), ref.getAtomicAttemptId())
+                                .filter(proof -> proof.businessDate().equals(ref.getBusinessDate())
+                                        && proof.exchange().equals(symbol[0])
+                                        && proof.code().equals(symbol[1])
+                                        && proof.dataVersion().equals(binding.getValue()))
+                                .isPresent();
+            });
+            if (valid && dates.contains(day)) return DependencyDecision.ready(bindings);
+        }
+        return DependencyDecision.waiting(
+                "MARKET_STRUCTURE_EOD_NOT_READY",
+                "Frozen immutable EOD roles and correction proofs are required",
+                request.evaluatedAt().plus(WAIT_RETRY));
     }
 
     private static JobExecutionContext signalContext(

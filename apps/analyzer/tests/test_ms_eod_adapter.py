@@ -95,6 +95,21 @@ def test_appending_unavailable_bars_does_not_change_frozen_prefix() -> None:
     )
 
 
+def test_explicit_reconstruction_rejects_overlapping_pins() -> None:
+    fixture = transfer_fixture()
+    original = fixture.versions[1]
+    with pytest.raises(ValueError, match="overlap on a trading date"):
+        adapt_eod(
+            fixture.manifest,
+            INSTRUMENT,
+            fixture.cutoff,
+            (),
+            (*fixture.versions, replace(original, data_version="other-proof")),
+            (),
+            allow_disjoint_versions=True,
+        )
+
+
 @pytest.mark.parametrize("kind", ["adjusted", "raw", "missing-raw", "volume"])
 def test_bar_validation_does_not_repair_bad_or_unavailable_prices(kind: str) -> None:
     fixture = transfer_fixture()

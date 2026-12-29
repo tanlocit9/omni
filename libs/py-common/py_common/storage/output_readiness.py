@@ -10,7 +10,10 @@ from datetime import UTC, datetime
 import httpx
 
 from py_common.config.paths import StockDataPaths
-from py_common.storage.dataset_registry import OMNI_DATASET_REGISTRY
+from py_common.storage.dataset_registry import (
+    OMNI_DATASET_REGISTRY,
+    DatasetAdapterDefinition,
+)
 from py_common.storage.exceptions import (
     ManifestInvalidError,
     ParquetError,
@@ -26,6 +29,20 @@ from py_common.storage.global_metadata import (
 from py_common.storage.output_snapshots import (
     OutputSnapshotIdentity,
     snapshot_object_name,
+)
+
+_MARKET_STRUCTURE = "market-structure"
+_READY_DATASETS = (
+    *OMNI_DATASET_REGISTRY.all(),
+    DatasetAdapterDefinition(
+        name=_MARKET_STRUCTURE,
+        label="Market Structure",
+        data_prefix="features/market-structure/",
+        partition_keys=OMNI_DATASET_REGISTRY.get("eod").partition_keys,
+        supports_full_sync=False,
+        supports_dataset_sync=False,
+        supports_exact_sync=False,
+    ),
 )
 
 
@@ -48,7 +65,7 @@ class PostgresMetadataReader:
 
     async def read(self) -> GlobalMetadataDocument:
         partitions: dict[str, list[GlobalPartitionMetadata]] = {
-            definition.name: [] for definition in OMNI_DATASET_REGISTRY.all()
+            definition.name: [] for definition in _READY_DATASETS
         }
         revision = None
         offset = 0
@@ -92,24 +109,29 @@ class PostgresMetadataReader:
                     ):
                         raise ManifestInvalidError("Invalid readiness page cursor")
                     for item in page["items"]:
+                        dataset = item["dataset"]
                         raw = dict(item["manifest"])
                         if not raw.get("canonicalPath") or not raw.get("coverageDates"):
                             raise ManifestInvalidError(
                                 "READY requires snapshot identity and exact coverage"
                             )
+                        if dataset == _MARKET_STRUCTURE and not (
+                            raw.get("workScope") and raw.get("storageVersionId")
+                        ):
+                            raise ManifestInvalidError(
+                                "Market Structure requires immutable scoped READY"
+                            )
                         if raw.get("workScope"):
-                            self._validate_work_path(item["dataset"], raw)
+                            self._validate_work_path(dataset, raw)
                         else:
-                            self._validate_snapshot_path(item["dataset"], raw)
+                            self._validate_snapshot_path(dataset, raw)
                         raw["columns"] = [
                             GlobalColumnMetadata(**column) for column in raw["columns"]
                         ]
                         raw["inputs"] = [
                             GlobalDatasetInput(**value) for value in raw["inputs"]
                         ]
-                        partitions[item["dataset"]].append(
-                            GlobalPartitionMetadata(**raw)
-                        )
+                        partitions[dataset].append(GlobalPartitionMetadata(**raw))
                     if not page["hasMore"]:
                         break
                     offset = next_offset
@@ -165,11 +187,15 @@ class PostgresMetadataReader:
                 },
             }
         )
-        expected = getattr(self._paths, dataset)(**raw["values"])
+        expected = self._work_path(dataset, raw["values"])
         if raw["path"] != expected or raw["canonicalPath"] != expected:
             raise ManifestInvalidError(
                 "Work READY path differs from configured canonical path"
             )
+
+    def _work_path(self, dataset, partition):
+        name = "market_structure" if dataset == _MARKET_STRUCTURE else dataset
+        return getattr(self._paths, name)(**partition)
 
     @staticmethod
     def _document(partitions):
@@ -272,7 +298,8 @@ class PostgresMetadataReader:
                     partitionKeys=list(d.partition_keys),
                     partitions=grouped[d.name],
                 )
-                for d in OMNI_DATASET_REGISTRY.all()
+                for d in _READY_DATASETS
+                if d.name != _MARKET_STRUCTURE or grouped.get(d.name)
             ],
         )
 
@@ -282,7 +309,7 @@ class PostgresMetadataReader:
         from py_common.messaging.approved_inputs import approved_input_bindings
 
         bindings = approved_input_bindings(metadata)
-        partitions = {d.name: [] for d in OMNI_DATASET_REGISTRY.all()}
+        partitions = {d.name: [] for d in _READY_DATASETS}
         try:
             async with httpx.AsyncClient(
                 timeout=10,
@@ -331,9 +358,11 @@ class PostgresMetadataReader:
                     output = RegisteredOutput.model_validate(item["output"]).model_dump(
                         mode="json", by_alias=True
                     )
-                    if metadata["outputCompletion"].get(
-                        "storagePolicy"
-                    ) == "VERSIONED" and not output.get("storageVersionId"):
+                    if (
+                        binding["dataset"] == _MARKET_STRUCTURE
+                        or metadata["outputCompletion"].get("storagePolicy")
+                        == "VERSIONED"
+                    ) and not output.get("storageVersionId"):
                         raise ManifestInvalidError(
                             "Approved work is not pinned to an immutable "
                             "storage version"
@@ -346,9 +375,7 @@ class PostgresMetadataReader:
                         raise ManifestInvalidError(
                             "Work proof lacks matching data scope"
                         )
-                    path = getattr(self._paths, binding["dataset"])(
-                        **binding["partition"]
-                    )
+                    path = self._work_path(binding["dataset"], binding["partition"])
                     raw = dict(
                         values=output["partition"],
                         status="READY",

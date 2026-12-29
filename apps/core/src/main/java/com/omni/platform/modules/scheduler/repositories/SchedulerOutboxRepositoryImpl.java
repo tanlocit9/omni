@@ -70,6 +70,8 @@ public class SchedulerOutboxRepositoryImpl implements SchedulerOutboxRepositoryC
                 SELECT id FROM scheduler_outbox_messages
                 WHERE status = 'PENDING' AND atomic_work_admissible(execution_id) AND available_at <= :now
                   AND (claim_until IS NULL OR claim_until <= :now)
+                  AND NOT EXISTS (SELECT 1 FROM job_execution_histories h JOIN job_definitions j ON j.id=h.job_id
+                    WHERE h.id=scheduler_outbox_messages.execution_id AND j.job_type='PRECOMPUTE_MARKET_STRUCTURE')
                 ORDER BY available_at ASC, created_at ASC, id ASC
                 LIMIT :candidateLimit
                 """,
@@ -82,6 +84,17 @@ public class SchedulerOutboxRepositoryImpl implements SchedulerOutboxRepositoryC
     @Override
     public SchedulerOutboxClaim claimEligible(
             UUID messageId, Instant now, String claimedBy, Duration leaseDuration) {
+        return claimEligible(messageId, now, claimedBy, leaseDuration, false);
+    }
+
+    @Override
+    public SchedulerOutboxClaim claimMarketStructure(
+            UUID messageId, Instant now, String claimedBy, Duration leaseDuration) {
+        return claimEligible(messageId, now, claimedBy, leaseDuration, true);
+    }
+
+    private SchedulerOutboxClaim claimEligible(
+            UUID messageId, Instant now, String claimedBy, Duration leaseDuration, boolean marketStructure) {
         List<?> rows =
                 entityManager
                         .createNativeQuery(
@@ -90,10 +103,17 @@ public class SchedulerOutboxRepositoryImpl implements SchedulerOutboxRepositoryC
                 FROM scheduler_outbox_messages
                 WHERE id = :messageId AND status = 'PENDING' AND atomic_work_admissible(execution_id) AND available_at <= :now
                   AND (claim_until IS NULL OR claim_until <= :now)
+                  AND EXISTS (SELECT 1 FROM job_execution_histories h JOIN job_definitions j ON j.id=h.job_id
+                    WHERE h.id=scheduler_outbox_messages.execution_id
+                      AND (j.job_type='PRECOMPUTE_MARKET_STRUCTURE')=:marketStructure
+                      AND (NOT :marketStructure OR (h.job_run_id IS NOT NULL AND EXISTS (
+                        SELECT 1 FROM output_completion_contracts c WHERE c.execution_id=h.id AND c.storage_policy='VERSIONED'
+                          AND c.required_outputs @> '[{"dataset":"market-structure"}]'::jsonb))))
                 FOR UPDATE SKIP LOCKED
                 """)
                         .setParameter("messageId", messageId)
                         .setParameter("now", now)
+                        .setParameter("marketStructure", marketStructure)
                         .getResultList();
         if (rows.isEmpty()) {
             return null;
@@ -143,6 +163,8 @@ public class SchedulerOutboxRepositoryImpl implements SchedulerOutboxRepositoryC
                 WHERE status = 'PENDING'
                   AND atomic_work_admissible(execution_id) AND available_at <= :now
                   AND (claim_until IS NULL OR claim_until <= :now)
+                  AND NOT EXISTS (SELECT 1 FROM job_execution_histories h JOIN job_definitions j ON j.id=h.job_id
+                    WHERE h.id=scheduler_outbox_messages.execution_id AND j.job_type='PRECOMPUTE_MARKET_STRUCTURE')
                 ORDER BY available_at ASC, created_at ASC, id ASC
                 FOR UPDATE SKIP LOCKED
                 LIMIT :batchSize

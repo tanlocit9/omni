@@ -36,6 +36,8 @@ class PublicationObservation:
     reason: str
     pivot_date: date
     zone_id: str | None
+    toward_zone: bool | None = None
+    previous_session_date: date | None = None
 
 
 @dataclass(frozen=True)
@@ -158,11 +160,21 @@ def build_publication_row(
         return None
 
     observations = {
-        _observation(alert.zone, alert.observation, alert.distance_atr, alert.zone_id)
+        _observation(
+            alert.zone,
+            alert.observation,
+            alert.distance_atr,
+            alert.zone_id,
+            toward_zone=alert.toward_zone,
+            previous_session_date=frame.previous_bar_date,
+        )
         for alert in frame.alerts
     }
     observations.update(
-        _observation(zone, "BREAK", None, None) for zone in frame.breaks
+        _observation(
+            zone, "BREAK", None, None, previous_session_date=frame.previous_bar_date
+        )
+        for zone in frame.breaks
     )
     prices = bar.adjusted
     return MarketStructurePublicationRow(
@@ -213,7 +225,13 @@ def _eligible_zone(zone: PriceZone, snapshot: StructureSnapshot) -> bool:
 
 
 def _observation(
-    zone: PriceZone, state: str, distance: float | None, zone_id: str | None
+    zone: PriceZone,
+    state: str,
+    distance: float | None,
+    zone_id: str | None,
+    *,
+    toward_zone: bool | None = None,
+    previous_session_date: date | None = None,
 ) -> PublicationObservation:
     return PublicationObservation(
         state,
@@ -224,6 +242,8 @@ def _observation(
         _REASONS[state],
         zone.pivots[0].pivot_date,
         zone_id,
+        toward_zone,
+        previous_session_date,
     )
 
 

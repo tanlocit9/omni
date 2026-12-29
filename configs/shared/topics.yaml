@@ -10,6 +10,7 @@ kafka:
     topic-upsert-sectors: topic-upsert-sectors
     topic-sync-job-status: topic-sync-job-status
     topic-sync-indicators: topic-sync-indicators
+    topic-precompute-market-structure: topic-precompute-market-structure
     topic-sync-signals: topic-sync-signals
     topic-evaluate-signals: topic-evaluate-signals
     topic-signal-notifications: topic-signal-notifications

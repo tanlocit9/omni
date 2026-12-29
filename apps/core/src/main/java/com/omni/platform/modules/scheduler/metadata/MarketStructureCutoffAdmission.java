@@ -36,12 +36,20 @@ public final class MarketStructureCutoffAdmission {
         }
     }
 
-    public record Window(Role role, Scope scope, Instant cutoff, LocalDate lookbackStart) {
+    public record Window(Role role, Scope scope, Instant cutoff, LocalDate lookbackStart, Instant evidenceCutoff) {
+        public Window(Role role, Scope scope, Instant cutoff, LocalDate lookbackStart) {
+            this(role, scope, cutoff, lookbackStart, cutoff);
+        }
+
         public Window {
             Objects.requireNonNull(role);
             Objects.requireNonNull(scope);
             Objects.requireNonNull(cutoff);
             Objects.requireNonNull(lookbackStart);
+            Objects.requireNonNull(evidenceCutoff);
+            if (evidenceCutoff.isBefore(cutoff)) {
+                throw new IllegalArgumentException("Evidence cutoff cannot precede the analytical cutoff");
+            }
         }
 
         public LocalDate civilDate() {
@@ -153,7 +161,7 @@ public final class MarketStructureCutoffAdmission {
         LocalDate lastDate = window.civilDate();
         ProofRef proof = selection.proof();
         if (!selection.window().equals(window)
-                || selection.availableAt().isAfter(window.cutoff())
+                || selection.availableAt().isAfter(window.evidenceCutoff())
                 || !window.scope().exchange().equals(proof.exchange())
                 || !window.scope().code().equals(proof.code())
                 || selection.dates().size()
@@ -166,7 +174,7 @@ public final class MarketStructureCutoffAdmission {
             LocalDate date = evidence.date();
             if (date.isBefore(window.lookbackStart())
                     || date.isAfter(lastDate)
-                    || evidence.availableAt().isAfter(window.cutoff())
+                    || evidence.availableAt().isAfter(window.evidenceCutoff())
                     || !seen.add(date)) {
                 return false;
             }

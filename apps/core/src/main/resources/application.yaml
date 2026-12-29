@@ -54,6 +54,11 @@ app:
   scheduler:
     backfill:
       enabled: ${APP_SCHEDULER_BACKFILL_ENABLED:false}
+    market-structure:
+      dispatch-enabled: ${APP_SCHEDULER_MARKET_STRUCTURE_DISPATCH_ENABLED:false}
+      admission-enabled: ${APP_SCHEDULER_MARKET_STRUCTURE_ADMISSION_ENABLED:false}
+      definition-id: ${APP_SCHEDULER_MARKET_STRUCTURE_DEFINITION_ID:}
+      input-evidence: ${APP_SCHEDULER_MARKET_STRUCTURE_INPUT_EVIDENCE:}
     zone: ${APP_SCHEDULER_ZONE:Asia/Ho_Chi_Minh}
     job-run:
       # Explicit false is a conscious historical FIFO rollback; incompatible with enabled preparation.

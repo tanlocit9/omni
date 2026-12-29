@@ -50,6 +50,52 @@ class PlatformIdentityAdmissionTest {
                 UUID.randomUUID(), execution, null, job, "SYMBOL", "HOSE-HPG", "run", meta, now);
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"valid", "missing-prior", "stale-current", "wrong-scope", "not-enrolled"})
+    void marketStructureRequiresBothImmutableFrozenEodRoles(String scenario) {
+        job.setJobType(JobDefinition.JobType.PRECOMPUTE_MARKET_STRUCTURE);
+        when(identities.enrolled(execution)).thenReturn(!scenario.equals("not-enrolled"));
+        var current = eod.bindWork("work:" + "a".repeat(64), LocalDate.of(2026, 11, 3), UUID.randomUUID());
+        var prior = eod.bindWork("work:" + "b".repeat(64), LocalDate.of(2026, 10, 30), UUID.randomUUID());
+        String version = "sha256:" + "c".repeat(64);
+        var currentBindings = scenario.equals("stale-current")
+                ? current.bindWork(current.getAtomicWorkId(), current.getBusinessDate().minusDays(1), current.getAtomicAttemptId())
+                : current;
+        Map<DatasetRef, String> bindings = scenario.equals("missing-prior")
+                ? Map.of(currentBindings, version)
+                : Map.of(currentBindings, version, prior, version);
+        when(identities.bind(eq(execution), anyMap())).thenReturn(bindings);
+        when(identities.read(current.getAtomicWorkId(), current.getAtomicAttemptId()))
+                .thenReturn(List.of(readyEod(current, version, "hpg")));
+        when(identities.read(prior.getAtomicWorkId(), prior.getAtomicAttemptId()))
+                .thenReturn(List.of(readyEod(prior, version, scenario.equals("wrong-scope") ? "acb" : "hpg")));
+        var decision = registry.evaluate(request(Map.of("workBusinessDate", "2026-11-03")));
+        if (scenario.equals("valid")) {
+            assertThat(decision.state()).isEqualTo(DependencyDecision.State.READY);
+            assertThat(decision.approvedInputVersions()).isEqualTo(bindings);
+        } else {
+            assertThat(decision.reasonCode()).isEqualTo("MARKET_STRUCTURE_EOD_NOT_READY");
+            assertThat(decision.retryAt()).isEqualTo(now.plusSeconds(30));
+        }
+        verifyNoInteractions(factory, guard);
+    }
+
+    private Map<String, Object> readyEod(DatasetRef ref, String version, String code) {
+        String day = ref.getBusinessDate().toString();
+        return Map.of(
+                "atomicWorkId", ref.getAtomicWorkId(),
+                "atomicAttemptId", ref.getAtomicAttemptId().toString(),
+                "businessDate", day,
+                "dataVersion", version,
+                "output", Map.of(
+                        "dataset", "eod",
+                        "partition", Map.of("exchange", "hose", "code", code),
+                        "dataVersion", version,
+                        "coverageDates", List.of(day),
+                        "workScope", Map.of("atomicWorkId", ref.getAtomicWorkId(), "rowKeys", List.of(Map.of("date", day))),
+                        "storageVersionId", "pinned-eod"));
+    }
+
     @Test
     void readyDecisionCarriesTheFrozenIdentityInsteadOfOnlyPartitionCoverage() {
         var bound =

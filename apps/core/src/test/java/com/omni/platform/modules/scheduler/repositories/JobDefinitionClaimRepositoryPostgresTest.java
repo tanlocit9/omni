@@ -38,6 +38,7 @@ import com.omni.platform.modules.scheduler.entities.JobExecutionHistory;
 import com.omni.platform.modules.scheduler.entities.JobExecutionHistory.JobStatus;
 import com.omni.platform.modules.scheduler.entities.SchedulerOutboxMessage;
 import com.omni.platform.modules.scheduler.messaging.KafkaMessage;
+import com.omni.platform.modules.scheduler.planning.JobRunDispatchStore;
 import com.omni.platform.modules.scheduler.services.JobService;
 
 import jakarta.persistence.EntityManager;
@@ -85,6 +86,8 @@ class JobDefinitionClaimRepositoryPostgresTest {
 
     @Autowired private SchedulerOutboxRepository outboxRepository;
 
+    @Autowired private JobRunDispatchStore dispatchStore;
+
     @Autowired private JobService jobService;
 
     @BeforeEach
@@ -115,6 +118,50 @@ class JobDefinitionClaimRepositoryPostgresTest {
         outboxRepository.deleteAll();
         executionRepository.deleteAll();
         repository.deleteAll();
+    }
+
+    @Test
+    void earlierMarketStructureIntentCannotConsumeExistingCandidateOrClaimBudget() throws Exception {
+        var marketDefinition = saveJob("market-structure", true, NOW.minusSeconds(120));
+        marketDefinition.setJobType(JobType.PRECOMPUTE_MARKET_STRUCTURE);
+        repository.saveAndFlush(marketDefinition);
+        var oldDefinition = saveJob("existing-eod", true, NOW.minusSeconds(60));
+        var market = saveOutbox(saveExecution(marketDefinition), 0, NOW.minusSeconds(120), null, true);
+        var old = saveOutbox(saveExecution(oldDefinition), 0, NOW.minusSeconds(60), null, true);
+
+        assertThat(outboxRepository.findPendingCandidateIds(NOW, 1)).containsExactly(old.getId());
+        try (var readers = Executors.newFixedThreadPool(2)) {
+            CountDownLatch start = new CountDownLatch(1);
+            var existing = readers.submit(() -> {
+                await(start);
+                return dispatchStore.findLegacyCandidates(NOW, 1);
+            });
+            var marketLane = readers.submit(() -> {
+                await(start);
+                return dispatchStore.findMarketStructureCandidates(NOW, 1);
+            });
+            start.countDown();
+            assertThat(existing.get(5, TimeUnit.SECONDS)).extracting(SchedulerOutboxCandidate::messageId)
+                    .containsExactly(old.getId());
+            assertThat(marketLane.get(5, TimeUnit.SECONDS)).isEmpty();
+        }
+        assertThat(dispatchStore.findFallbackCandidates(NOW, null, 1).candidates())
+                .extracting(selected -> selected.candidate().messageId())
+                .containsExactly(old.getId());
+        assertThat(claim("existing-scheduler", 1)).extracting(SchedulerClaim::jobDefinitionId)
+                .containsExactly(oldDefinition.getId());
+
+        new TransactionTemplate(transactionManager).executeWithoutResult(tx -> {
+            assertThat(outboxRepository.claimEligible(market.getId(), NOW, "existing", LEASE_DURATION))
+                    .isNull();
+            assertThat(outboxRepository.claimMarketStructure(old.getId(), NOW, "market", LEASE_DURATION))
+                    .isNull();
+            assertThat(outboxRepository.claimMarketStructure(market.getId(), NOW, "market", LEASE_DURATION))
+                    .isNull(); // The lane also requires a versioned enrollment.
+            assertThat(outboxRepository.claimPending(NOW, "existing", LEASE_DURATION, 1))
+                    .extracting(SchedulerOutboxClaim::messageId)
+                    .containsExactly(old.getId());
+        });
     }
 
     @Test
@@ -538,12 +585,22 @@ class JobDefinitionClaimRepositoryPostgresTest {
             int messageIndex,
             Instant availableAt,
             Instant claimUntil) {
+        return saveOutbox(execution, messageIndex, availableAt, claimUntil, false);
+    }
+
+    private SchedulerOutboxMessage saveOutbox(
+            JobExecutionHistory execution,
+            int messageIndex,
+            Instant availableAt,
+            Instant claimUntil,
+            boolean dispatchablePayload) {
         SchedulerOutboxMessage message = new SchedulerOutboxMessage();
         message.setExecution(execution);
         message.setMessageIndex(messageIndex);
         message.setTopic("jobs");
         message.setMessageKey("backlog-" + execution.getId() + "-" + messageIndex);
-        message.setPayload("{\"executionId\":\"" + execution.getId() + "\"}");
+        String work = dispatchablePayload ? ",\"workType\":\"SYMBOL\",\"workKey\":\"HOSE-ACB\"" : "";
+        message.setPayload("{\"executionId\":\"" + execution.getId() + "\"" + work + "}");
         message.setAvailableAt(availableAt);
         if (claimUntil != null) {
             message.setClaimToken(UUID.randomUUID());

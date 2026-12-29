@@ -192,7 +192,7 @@ public class OutputReadinessProvider {
     private String canonicalPath(OutputRegistrationEvent.Output output) {
         String fallback =
                 switch (output.dataset()) {
-                    case "eod" -> "{exchange}/{code}.parquet";
+                    case "eod", "market-structure" -> "{exchange}/{code}.parquet";
                     case "indicators" -> "{source}/{timeframe}/{exchange}/{code}.parquet";
                     case "signals" -> "{strategy}/{timeframe}/{exchange}.parquet";
                     default ->
@@ -200,8 +200,12 @@ public class OutputReadinessProvider {
                                     "Dataset has no approved snapshot route");
                 };
         String prefix = "stock-data.paths." + output.dataset();
+        String defaultBase =
+                "market-structure".equals(output.dataset())
+                        ? "features/market-structure/"
+                        : output.dataset() + "/";
         return render(
-                environment.getProperty(prefix + ".base", output.dataset() + "/")
+                environment.getProperty(prefix + ".base", defaultBase)
                         + environment.getProperty(prefix + ".pattern", fallback),
                 output.partition());
     }

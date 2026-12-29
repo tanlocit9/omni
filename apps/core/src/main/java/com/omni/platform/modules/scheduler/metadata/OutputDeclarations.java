@@ -43,6 +43,15 @@ public class OutputDeclarations {
             ExpandedJobMessage work) {
         String[] symbol = work.workKey().toLowerCase(Locale.ROOT).split("-", 2);
         boolean evaluation = work.jobType().equals("EVALUATE_SIGNALS");
+        if (work.jobType().equals("PRECOMPUTE_MARKET_STRUCTURE")) {
+            if (!versionedStorage || symbol.length != 2
+                    || !(work.parameters().get("listingId") instanceof String listingId)
+                    || listingId.isBlank()) {
+                throw new IllegalArgumentException("Market Structure requires versioned listing-scoped enrollment");
+            }
+            return List.of(new OutputRegistrationEvent.LogicalOutput(
+                    "market-structure", Map.of("exchange", symbol[0], "code", symbol[1])));
+        }
         if (!List.of("SYNC_STOCK_PRICE", "SYNC_INDICATORS", "SYNC_SIGNALS", "EVALUATE_SIGNALS")
                 .contains(work.jobType()))
             return List.of(); // Other protocols have no enrolled dataset readiness until adapted.

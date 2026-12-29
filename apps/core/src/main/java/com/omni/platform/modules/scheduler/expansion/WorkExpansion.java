@@ -232,6 +232,7 @@ public final class WorkExpansion {
         return switch (type) {
             case SYNC_STOCK_PRICE,
                     SYNC_INDICATORS,
+                    PRECOMPUTE_MARKET_STRUCTURE,
                     SYNC_SIGNALS,
                     PRECOMPUTE_SYMBOL_FEATURES,
                     SYNC_INTRADAY_EOD ->

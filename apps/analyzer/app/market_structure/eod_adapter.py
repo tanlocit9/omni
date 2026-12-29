@@ -1,5 +1,6 @@
 """Assemble research observations from in-memory sessions and pinned EOD bars."""
 
+from collections import defaultdict
 from collections.abc import Iterable
 from datetime import date
 from math import isfinite
@@ -27,13 +28,17 @@ def adapt_eod(
     sessions: Iterable[Session],
     versions: Iterable[EodVersion],
     bars: Iterable[EodBar],
+    *,
+    allow_disjoint_versions: bool = False,
 ) -> ResearchInput:
-    pinned = {}
+    pinned: dict[tuple[str, str], list[EodVersion]] = defaultdict(list)
     for version in versions:
         key = (version.exchange, version.code)
         require_aware(version.known_at)
-        if key in pinned:
+        if pinned[key] and not allow_disjoint_versions:
             raise ValueError("Pin one EOD version per listing partition")
+        if any(v.covered_dates & version.covered_dates for v in pinned[key]):
+            raise ValueError("Pinned EOD versions overlap on a trading date")
         if (
             not version.data_version
             or not version.adjustment_vintage
@@ -41,10 +46,13 @@ def adapt_eod(
             or version.units_per_price <= 0
         ):
             raise ValueError("EOD version requires lineage, currency and price units")
-        pinned[key] = version
+        pinned[key].append(version)
 
     visible_versions = tuple(
-        pinned[key] for key in sorted(pinned) if pinned[key].known_at <= cutoff.as_of_at
+        version
+        for key in sorted(pinned)
+        for version in pinned[key]
+        if version.known_at <= cutoff.as_of_at
     )
     if len({(v.currency, v.units_per_price) for v in visible_versions}) > 1:
         raise ValueError("One research input requires a consistent price unit")
@@ -55,9 +63,8 @@ def adapt_eod(
         if not cutoff.includes(bar.business_date, bar.known_at):
             continue
         partition = (bar.listing.exchange, bar.listing.code)
-        if (
-            bar.listing.instrument_id != instrument_id
-            or pinned.get(partition) != bar.version
+        if bar.listing.instrument_id != instrument_id or bar.version not in pinned.get(
+            partition, ()
         ):
             raise ValueError("EOD row does not match the pinned instrument and version")
         if bar.version.known_at > cutoff.as_of_at:

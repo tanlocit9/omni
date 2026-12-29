@@ -26,6 +26,11 @@ import com.omni.platform.modules.scheduler.entities.JobExecutionHistory.JobStatu
 import com.omni.platform.modules.scheduler.expansion.GraphWorkExpansion;
 import com.omni.platform.modules.scheduler.expansion.WorkExpansion;
 import com.omni.platform.modules.scheduler.messaging.ExpandedJobMessage;
+import com.omni.platform.modules.scheduler.messaging.SymbolJobMessage;
+import com.omni.platform.modules.scheduler.metadata.MarketStructureCutoffAdmission.AdmittedInputs;
+import com.omni.platform.modules.scheduler.metadata.MarketStructureCutoffAdmission;
+import com.omni.platform.modules.scheduler.metadata.MarketStructureEodProofReader;
+import com.omni.platform.modules.scheduler.metadata.OutputWorkReadiness;
 import com.omni.platform.modules.scheduler.producers.JobProducerRegistry;
 import com.omni.platform.modules.scheduler.repositories.JobDefinitionRepository;
 import com.omni.platform.modules.scheduler.repositories.JobRunRepository;
@@ -42,6 +47,7 @@ import com.omni.platform.modules.scheduler.topology.RequiredPathResolver.Step;
 import com.omni.platform.modules.scheduler.topology.RequiredPathResolver.StepKey;
 import com.omni.platform.modules.scheduler.topology.TopologyNodeKey;
 import jakarta.persistence.EntityManager;
+import com.omni.platform.shared.executions.WorkType;
 import tools.jackson.databind.json.JsonMapper;
 
 /** Durable request membership over independent one-work JobRuns. No writer or READY authority. */
@@ -102,6 +108,9 @@ public class GraphWorkRequestService {
     @Value("${app.output-registration.shadow-enabled:false}")
     private boolean registrationConsumerEnabled;
 
+    @Value("${app.output-registration.ready-promotion-enabled:false}")
+    private boolean readyPromotionEnabled;
+
     @Transactional(timeout = 120)
     public UUID prepareBackfill(
             Request request, UUID target, Instant now, Map<String, Object> metadata) {
@@ -115,6 +124,8 @@ public class GraphWorkRequestService {
 
     @org.springframework.beans.factory.annotation.Autowired
     private com.omni.platform.modules.scheduler.metadata.OutputCompletionGate completionGate;
+
+    @org.springframework.beans.factory.annotation.Autowired private OutputWorkReadiness outputWorkReadiness;
 
     public GraphWorkRequestService(
             JdbcTemplate jdbc,
@@ -156,6 +167,90 @@ public class GraphWorkRequestService {
             Map<String, Object> configuration) {}
 
     private record Attempt(UUID id, UUID execution) {}
+
+    /** Internal-only admission with an exact, immutable pair selected after EOD READY. */
+    @Transactional(timeout = 10)
+    public UUID prepareMarketStructure(UUID definitionId, AdmittedInputs inputs,
+            List<MarketStructureCutoffAdmission.ProofRef> corrections,
+            Map<String, Object> cutoffMetadata, Instant now) {
+        if (!planningEnabled || !registrationConsumerEnabled || !readyPromotionEnabled
+                || !"VERSIONED".equals(outputDeclarations.storagePolicy())) {
+            throw new IllegalStateException("Market Structure requires guarded versioned registration");
+        }
+        var current = inputs.current();
+        var prior = inputs.prior();
+        var scope = current.window().scope();
+        if (!scope.equals(prior.window().scope()) || !"hose".equals(scope.exchange()) || !"acb".equals(scope.code())
+                || !cutoffMetadata.keySet().equals(corrections.isEmpty()
+                        ? Set.of("listing", "current", "prior") : Set.of("listing", "current", "prior", "corrections"))) {
+            throw new IllegalArgumentException("Invalid Market Structure pilot scope or evidence");
+        }
+        var reader = new MarketStructureEodProofReader(outputWorkReadiness);
+        var request = new MarketStructureCutoffAdmission.Request(current.window(), prior.window());
+        if (MarketStructureCutoffAdmission.resolve(request,
+                        window -> java.util.Optional.of(window.equals(current.window()) ? current : prior),
+                        reader).isEmpty())
+            throw new IllegalStateException("Admitted EOD proof or cutoff evidence is unavailable");
+        var correctionDays = new java.util.HashSet<LocalDate>();
+        if (corrections.size() > 59 || corrections.stream().anyMatch(proof ->
+                !scope.exchange().equals(proof.exchange()) || !scope.code().equals(proof.code())
+                        || proof.businessDate().isBefore(prior.window().lookbackStart())
+                        || !proof.businessDate().isBefore(prior.proof().businessDate())
+                        || !correctionDays.add(proof.businessDate())
+                        || reader.read(proof.atomicWorkId(), proof.atomicAttemptId())
+                                .filter(proof::equals).isEmpty())) {
+            throw new IllegalStateException("Invalid corrected EOD input for Market Structure");
+        }
+        var type = JobDefinition.JobType.PRECOMPUTE_MARKET_STRUCTURE;
+        var day = current.window().civilDate();
+        var parameters = Map.<String, Object>of("listingId", scope.listingId());
+        var key = "HOSE-ACB";
+        var workId = WorkExpansion.identity(type, WorkType.SYMBOL, key, day, parameters);
+        var upstream = java.util.stream.Stream.concat(
+                        java.util.stream.Stream.of(current.proof(), prior.proof()), corrections.stream())
+                .map(MarketStructureCutoffAdmission.ProofRef::atomicAttemptId).sorted().toList();
+        var idempotency = corrections.isEmpty()
+                ? current.proof().atomicAttemptId() + ":" + prior.proof().atomicAttemptId()
+                : "correction:" + UUID.nameUUIDFromBytes(upstream.toString()
+                        .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        String actor = "market-structure-eod-ready";
+        jdbc.queryForList("SELECT pg_advisory_xact_lock(hashtextextended(?,0))", actor + ":" + idempotency);
+        var existing = jdbc.queryForList("""
+                SELECT execution_id FROM atomic_work_requests
+                WHERE mode='MANUAL' AND actor=? AND idempotency_key=? AND target_definition_id=?
+                """, UUID.class, actor, idempotency, definitionId);
+        if (!existing.isEmpty()) return existing.getFirst();
+        var target = assertClaim(definitionId, null, now);
+        if (target.getJobType() != type || target.getSource() != JobDefinition.DataSource.ANALYZER
+                || Boolean.TRUE.equals(target.getScheduleEnabled())) {
+            throw new IllegalArgumentException("Market Structure requires an internal Analyzer definition");
+        }
+        UUID requestId = UUID.randomUUID();
+        var root = parent(target, now, null, Map.of("graphRequestId", requestId.toString(),
+                "workType", "GLOBAL", "workKey", type.name()));
+        entities.persist(root);
+        entities.flush();
+        var command = new SymbolJobMessage(definitionId, root.getId(), null,
+                target.getSource().name(), WorkType.SYMBOL, key, key, null, null,
+                Map.of("marketStructureCutoffs", WorkExpansion.freeze(cutoffMetadata)));
+        var message = new ExpandedJobMessage(command, type.name(), day, parameters, workId);
+        var work = new GraphWorkExpansion.Work(type, WorkType.SYMBOL, key, day, parameters, workId);
+        var plan = new GraphWorkExpansion.Plan(now, List.of(workId), List.of(work), List.of(), Map.of(workId, List.of(definitionId)));
+        jdbc.update("""
+                INSERT INTO atomic_work_requests(id,mode,actor,idempotency_key,target_definition_id,
+                    execution_id,request_json,graph_json,reason,created_at)
+                VALUES (?,'MANUAL',?,?,?, ?,?::jsonb,?::jsonb,'Versioned EOD ready',?)
+                """, requestId, actor, idempotency, definitionId, root.getId(),
+                json.writeValueAsString(parameters), json.writeValueAsString(plan), Timestamp.from(now));
+        jdbc.update("INSERT INTO atomic_work_slots(work_id) VALUES (?) ON CONFLICT DO NOTHING", workId);
+        jdbc.queryForObject("SELECT work_id FROM atomic_work_slots WHERE work_id=? FOR UPDATE", String.class, workId);
+        var attempt = acquire(work, new Template(message, target, Map.of("source", target.getSource().name())),
+                upstream, now, false, Map.of());
+        jdbc.update("INSERT INTO atomic_work_request_members(request_id,work_id,attempt_id,is_target) VALUES (?,?,?,true)",
+                requestId, workId, attempt.id());
+        jdbc.update("UPDATE atomic_work_requests SET state='PREPARED' WHERE id=?", requestId);
+        return root.getId();
+    }
 
     /** Retry is a new request key. Same key is exact replay, including failure/cancellation. */
     @Transactional(timeout = 120)
@@ -526,7 +621,7 @@ public class GraphWorkRequestService {
                                 .<com.omni.platform.modules.scheduler.metadata
                                                 .OutputRegistrationEvent.LogicalOutput>
                                         of()
-                        : backfill
+                        : backfill || work.jobType() == JobDefinition.JobType.PRECOMPUTE_MARKET_STRUCTURE
                                 ? outputDeclarations.requiredForEnrolledWork(template.message())
                                 : outputDeclarations.required(template.message());
         String binding = json.writeValueAsString(upstream.stream().map(UUID::toString).toList());
@@ -786,7 +881,7 @@ public class GraphWorkRequestService {
     public Map<String, Object> inspect(UUID requestId) {
         var request =
                 jdbc.queryForMap(
-                        "SELECT id,state,execution_id,target_definition_id,graph_json::text AS graph_json,created_at FROM atomic_work_requests WHERE id=?",
+                        "SELECT id,mode,state,execution_id,target_definition_id,graph_json::text AS graph_json,created_at FROM atomic_work_requests WHERE id=?",
                         requestId);
         request.put("graph_json", readObject(request.get("graph_json").toString()));
         var members =
@@ -881,11 +976,16 @@ public class GraphWorkRequestService {
                 counts,
                 "unfinishedMembers",
                 unfinished,
+                "marketStructure",
+                "BACKFILL".equals(request.get("mode")) ? marketStructureBackfillProgress.read(requestId) : List.of(),
                 "isSettled",
                 unfinished == 0,
                 "hasFailure",
                 hasFailure);
     }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private MarketStructureBackfillProgress marketStructureBackfillProgress;
 
     private static void addFailureEvidence(Map<String, Object> member, boolean timedOut) {
         String error = (String) member.remove("execution_error");

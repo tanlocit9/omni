@@ -118,6 +118,13 @@ class AnalysisPin(_ContractModel):
         )
 
 
+class ScannerEpisode(_ContractModel):
+    started_on: _BusinessDate | None = Field(alias="startedOn")
+    observed_sessions: Annotated[int, Field(strict=True, ge=1)] = Field(
+        alias="observedSessions"
+    )
+
+
 class ScannerObservation(_ContractModel):
     state: ObservationState
     side: ZoneSide
@@ -125,6 +132,7 @@ class ScannerObservation(_ContractModel):
     high: _Price
     distance_atr: _Distance | None = Field(alias="distanceAtr")
     reason: _Text
+    episode: ScannerEpisode | None = None
 
     @model_validator(mode="after")
     def validate_zone(self) -> ScannerObservation:
@@ -143,6 +151,14 @@ class SectorScannerRow(_ContractModel):
 
     @model_validator(mode="after")
     def state_matches_evidence(self) -> SectorScannerRow:
+        if (
+            self.observation is not None
+            and self.observation.episode is not None
+            and self.observation.episode.started_on is not None
+            and self.pin is not None
+            and self.observation.episode.started_on > self.pin.business_date
+        ):
+            raise ValueError("Episode starts after the selected session")
         if self.state == ScannerState.READY:
             if self.pin is None or self.observation is None:
                 raise ValueError("READY requires a pin and observation")

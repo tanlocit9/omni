@@ -1,7 +1,9 @@
 package com.omni.platform.modules.scheduler.metadata;
 
+import java.time.LocalDate;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -12,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class OutputReadinessStore {
     private final JdbcTemplate jdbc;
     private final boolean enabled;
+    private final ApplicationEventPublisher events;
     @org.springframework.beans.factory.annotation.Autowired private OutputStorageHeads storageHeads;
 
     @org.springframework.beans.factory.annotation.Autowired
@@ -20,11 +23,13 @@ public class OutputReadinessStore {
     public OutputReadinessStore(
             JdbcTemplate jdbc,
             @Value("${app.output-registration.ready-promotion-enabled:false}") boolean enabled,
-            @Value("${app.output-registration.enrollment-enabled:false}") boolean enrollment) {
+            @Value("${app.output-registration.enrollment-enabled:false}") boolean enrollment,
+            ApplicationEventPublisher events) {
         if (enabled && !enrollment)
             throw new IllegalArgumentException("READY promotion requires enrollment");
         this.jdbc = jdbc;
         this.enabled = enabled;
+        this.events = events;
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
@@ -40,7 +45,10 @@ public class OutputReadinessStore {
                                 execution))) return;
         var outputs =
                 jdbc.queryForList(
-                        "SELECT r.atomic_work_id,o.dataset,o.partition_values::text AS partition,o.registration_id,o.output_index,c.generation,o.payload->>'storageVersionId' AS storage_version_id "
+                        "SELECT r.atomic_work_id,r.atomic_attempt_id,r.payload->>'businessDate' AS business_date,"
+                                + "o.dataset,o.partition_values::text AS partition,o.registration_id,o.output_index,"
+                                + "o.partition_values->>'exchange' AS exchange,o.partition_values->>'code' AS code,"
+                                + "o.data_version,c.generation,o.payload->>'storageVersionId' AS storage_version_id "
                                 + "FROM output_registration_outputs o JOIN output_registrations r USING(registration_id) "
                                 + "JOIN output_completion_contracts c ON c.execution_id=r.execution_id AND c.atomic_attempt_id=r.atomic_attempt_id "
                                 + "JOIN output_completion_statuses s ON s.execution_id=c.execution_id "
@@ -98,7 +106,7 @@ public class OutputReadinessStore {
                             output.get("registration_id"),
                             output.get("output_index"),
                             output.get("generation"));
-            jdbc.update(
+            int versionedReadyAdded = jdbc.update(
                     "INSERT INTO output_work_ready_history(registration_id,output_index) "
                             + "SELECT w.registration_id,w.output_index FROM output_work_ready w "
                             + "JOIN output_work_ready_catalog p USING(atomic_work_id,dataset,partition_values) "
@@ -110,6 +118,16 @@ public class OutputReadinessStore {
             if (changed + rowsChanged + worksChanged > 0) {
                 advanced = true;
                 jdbc.update("UPDATE output_ready_revision SET revision=revision+1 WHERE id=1");
+            }
+            if (versionedReadyAdded > 0 && "eod".equals(output.get("dataset"))) {
+                events.publishEvent(
+                        new VersionedEodReady(
+                                (String) output.get("atomic_work_id"),
+                                (UUID) output.get("atomic_attempt_id"),
+                                LocalDate.parse((String) output.get("business_date")),
+                                (String) output.get("exchange"),
+                                (String) output.get("code"),
+                                (String) output.get("data_version")));
             }
         }
         if (advanced && writeAdmission != null) writeAdmission.wakeNext(execution);

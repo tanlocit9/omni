@@ -120,7 +120,7 @@ class OutputWorkScopeCompletionTest {
                                                 .startsWith("INSERT INTO output_ready_rows")
                                         ? 1
                                         : 0);
-        new OutputReadinessStore(jdbc, true, true).promote(execution);
+        new OutputReadinessStore(jdbc, true, true, event -> {}).promote(execution);
         verify(jdbc).update("UPDATE output_ready_revision SET revision=revision+1 WHERE id=1");
     }
 
@@ -128,7 +128,7 @@ class OutputWorkScopeCompletionTest {
     void fencedStorageVersionCannotPromoteReadyOrAdvanceRevision() {
         var jdbc = mock(JdbcTemplate.class);
         var storageHeads = mock(OutputStorageHeads.class);
-        var store = new OutputReadinessStore(jdbc, true, true);
+        var store = new OutputReadinessStore(jdbc, true, true, event -> {});
         ReflectionTestUtils.setField(store, "storageHeads", storageHeads);
         var execution = UUID.randomUUID();
         String partition = "{\"exchange\":\"hose\",\"code\":\"hpg\"}";

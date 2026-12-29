@@ -95,7 +95,10 @@ def test_contact_zero_and_break_null_survive_json_inside_parquet():
     decoded = ParquetCodec.decode(ParquetCodec.encode(broken))
     observations = loads(decoded.iloc[0]["observations_json"])
     assert any(
-        item["state"] == "BREAK" and item["distance_atr"] is None
+        item["state"] == "BREAK"
+        and item["distance_atr"] is None
+        and item["previous_session_date"]
+        == prior.run.research_input.visible_bars[-1].business_date.isoformat()
         for item in observations
     )
     assert list(broken.dtypes) == list(contact.dtypes)

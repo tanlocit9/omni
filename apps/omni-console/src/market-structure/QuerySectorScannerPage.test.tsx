@@ -25,6 +25,35 @@ const scanner = parseSectorScanner(fixture.scanner);
 afterEach(() => vi.unstubAllGlobals());
 
 describe('QuerySectorScannerPage', () => {
+  it.each([null, '2026-12-25'])(
+    'shows the active episode start %s',
+    async (startedOn) => {
+      const row = scanner.rows.find((item) => item.state === 'READY')!;
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue(
+          Response.json({
+            ...scanner,
+            rows: [
+              {
+                ...row,
+                observation: {
+                  ...row.observation!,
+                  episode: { startedOn, observedSessions: 2 },
+                },
+              },
+            ],
+          })
+        )
+      );
+
+      render(<QuerySectorScannerPage />);
+      expect(await screen.findByText(/2 phiên liên tiếp/)).toHaveTextContent(
+        startedOn ? `Từ ${startedOn}` : 'Chưa rõ phiên bắt đầu'
+      );
+    }
+  );
+
   it('opens valid-empty OHLC by the exact pin and keeps it on Scanner refresh', async () => {
     const row = scanner.rows.find((item) => item.state === 'VALID_EMPTY')!;
     const chart = fixture.charts.find(

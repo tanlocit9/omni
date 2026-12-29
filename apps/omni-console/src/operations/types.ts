@@ -138,6 +138,15 @@ export interface AtomicRequestMember {
   requiresExecutionReview: boolean;
 }
 
+export interface MarketStructureBackfillItem {
+  businessDate: string;
+  symbol: string;
+  eodAttemptId: string;
+  msAttemptId: string | null;
+  state: 'DISABLED' | 'WAITING' | 'FAILED' | 'READY';
+  reason: string;
+}
+
 export interface AtomicRequestDetail {
   request: {
     requestId: string;
@@ -147,6 +156,7 @@ export interface AtomicRequestDetail {
     createdAt: string;
   };
   members: AtomicRequestMember[];
+  marketStructure?: MarketStructureBackfillItem[];
   memberCounts: Record<string, number>;
   unfinishedMembers: number;
   isSettled: boolean;

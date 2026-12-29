@@ -95,6 +95,8 @@ export function QuerySectorScannerPage() {
             <h3 className="m-0 text-sm font-semibold">
               {scanner.groupId === 'system-cw-tcbs'
                 ? pilotSectorName
+                : scanner.groupId === 'system-cw-tcbs-acb-pilot'
+                ? `${pilotSectorName} · thử nghiệm ACB`
                 : scanner.groupId}
             </h3>
             <p className="text-sm text-console-muted">
@@ -122,6 +124,24 @@ export function QuerySectorScannerPage() {
                       <span className="text-sm text-console-muted">
                         {labels[row.state]}
                       </span>
+                      {row.observation?.episode && (
+                        <span className="basis-full text-xs text-console-muted">
+                          {row.observation.episode.observedSessions} phiên liên
+                          tiếp
+                          {row.observation.episode.startedOn ? (
+                            <>
+                              {' · Từ '}
+                              <time
+                                dateTime={row.observation.episode.startedOn}
+                              >
+                                {row.observation.episode.startedOn}
+                              </time>
+                            </>
+                          ) : (
+                            ' · Chưa rõ phiên bắt đầu'
+                          )}
+                        </span>
+                      )}
                     </button>
                   </li>
                 ))}

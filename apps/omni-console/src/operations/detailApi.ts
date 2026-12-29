@@ -2,6 +2,7 @@ import { platformRequest } from '../api';
 import type {
   AtomicRequestDetail,
   AtomicRequestMember,
+  MarketStructureBackfillItem,
   RequestWorkIdentity,
   WorkReadinessProof,
 } from './types';
@@ -184,10 +185,34 @@ export async function getAtomicRequestDetail(
     members: array(raw.members).map((value) =>
       member(value, identities, upstream)
     ),
+    marketStructure:
+      raw.marketStructure === undefined
+        ? []
+        : array(raw.marketStructure).map(marketStructureItem),
     memberCounts: counts as Record<string, number>,
     unfinishedMembers: number(raw.unfinishedMembers),
     isSettled: flag(raw.isSettled),
     hasFailure: flag(raw.hasFailure),
+  };
+}
+
+function marketStructureItem(value: unknown): MarketStructureBackfillItem {
+  const item = object(value);
+  const state = item.state;
+  if (
+    state !== 'DISABLED' &&
+    state !== 'WAITING' &&
+    state !== 'FAILED' &&
+    state !== 'READY'
+  )
+    return unavailable();
+  return {
+    businessDate: text(item.businessDate),
+    symbol: text(item.symbol),
+    eodAttemptId: text(item.eodAttemptId),
+    msAttemptId: item.msAttemptId === null ? null : text(item.msAttemptId),
+    state,
+    reason: text(item.reason),
   };
 }
 

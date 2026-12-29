@@ -28,6 +28,10 @@ export type SectorObservation = {
   high: number;
   distanceAtr: number | null;
   reason: string;
+  episode?: {
+    startedOn: string | null;
+    observedSessions: number;
+  };
 };
 
 export type SectorScannerRow = {
@@ -186,6 +190,19 @@ function parseObservation(value: unknown): SectorObservation {
   const low = nonnegative(record.low, 'observation.low');
   const high = positive(record.high, 'observation.high');
   if (low >= high) return fail('observation.range');
+  let episode: SectorObservation['episode'];
+  if (record.episode !== undefined && record.episode !== null) {
+    const raw = object(record.episode, 'observation.episode');
+    const count = positive(raw.observedSessions, 'episode.observedSessions');
+    if (!Number.isSafeInteger(count)) return fail('episode.observedSessions');
+    episode = {
+      startedOn:
+        raw.startedOn === null
+          ? null
+          : date(raw.startedOn, 'episode.startedOn'),
+      observedSessions: count,
+    };
+  }
   return {
     state,
     side: choice(record.side, sides, 'observation.side'),
@@ -196,6 +213,7 @@ function parseObservation(value: unknown): SectorObservation {
         ? null
         : nonnegative(record.distanceAtr, 'observation.distanceAtr'),
     reason: text(record.reason, 'observation.reason'),
+    ...(episode ? { episode } : {}),
   };
 }
 
@@ -205,6 +223,10 @@ function parseRow(value: unknown, businessDate: string): SectorScannerRow {
   const pin = record.pin === null ? null : parsePin(record.pin);
   const observation =
     record.observation === null ? null : parseObservation(record.observation);
+  const started = observation?.episode?.startedOn;
+  if (started && (!pin || started > pin.businessDate)) {
+    return fail('episode.startedOn');
+  }
   if (state === 'READY' || state === 'VALID_EMPTY') {
     if (
       pin?.businessDate !== businessDate ||

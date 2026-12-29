@@ -57,6 +57,34 @@ beforeEach(() => {
 });
 
 describe('Request detail', () => {
+  it('reports Market Structure per session without changing Backfill settlement', async () => {
+    vi.mocked(getAtomicRequestDetail).mockResolvedValue({
+      ...detail,
+      isSettled: true,
+      unfinishedMembers: 0,
+      marketStructure: [
+        {
+          businessDate: '2026-12-28',
+          symbol: 'ACB',
+          eodAttemptId: 'eod-1',
+          msAttemptId: null,
+          state: 'WAITING',
+          reason: 'MS_ADMISSION_PENDING',
+        },
+      ],
+    });
+    render(<RequestDetail requestId="request-one" onClose={vi.fn()} />);
+    fireEvent.click(
+      await screen.findByText('Market Structure progress (1 sessions)')
+    );
+    const progress = screen.getByRole('table', {
+      name: 'Market Structure progress',
+    });
+    expect(
+      within(progress).getByText('Waiting for Market Structure admission')
+    ).toBeVisible();
+    expect(screen.getByText('Settled')).toBeVisible();
+  });
   it('keeps failed request state separate from unsettled members and opens exact member evidence', async () => {
     const onClose = vi.fn(),
       onInspectWork = vi.fn();

@@ -102,6 +102,25 @@ const proof = {
 };
 
 describe('request detail and attempt evidence API', () => {
+  it('preserves dated Market Structure state independently of request state', async () => {
+    const marketStructure = [
+      {
+        businessDate: '2026-12-28',
+        symbol: 'ACB',
+        eodAttemptId: 'eod-1',
+        msAttemptId: 'ms-1',
+        state: 'READY',
+        reason: 'OUTPUT_READY',
+      },
+    ];
+    vi.mocked(platformRequest).mockResolvedValue({
+      ...detail,
+      marketStructure,
+    });
+    const result = await getAtomicRequestDetail('request-1');
+    expect(result.marketStructure).toEqual(marketStructure);
+    expect(result.request.state).toBe('FAILED');
+  });
   it('normalizes mixed backend fields without confusing current READY and failed execution', async () => {
     vi.mocked(platformRequest).mockResolvedValue(detail);
     const result = await getAtomicRequestDetail('request-1');

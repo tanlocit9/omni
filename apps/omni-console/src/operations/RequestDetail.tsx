@@ -5,6 +5,23 @@ import { OutputReadinessPanel } from './OutputReadinessPanel';
 import { RequestIssueDetail } from './RequestIssueDetail';
 import type { AtomicRequestDetail, AtomicRequestMember } from './types';
 
+const marketStructureState = {
+  READY: 'Ready',
+  WAITING: 'Waiting',
+  FAILED: 'Failed',
+  DISABLED: 'Disabled',
+};
+
+const marketStructureReason: Record<string, string> = {
+  OUTPUT_READY: 'Output ready',
+  MS_ATTEMPT_FAILED: 'Market Structure attempt failed',
+  MS_OUTPUT_PENDING: 'Market Structure output pending',
+  PILOT_DISABLED: 'Pilot disabled',
+  EOD_ATTEMPT_FAILED: 'EOD attempt failed',
+  MS_ADMISSION_PENDING: 'Waiting for Market Structure admission',
+  EOD_ATTEMPT_PENDING: 'Waiting for EOD',
+};
+
 interface Props {
   requestId: string;
   onClose: () => void;
@@ -181,6 +198,39 @@ function DetailContent({
             Request closure, member settlement and output READY are separate
             observations.
           </p>
+          {detail.marketStructure && detail.marketStructure.length > 0 && (
+            <details>
+              <summary>
+                Market Structure progress ({detail.marketStructure.length}{' '}
+                sessions)
+              </summary>
+              <div className="work-table">
+                <table aria-label="Market Structure progress">
+                  <thead>
+                    <tr>
+                      <th>Symbol</th>
+                      <th>Session</th>
+                      <th>State</th>
+                      <th>Reason</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {detail.marketStructure.map((row) => (
+                      <tr key={row.eodAttemptId}>
+                        <td>{row.symbol}</td>
+                        <td>{row.businessDate}</td>
+                        <td>{marketStructureState[row.state]}</td>
+                        <td>
+                          {marketStructureReason[row.reason] ??
+                            'Status unavailable'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </details>
+          )}
           <h4>Members and attempt evidence</h4>
           <p className="muted">
             Times are in Asia/Ho_Chi_Minh. This endpoint loads the complete

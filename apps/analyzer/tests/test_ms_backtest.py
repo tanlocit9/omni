@@ -7,9 +7,9 @@ from app.entry_setups.backtest import (
     BacktestNotReady,
     BacktestRequest,
     TouchStatus,
-    _score_alert,
     pin_backtest,
     score_backtest,
+    score_zone_touch,
 )
 from app.entry_setups.early_alerts import evaluate_early_alerts
 from app.market_structure.models import Ohlc, SessionState
@@ -146,18 +146,20 @@ def test_classifies_horizon_cutoff_and_incompatible_price_evidence():
 
     away = tuple(prices(frame, alert.zone.zone_high + 100) for frame in frames)
     end_touch = prices(later[-1], alert.zone.zone_high)
-    hit = _score_alert(alert, (*away[:-1], end_touch), 2)
+    hit = score_zone_touch(alert, (*away[:-1], end_touch), 2)
     assert (hit.status, hit.touch_date, hit.observed_sessions) == (
         TouchStatus.HIT,
         frames[-1].cutoff.as_of_date,
         2,
     )
-    assert _score_alert(alert, away, 2).status == TouchStatus.MATURE_NO_TOUCH
-    assert _score_alert(alert, away[:-1], 2).status == TouchStatus.RIGHT_CENSORED
+    assert score_zone_touch(alert, away, 2).status == TouchStatus.MATURE_NO_TOUCH
+    assert score_zone_touch(alert, away[:-1], 2).status == TouchStatus.RIGHT_CENSORED
     gap = replace(away[1], session_state=SessionState.MISSING_EOD, bars=())
     assert (
-        _score_alert(alert, (away[0], gap, end_touch), 2).status
+        score_zone_touch(alert, (away[0], gap, end_touch), 2).status
         == TouchStatus.MISSING_EVIDENCE
     )
     closed = replace(gap, session_state=SessionState.CLOSED)
-    assert _score_alert(alert, (away[0], closed, away[-1]), 2).observed_sessions == 1
+    assert (
+        score_zone_touch(alert, (away[0], closed, away[-1]), 2).observed_sessions == 1
+    )

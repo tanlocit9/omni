@@ -10,6 +10,15 @@
   "sourceRoot": "apps/analyzer/app",
   "tags": [],
   "targets": {
+    "backtest": {
+      "cache": false,
+      "executor": "@nxlv/python:run-commands",
+      "options": {
+        "command": "uv run python -m app.entry_setups.backtest_cli",
+        "cwd": "{projectRoot}",
+        "forwardAllArgs": true
+      }
+    },
     "add": {
       "executor": "@nxlv/python:add",
       "options": {}

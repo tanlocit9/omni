@@ -183,7 +183,7 @@ def score_backtest(pinned: PinnedBacktest) -> BacktestReport:
         if day >= pinned.request.first_alert_date
     )
     episodes = tuple(
-        _score_alert(alert, frames[index:], pinned.request.horizon_sessions)
+        score_zone_touch(alert, frames[index:], pinned.request.horizon_sessions)
         for index, frame in enumerate(frames)
         for alert in frame.alerts
         if alert.episode_start == frame.cutoff.as_of_date
@@ -197,9 +197,10 @@ def score_backtest(pinned: PinnedBacktest) -> BacktestReport:
     return BacktestReport(pinned, episodes, unevaluated)
 
 
-def _score_alert(
+def score_zone_touch(
     alert: ZoneAlert, frames: tuple[AlertFrame, ...], horizon: int
 ) -> BacktestEpisode:
+    """Score first contact with the band frozen at the alert's issuance."""
     observed = 0
     for index, frame in enumerate(frames):
         if frame.session_state in _CLOSED:

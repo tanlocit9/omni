@@ -1,4 +1,4 @@
-"""Run the alert-to-touch Backtest from an explicit synthetic EOD bundle."""
+"""Run alert-to-touch Backtest from a synthetic bundle or pinned latest EOD."""
 
 import argparse
 import json
@@ -7,6 +7,7 @@ from datetime import date, datetime
 from pathlib import Path
 
 from app.entry_setups.backtest import BacktestRequest, pin_backtest, score_backtest
+from app.entry_setups.latest_eod_backtest import replay_latest_eod
 from app.market_structure.calendar import CalendarDay, ListingFact, SessionRequest
 from app.market_structure.contract import FixtureManifest, ResearchCutoff
 from app.market_structure.models import EodBar, EodVersion, Listing, Ohlc
@@ -155,10 +156,21 @@ def replay_bundle(payload: bytes) -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("bundle", type=Path, help="Read-only synthetic JSON bundle")
+    parser.add_argument(
+        "bundle", type=Path, help="Read-only JSON bundle or EOD manifest"
+    )
+    parser.add_argument(
+        "--latest-eod",
+        action="store_true",
+        help="Replay pinned local Parquet inputs by session",
+    )
     args = parser.parse_args()
     try:
-        report = replay_bundle(args.bundle.read_bytes())
+        report = (
+            replay_latest_eod(args.bundle)
+            if args.latest_eod
+            else replay_bundle(args.bundle.read_bytes())
+        )
     except (OSError, ValueError, KeyError, TypeError) as error:
         parser.exit(2, f"Backtest bundle rejected: {error}\n")
     print(

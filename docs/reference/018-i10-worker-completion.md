@@ -65,6 +65,18 @@ enrollment flags are unchanged. Do not rewrite queued messages or reset offsets.
 6. Command offset advances after terminal publication ACK. Broker ACK does not
    mean Platform has consumed and committed the completion.
 
+Versioned EOD work that advances the exact READY proof also raises the internal
+`VersionedEodReady` application event within the promotion transaction. Listeners
+must run after commit and resolve the exact work and attempt against PostgreSQL.
+The event identifies the business date, partition and data version. The Kafka
+completion envelope is unchanged. An opt-in ACB subscriber records post-commit
+availability for Market Structure. A changed READY EOD row causes bounded replay
+for affected, previously admitted sessions. Replay goes through the same outbox
+and READY gates with exact EOD correction proofs. See the
+[publication plan](../plans/031-market-waves-and-technical-setups.md#msi-3033-versioned-publication-contract).
+Spring Modulith resolves the shared JSON mapper through a single bean with both
+existing names, so its transactional publication registry can serialize the event.
+
 The operational debt around broker ACK versus Platform commit and physical Parquet
 without committed registration/READY is recorded in [TD-018](../technical-debt/018-execution-watchdog-observation.md#completion-delivery-and-storage-commit-boundaries).
 This records diagnostics/recovery follow-up; current completion and READY safeguards

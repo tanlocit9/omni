@@ -1,5 +1,11 @@
 # I10 PostgreSQL-only readiness and JPA schema
 
+The Market Structure publication path uses the same scoped PostgreSQL authority.
+Its catalog entry requires an immutable work proof and uses the configured
+`features/market-structure/{exchange}/{code}.parquet` route by default. The
+legacy metadata synchronization registry remains unchanged. See the
+[Market Structure read boundary](../plans/031-market-waves-and-technical-setups.md#msi-3439-pinned-reads-and-independent-backtest).
+
 ## November 24 completion
 
 P14-I10 is completed for the approved session-based scope after parent PASS 28/28

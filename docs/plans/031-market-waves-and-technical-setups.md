@@ -660,8 +660,115 @@ supplies selection authority for these tests. Runtime wiring still requires an
 authorized historical source that can make the same point-in-time guarantees.
 The Platform proof adapter reads the selected work and attempt through the
 existing PostgreSQL-readiness interface and verifies the EOD scope and immutable
-coordinate. It accepts an already selected attempt. The historical selector
-and live scheduler admission remain open.
+coordinate. The prospective pilot uses post-commit observation evidence for
+the two selected attempts. Historical availability is outside that pilot.
+
+Analyzer has a locally verified worker entry point for the two inputs after
+admission. It resolves each work and attempt through the private PostgreSQL
+readiness API and checks the immutable Parquet object, bounded trading dates,
+calendar, listing, and cutoff availability before evaluation. It stages the
+result with both input versions through the enrolled writer. Local tests use a
+simulated readiness API and versioned object port with real Parquet bytes.
+They exercise distinct adjusted histories, missing and late evidence, changed
+bindings, invalid adjusted prices, and a successful scoped write. The opt-in
+Analyzer Kafka handler consumes the admitted command and returns the existing
+worker completion envelope.
+
+The CW TCBS pilot starts from [committed versioned EOD readiness](../reference/018-i10-worker-completion.md#ordering-and-transaction).
+Platform now raises an internal `VersionedEodReady` event when the exact work
+proof advances. The opt-in HOSE ACB subscriber records the first observation
+after commit in `eod_ready_observations` (V31). The MS dispatcher can
+also observe an already-committed proof on the current Vietnam business day.
+An EOD completion for an earlier trading session still targets that session.
+Platform prefers independently observed cutoffs when available. Otherwise it
+marks both inputs `RECONSTRUCTED`, keeps the actual receipt or prior READY
+promotion in `observedAt`, and binds the analytical dates to the requested
+session and its preceding window. Reconstructed evidence enables a historical
+evaluation and does not establish original point-in-time availability.
+Analyzer reconstructs the current window from the exact target-day row and the
+preceding READY snapshot. The target object may have been written before the
+previous session arrived. The worker checks the reconstructed sequence against
+the full calendar window and keeps both EOD versions in the output lineage.
+Platform validates both 60-session windows against the pinned market calendar,
+reviewed listing interval, and exact retained EOD attempts. It then enrolls a
+one-work JobRun and deduplicates by the pair of approved EOD attempts. It records
+its admission separately in `market_structure_eod_admissions`.
+
+The previous trading session must have an eligible exact EOD proof before
+admission. A later date can wait even if its own EOD completed first. Work
+consumes the pinned EOD pair and does not depend on another Market Structure
+job's finish order or on Indicators. Evaluation publishes per-session
+observations with zone identity, direction and predecessor session. The Scanner
+groups the active observation over up to 20 consecutive accepted results. It
+reports an unknown start if the predecessor is missing, stale, or ambiguous.
+For a reconstructed chart, Query reads the target row from its pinned EOD
+object and rebuilds the history from the pinned previous snapshot and any
+corrections. Chart availability requires those exact proofs.
+
+When an accepted EOD row changes, Platform queues previously admitted HOSE ACB
+sessions within the following 60 trading sessions in
+`market_structure_eod_replays` ([V32](../../database/migrations/V32__market_structure_eod_replays.sql)).
+The dispatcher retries each candidate
+independently. Reconstructed commands keep exact current and prior proofs and
+pin any additional corrected rows needed for the windows. The worker validates
+these proofs, overlays each corrected row only on its own trading date, and
+records the added versions in output lineage. Requests with the same frozen
+attempt set share admission. Existing accepted results remain readable until
+replacement READY.
+
+Backfill request detail reports Market Structure progress for each exact ACB EOD
+attempt and the same trading date. This projection leaves the original Backfill
+settlement and Indicators counts intact. A separate user-facing Market
+Structure backfill goal remains outside this pilot change.
+
+Live pilot configuration requires a disabled-schedule Analyzer job definition
+and one JSON input evidence profile. Set
+`APP_SCHEDULER_MARKET_STRUCTURE_INPUT_EVIDENCE` with `calendarKnownAt` (an
+ISO-8601 instant), `vndPerPriceUnit` (a positive integer), and
+`adjustmentBasis` (the reviewed source basis). This replaces the three
+individual Platform input settings. Market Structure admission, dispatch, Analyzer Kafka and
+Query ACB access are opt-in. Apply V31 and V32 before enabling the new Platform
+dispatcher. Both migrations add empty operational tables. Existing accepted EOD
+and Market Structure rows retain their identities and versions. For a runtime
+rollback, disable the pilot switches and restore the previous matched images;
+keep the additive tables and pending replay audit. Retained migration and
+activation need separate owner approval. Eligible original-price evidence must be collected prospectively or
+supplied by an authorized archive.
+
+The Platform outbox now has a separate internal Market Structure dispatcher
+with one thread and at most one claim per tick per Platform instance. The two
+dispatchers share the outbox table and fenced publishing code. Queries filter
+by job type before selecting candidates, including legacy and fallback paths.
+The MS dispatcher claims versioned enrolled work on the dedicated lane and keeps
+the JobRun claim guard. It checks the exact frozen EOD proofs before publish.
+Existing jobs retain their own claim
+and executor capacity. `APP_SCHEDULER_MARKET_STRUCTURE_DISPATCH_ENABLED` defaults
+to `false`. The dispatcher polls the outbox. EOD readiness remains the business
+trigger and the Kafka completion envelope stays unchanged.
+
+Verify isolation by holding one Market Structure case on missing EOD and another
+on Kafka publication while EOD, Indicators and Signals continue to claim and
+publish independently. Also verify concurrent claims across Platform instances,
+duplicate wakeups, lease recovery, and database-lock duration. Loading and
+validating Parquet happens in Analyzer, outside the EOD transaction and Platform
+dispatcher.
+
+For each Platform instance, record the configured executor limit, actual live and
+active threads for each dispatcher, and total JVM live threads. Capture an idle
+baseline, peak during simultaneous backfill and Market Structure dispatch, and
+counts after missing-data retries and Kafka timeouts drain. Use named dispatcher
+threads for attribution. Accept only if active threads stay within the configured
+limits, retries cause no sustained thread growth, and existing claim and publish
+latency stays within its tested baseline. Record per-instance and aggregate counts
+when the verification runs multiple Platform instances.
+
+An EOD Backfill with `PREFER_EXISTING` can reuse existing Parquet and still
+complete an enrolled work attempt. Such completion can advance the versioned
+READY proof, but its date of availability is the new completion window. A
+previously accepted proof can also exist before Market Structure starts. The
+pilot must re-evaluate eligible stored proofs through the same admission guard,
+with no provider refresh requirement. Keep latest-vintage historical backtesting
+separate from operational publication for historical cutoffs.
 
 #### MSI-34–39 pinned reads and independent Backtest
 
@@ -671,7 +778,16 @@ reports unavailable data when the exact Chart cannot be read. An accepted
 empty observation still has OHLC. The Query API and Console can run together
 against the shared fixture using the opt-in
 [local Query target](../../apps/query-service/README.md#market-structure-fixture).
-The regular Query app returns unavailable until an accepted source is configured.
+The regular Scanner and Chart API returns unavailable until an accepted source
+is configured. The shared PostgreSQL catalog now serves immutable scoped
+`market-structure` proofs under the configured feature path, including exact
+work and attempt reads. Query's dataset resolver uses those proofs to verify
+Parquet bytes and return only the admitted listing and date. This read support
+does not declare the dataset for legacy metadata sync. The opt-in ACB pilot
+source resolves the current accepted proof and validates the exact analysis
+and EOD versions. It returns unavailable if an exact pin is no longer exposed
+in the current catalog. Retained historical-attempt discovery by version and
+CW TCBS-wide membership remain outside this pilot.
 
 Backfill and Backtest have separate lifecycles. A Backtest request freezes its
 listing scope, start and end, rule, session horizon and exact cutoff inputs.
@@ -728,22 +844,35 @@ verified to their recorded scopes. The roadmap registry still treats MSI IDs
 as proposed checkpoints. Local implementation does not authorize the live
 Market Structure scheduler, production data publication or rollout.
 
-- **MSI-07 and MSI-28 historical pilot.** The first cohort candidate is
-  HOSE/ACB. The study design uses 60 warm-up sessions, 20 entry sessions and
-  five follow-up sessions under the inclusive 0.5 ATR14 alert baseline. The
-  December 23 retained check found seven valid captures of one immutable ACB
-  object, covering sessions through November 19. The local accepted-attempt
-  catalog had no EOD partition with an immutable proof promoted before the
-  next Vietnam civil day. The offline replay gate passed 36 tests. An eligible
-  adjusted EOD export with original availability, dated calendar and listing
-  evidence remains necessary before classifying live historical outcomes.
-  A fresh Backfill can supply date coverage. It records present ingestion
-  evidence and leaves historical availability to the original receipts.
-- **MSI-30–39 local integration.** The writer, selected-attempt proof reader,
-  Scanner/Chart fixture API and offline Backtest CLI are available locally.
-  Exact cutoff selection, live scheduler admission, historical Query inputs,
-  and the Research Lab Backtest lifecycle remain open. The Console fixtures
-  demonstrate the selected pin and the eligible empty result.
+- **MSI-07 and MSI-28 bounded EOD backtest.** Use the system CW TCBS group
+  and one immutable adjusted EOD version per symbol. Freeze the versions,
+  byte digests, calendar, rule, 60 warm-up sessions, 20 entry sessions and
+  five follow-up sessions. Use only bars through each entry cutoff and keep
+  the inclusive 0.5 ATR14 baseline. Follow-up bars are used for scoring.
+  Report hits on the issue candle separately from hits on later sessions,
+  with completed no-touch horizons, censoring and unavailable inputs.
+  [The Analyzer CLI](../../apps/analyzer/README.md#pinned-eod-backtest)
+  replays the current vintage from local files independently of Backfill.
+  The December 27 read-only Omni run pinned the READY EOD version of each
+  of the 20 symbols for December 25. It evaluated 400 symbol-sessions with
+  no unavailable input sessions. The 71 episodes included 44 same-session
+  contacts, 21 later touches and six completed no-touch horizons. Reusing
+  the verified fixture across cutoffs produced identical JSON on rerun.
+- **Historical operational reconstruction.** Reconstructing the exact
+  prices available to Omni when a past alert fired needs the original
+  adjusted versions and receipts. The December 23 evidence showed no
+  same-day immutable READY in the audited scope. Keep this as a separate gate
+  for operational timing claims. Latest-vintage backtests do not establish
+  those claims.
+- **MSI-30–40 local ACB integration.** An isolated PostgreSQL test applies V31,
+  proves that missing prior EOD leaves MS waiting, verifies that repeated
+  admission yields one outbox command with two approvals, and promotes a
+  simulated worker completion to READY. The Analyzer and Query suites verify
+  their command, exact reads and completion or pin contracts independently.
+  These checks do not run all services together. The retained stack still needs
+  reviewed ACB listing evidence, original EOD observations for the two cutoffs,
+  and explicit approval for migration and activation. Historical chart lookup
+  and the Research Lab Backtest lifecycle remain outside this local pilot.
 - **Backfill operations.** The fixed TCBS scope is selectable in Backfill and
   Calendar. The separate Request Detail page lists failed and blocked members,
   their recorded reason codes, direct dependencies and exact-date input
@@ -783,6 +912,23 @@ flowchart TD
  end
 ```
 
+### Platform dispatch isolation (proposed)
+
+```mermaid
+flowchart TD
+ subgraph CURRENT["Current dispatch"]
+  C1["Scheduler outbox"] --> C2["Existing dispatcher"] --> C3["Existing jobs"]
+ end
+ subgraph PLANNED["Planned dispatch inside Platform"]
+  P1["Scheduler outbox"] -->|Existing job claims| P2["Existing dispatcher"]
+  P2 --> P3["Existing jobs"]
+  P4["Committed EOD READY"] -->|Internal wakeup| P5["Market Structure dispatcher"]
+  P5 -->|Both EOD windows approved| P1
+  P1 -->|Market Structure claims| P5
+  P5 --> P6["Analyzer Market Structure worker"]
+ end
+```
+
 ### Implementation dependencies (proposed)
 
 This groups the principal MSI checkpoints for review. Use the v3 checkpoint
@@ -792,7 +938,7 @@ catalog and the cross-reference above for exact dependencies, scope and gates.
 flowchart TD
  A["MSI-01 Baseline"] --> B["MSI-03–06, MSI-08 Offline foundation"]
  A --> V["MSI-07 Synthetic coverage audit"]
- A --> VH["MSI-07 Historical EOD evidence"]
+ A --> VH["Historical operational EOD evidence"]
  B --> C["MSI-09–13 Volatility and swing selection"]
  C --> D["MSI-14–16 Zones and structure"]
  C --> R["MSI-17 Offline Lab"]
@@ -814,14 +960,14 @@ flowchart TD
  EV --> ER
  EC -.-> EP["Historical probability validation"]
  VH -.-> EP
- VH --> HP["Historical pilot on verified inputs"]
+ VH --> HP["Historical operational reconstruction"]
  ER --> HP
- H --> I{"MSI-28 Owner publication decision"}
- HP --> I
+ H --> LV["Bounded latest-vintage EOD backtest"]
+ LV --> I{"MSI-28 Owner publication decision"}
  I --> J["MSI-29 Shared contract freeze"]
  J --> K["MSI-30–33 Publication and admission"]
  J --> L["MSI-34–39 Query and Console"]
- K --> M["MSI-40–47 Runtime integration and verification"]
+ K --> M["MSI-40–47 Dispatcher integration and runtime verification"]
  L --> M
  M --> N["MSI-48–50 Rollback, audit and owner review"]
 ```
@@ -846,7 +992,7 @@ execution, with a consistent price basis for each calculation.
 | Analyzer setup | setup_id string, pattern_date/confirmed_date date, entry_low/high, target, invalidation float price, reason_codes list, input_versions map, rule_version string | ADD/HIGH MSI-18–19 |
 | Analyzer outcome | horizon int sessions, outcome enum, resolution_date nullable date, elapsed_sessions nullable int, MFE/MAE nullable float ratio | ADD/HIGH MSI-20 |
 | Simulation | fill status enum, fill/exit price nullable float, fees/tax/slippage nullable float currency, net_return nullable float ratio | ADD/HIGH MSI-21 |
-| Runtime and Query | Local versioned Parquet path, atomic work identity and pinned Scanner/Chart DTOs are defined. Live cutoff selection, scheduler enrollment, end-to-end proof/READY and the accepted Query source remain open. | LOCAL CONTRACT/HIGH MSI-28–35 |
+| Runtime and Query | The opt-in ACB implementation uses versioned Parquet, atomic work identity and pinned Scanner/Chart DTOs. Shared-service end-to-end verification and retained ACB pilot evidence are pending. | LOCAL CONTRACT/HIGH MSI-28–35 |
 
 Pivot confirmation date must be >= pattern date. Plotting at the pattern date
 does not permit consumption before confirmation. Zone snapshots must use only

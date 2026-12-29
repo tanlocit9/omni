@@ -64,6 +64,12 @@ without connecting to the retained stack. Use the fixture target in place of
 the regular Query app on port 8002. The regular app reports `503` for these
 endpoints until an accepted Market Structure source is configured.
 
+`QUERY_MARKET_STRUCTURE_ACB_PILOT_ENABLED=true` attaches the HOSE ACB source to
+the regular app when PostgreSQL readiness and S3 reads are configured. It
+requires the existing `X-Omni-User` operator header and exact immutable analysis
+and EOD proofs. Old pins unavailable in the
+current catalog return `404`.
+
 `GET /v1/market-structure/scanner` returns the shared sample roster, and
 `POST /v1/market-structure/chart` takes the full returned analysis pin. Missing
 exact proof or bars return `404`. Fixture responses identify their evidence

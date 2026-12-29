@@ -722,6 +722,21 @@ to route listing history, Indicator replay and Query caching, and Track B
 qualification to their existing owners.
 See the [offline early-alert follow-up](../031-market-waves-and-technical-setups.md#december-18-early-alerts-and-indicator-context)
 for research scope and the [local evidence and remaining gates](../031-market-waves-and-technical-setups.md#local-evidence-and-remaining-gates)
-for current verification boundaries. Scheduling remains owner-gated.
+for current verification boundaries. The bounded latest-vintage EOD
+backtest and historical operational reconstruction use separate evidence
+gates. The [publication read adapter](../031-market-waves-and-technical-setups.md#msi-3033-versioned-publication-contract)
+and enrolled writer have isolated Analyzer verification through the same worker
+entry point. Platform exposes a commit-gated versioned EOD notification for
+future Market Structure admission. The shared Platform catalog and Query
+resolver can read scoped Market Structure outputs. The MSI-40 internal outbox
+dispatcher has separate query, claim and executor capacity. Its verification gate
+includes measured thread counts under overlap and retry. The opt-in ACB EOD
+admission, worker and Query source are present. Late EOD admission targets the
+original business date and keeps reconstruction provenance. The ACB source queues
+bounded replay after EOD corrections, projects exact linked status in the original
+Backfill request, and shows the active alert episode on the Scanner. The dedicated
+Market Structure Backfill goal remains separate. Retained pilot evidence and full
+end-to-end runtime verification are pending.
+Activation remains owner-gated.
 
 [Cross-plan field/DTO inventory](../../reference/002-planned-field-dto-impact.md) records change kinds, LOW/MEDIUM/HIGH impact and candidate contract decisions. Plan 029 separates contract inventory, additive timing, stage read projection, legacy reader migration, baseline, operations API/ETA/heuristics, scanner checks/cache/calendar and fixed UI into bounded tasks. Plan 030 includes P14-I1 through P14-I12, with I6 superseded. The [I11/I12 work items](../030-static-graph-dispatch-planner.md#listing-history-work-items) are internal tasks within the two approval-gated increments. Deferred P10/P11/P12 and proposed Plan 028 remain outside automatic selection.

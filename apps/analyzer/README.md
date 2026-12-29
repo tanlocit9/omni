@@ -33,6 +33,30 @@ See [current authority](../../docs/reference/020-i10-postgres-only-cutover.md),
 
 Analyzer is the Python analytical worker/API service for indicators, signals, signal evaluation, and Sector Wave calculations. Its Nx project name is `analyzer` and its source path is [`apps/analyzer`](.).
 
+## Pinned EOD backtest
+
+Run the isolated latest-vintage replay from the workspace root:
+
+```text
+nx run analyzer:backtest --args="--latest-eod E:/path/to/manifest.json"
+```
+
+Use a UTF-8 `omni-latest-eod-backtest-v1` manifest next to one
+`SYMBOL.parquet` per input. Set `group`, `warmup_start`, `first_entry`,
+`last_entry`, `through`, `horizon_sessions` and `closed_dates`.
+Each of the 1–20 unique entries in `snapshots` carries `code`, `exchange`,
+`data_version`, `storage_version` and the Parquet `sha256`. Supply dated
+exchange closures for the window. The runner uses weekday sessions and reads
+only the named files. It validates adjusted OHLC, checks the byte digest,
+and sends a reproducible JSON report to stdout.
+
+Each alert uses only bars up to its own date. Later bars are used for scoring
+and no new alerts enter after `last_entry`. Reports separate same-session
+contacts, later touches, mature no-touch, censoring and missing evidence.
+The manifest freezes the latest EOD vintage for the study. This mode has no
+storage write, scheduler or service API entry point. The existing synthetic
+mode continues to accept its own bundle format without `--latest-eod`.
+
 ## Responsibility
 
 Analyzer owns analytical jobs that read Parquet inputs, compute derived datasets, write Parquet outputs, and publish job status or notification events back to Platform.
@@ -284,3 +308,9 @@ No verification ran for this continuation; defaults remain unactivated. See
 Planned P14 handoff — 2026-10-29: Pending I8 requires explicit day/cutoff/lookback and atomic identity semantics. Future compute results retain work/execution identity when sent to writer; existing terminal-status commit loop does not already implement durable write-intent acknowledgement.
 This note changes no implementation, configuration, preparation flag or existing
 runtime contract. See [current scope](../../docs/plans/030-static-graph-dispatch-planner.md#current-i8i9-handoff--2026-10-29).
+
+## Market Structure pilot worker
+
+`MARKET_STRUCTURE_KAFKA_ENABLED=true` starts the opt-in versioned worker. It
+consumes `topic-precompute-market-structure`, requires Platform-approved EOD
+cutoffs and emits the existing `WORKER_COMPLETION_V1` envelope.

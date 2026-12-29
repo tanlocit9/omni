@@ -1,5 +1,74 @@
 # Omni Release Notes
 
+## 2026-12-28 - ACB correction replay and backfill visibility
+
+Platform queues bounded Market Structure replay after an ACB EOD correction.
+Analyzer pins the corrected rows and their lineage. The Scanner shows the active
+multi-session alert, and Backfill Request Detail shows per-session ACB Market
+Structure status. V32 is required for replay activation.
+
+## 2026-12-27 - Opt-in ACB Market Structure pipeline
+
+Platform records prospective EOD READY observations in `eod_ready_observations`
+and tracks Market Structure admissions separately for exact HOSE ACB cutoff pairs.
+Platform takes calendar availability, price scale, and adjustment basis from a
+single input evidence setting. Analyzer consumes admitted commands and Query can
+serve accepted ACB results to the Console Scanner and Chart. Live activation
+and the retained-data pilot remain pending.
+The ACB intake can admit late EOD completions for their original trading
+session once the preceding session has an exact READY proof. Reconstruction
+records the actual observation timestamp separately from each analytical date.
+
+## 2026-12-27 - Isolated Market Structure outbox dispatcher
+
+Platform splits Market Structure and existing job candidates before outbox claim.
+The MS dispatcher has one dedicated thread and a one-claim batch per instance.
+Activation is disabled by default. The EOD admission subscriber remains pending.
+[Plan 031](docs/plans/031-market-waves-and-technical-setups.md#msi-3033-versioned-publication-contract)
+
+## 2026-12-27 - Market Structure dispatch isolation decision
+
+Plan 031 specifies a dedicated internal Platform dispatcher for Market
+Structure. EOD completion records the wakeup. Market Structure dependency waits
+and publish retries use separate execution and claim capacity. Verification
+includes measured thread counts under concurrent dispatch and retry.
+[Plan 031](docs/plans/031-market-waves-and-technical-setups.md#msi-3033-versioned-publication-contract)
+
+## 2026-12-27 - PostgreSQL READY reads for Market Structure
+
+Platform serves registered, immutable Market Structure proofs on the configured
+feature path. Query resolves and validates the pinned Parquet bytes through the
+shared PostgreSQL reader. Scanner and Chart runtime wiring remains open.
+
+## 2026-12-27 - Market Structure worker stages admitted EOD windows
+
+Analyzer now takes two independently admitted EOD windows through exact Parquet
+reads, adjusted-price validation, evaluation and enrolled output staging. Local
+verification uses simulated storage and readiness with real Parquet bytes.
+[Plan 031](docs/plans/031-market-waves-and-technical-setups.md#msi-3033-versioned-publication-contract)
+
+## 2026-12-27 - Versioned EOD completion notification
+
+Platform exposes an internal after-commit listener boundary when a versioned
+EOD work proof advances to READY. The notification carries the exact work,
+attempt, date and data version. Market Structure admission remains open.
+[Worker completion](docs/reference/018-i10-worker-completion.md#ordering-and-transaction)
+
+## 2026-12-27 - Market Structure publication input verification
+
+Analyzer now has a locally verified adapter for two independently admitted EOD
+windows. It reads immutable Parquet for each approved PostgreSQL work proof and
+validates the trading dates. [Plan 031](docs/plans/031-market-waves-and-technical-setups.md#msi-3033-versioned-publication-contract)
+records the remaining runtime wiring and evidence gates.
+
+## 2026-12-27 - Bounded latest-vintage EOD backtest
+
+Analyzer replays pinned adjusted EOD Parquet by session, independently of
+Backfill. Reports keep the alert entry window, follow-up horizon and missing
+evidence explicit. Plan 031 separates this study from reconstructing the
+exact inputs a historical Omni run saw.
+[Backtest CLI](apps/analyzer/README.md#pinned-eod-backtest)
+
 ## Backfill Calendar market closures and manual refresh
 
 Work Operations can refresh the coverage snapshot from the Calendar. Platform

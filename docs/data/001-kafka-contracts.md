@@ -129,6 +129,20 @@ Canonical versioned schemas live under [`libs/contracts/proto`](../../libs/contr
 
 The initial `omni.contracts.common.v1` and `omni.contracts.job.v1` schemas define `DatasetRef`, `DatasetOutput`, `ExecutionStatus`, `JobCommand`, and `JobStatusEvent`. Dataset references are logical and do not expose bucket names or physical object paths. Persisted legacy JSON formats are independent of these wire schemas. Active readiness uses Platform PostgreSQL proofs under [ADR-008](../adr/008-postgres-output-readiness.md).
 
+The opt-in ACB Market Structure pilot uses `topic-precompute-market-structure`
+for the versioned work command. Platform writes the two admitted EOD bindings,
+dated calendar and listing evidence into work metadata. Analyzer validates
+those pins and returns `WORKER_COMPLETION_V1` on the existing registration
+topic. The cutoff metadata can carry `availabilityMode` and `observedAt`
+alongside the analytical `asOfAt` for historical EOD completions. Both cutoffs
+use the same mode. Previously admitted commands without those optional fields
+retain their as-observed semantics.
+Reconstructed commands may pin additional EOD proof rows in
+`marketStructureCutoffs.corrections`. Each row carries the trading date, exact
+data and storage versions, and actual READY promotion time. Its approved input
+appears in the same command and output lineage.
+The pilot adds no EOD completion wire field. See [Plan 031](../plans/031-market-waves-and-technical-setups.md#msi-3033-versioned-publication-contract).
+
 This foundation does not change the active wire format. Existing producer/consumer pairs continue using their documented JSON payloads. Superseded P2-I3 dual-read migration is not an implicit prerequisite for newly reactivated Phase 10; a Proto3 route must be independently justified by current repository evidence and owner-approved scope.
 
 Canonical topic names live in [`configs/shared/topics.yaml`](../../configs/shared/topics.yaml). This document explains ownership and purpose; the YAML file remains the source of truth for literal topic values.

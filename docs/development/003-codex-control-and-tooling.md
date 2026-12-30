@@ -130,9 +130,14 @@ test evidence and test permission is not owner attestation.
 
 ## Shared Repository Skills
 
-- [review-architecture](../../.agents/skills/review-architecture/SKILL.md) traces service boundaries, ADRs, contracts, readiness and recovery across Omni.
-- [review-frontend](../../.agents/skills/review-frontend/SKILL.md) reviews Console workflows, React state, accessibility and financial or operational displays.
-- [review-changes](../../.agents/skills/review-changes/SKILL.md) checks scoped regressions. Use [ui-contract](../../.agents/skills/ui-contract/SKILL.md) for focused design-system checks.
+Choose one primary skill from the [review policy](../../.agents/references/review-policy.md).
+Follow [graph discovery](../../.agents/references/graph-workflow.md), [evidence](../../.agents/references/evidence-policy.md) and [migration](../../.agents/references/migration-policy.md) rules as needed.
+
+- [explore-codebase](../../.agents/skills/explore-codebase/SKILL.md) locates paths. [debug-issue](../../.agents/skills/debug-issue/SKILL.md) investigates failures. [refactor-safely](../../.agents/skills/refactor-safely/SKILL.md) changes structure.
+- [review-changes](../../.agents/skills/review-changes/SKILL.md) checks diffs. [review-architecture](../../.agents/skills/review-architecture/SKILL.md) owns design and Mermaid diagrams.
+- [review-frontend](../../.agents/skills/review-frontend/SKILL.md) covers Console UX and the [UI scanner](../../.agents/skills/review-frontend/references/ui-contract.md). [design-ui-mockup](../../.agents/skills/design-ui-mockup/SKILL.md) creates prototypes.
+- [manage-plans](../../.agents/skills/manage-plans/SKILL.md) handles roadmap decisions. [finalize-increment](../../.agents/skills/finalize-increment/SKILL.md) verifies acceptance.
+- [manage-python](../../.agents/skills/manage-python/SKILL.md) handles Ruff and packages. [agent-runner](../../.agents/skills/agent-runner/SKILL.md) handles estimates and approved model jobs.
 
 [`CLAUDE.md`](../../CLAUDE.md) imports `AGENTS.md` for Claude Code versions and
 settings that need an explicit import. Keep shared Nx and workflow guidance in
@@ -181,7 +186,7 @@ shows current PostgreSQL counts when refreshed. Grafana shows Kafka lag trends.
 | -------- | --------------------- | -------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
 | 1        | code-review-graph     | MCP plus local index | Install now                                            | Semantic search, dependency tracing, impact radius, and post-change detection across Java and Python                   |
 | 1        | Nx AI integration     | Skills plus Nx MCP   | Configure now                                          | Workspace graph awareness, valid target discovery, affected-project analysis, Nx Cloud CI context, and task monitoring |
-| 2        | omni-roadmap-operator | Repository skill     | Create now                                             | Execute the existing roadmap protocol consistently                                                                     |
+| 2        | manage-plans          | Repository skill     | Verify now                                             | Execute the existing roadmap protocol consistently                                                                     |
 | 2        | omni-vault-sync       | Repository skill     | Create now                                             | Detect and reconcile drift between canonical GitHub evidence and the product vault                                     |
 | 3        | security-threat-model | Curated skill        | Install before portable deployment or Console exposure | Repository-grounded trust boundaries, assets, abuse paths, and mitigations                                             |
 | Later    | Playwright            | Curated skill        | Add with the Omni Console phase                        | Browser-driven user-flow verification and screenshots                                                                  |
@@ -334,11 +339,11 @@ The intended result is:
 - Nx MCP connectivity for Nx Cloud CI, task monitoring, and current Nx documentation;
 - continued use of nx run project:target as the execution boundary.
 
-## Repository Skill: omni-roadmap-operator
+## Repository Skill: manage-plans
 
-Create the skill at:
+Use the existing skill at:
 
-.agents/skills/omni-roadmap-operator/SKILL.md
+.agents/skills/manage-plans/SKILL.md
 
 The skill should activate when the owner asks Codex to continue, implement, reconcile, or report on the Omni roadmap. It should reference canonical repository documents rather than duplicate their full content.
 
@@ -359,7 +364,7 @@ Required workflow:
 
 ## Repository Skill: omni-vault-sync
 
-Create the skill at:
+Use the existing skill at:
 
 .agents/skills/omni-vault-sync/SKILL.md
 
@@ -449,7 +454,7 @@ For each server:
 3. Configure and verify code-review-graph.
 4. Run the Nx AI configuration audit.
 5. Apply Nx Codex integration on a review branch and reconcile generated guidance with existing rules.
-6. Create and test omni-roadmap-operator.
+6. Verify manage-plans against the current registry.
 7. Create and test omni-vault-sync.
 8. Install security-threat-model before deployment exposure expands.
 9. Add Playwright and Sentry only when their product phases and runtime dependencies exist.

@@ -1,8 +1,3 @@
----
-name: fix-python-ruff
-description: Diagnose and fix Ruff lint or formatting failures in one or all Omni Python Nx projects, including repository-wide E501 line-length failures, using only declared Nx lint and lint-fix targets while preserving behavior and respecting the repository verification policy.
----
-
 # Fix Python Ruff
 
 Use this skill when the owner asks to diagnose, fix, or comprehensively scan Ruff

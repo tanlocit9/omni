@@ -42,14 +42,14 @@ git diff --stat d0c7e4c875991ddcee1ecff4d580927476bc866a..origin/main
 
 ## Skill review for the MSI cutover
 
-At d0c7e4c, 12 shared skill entry points were reviewed. This branch adds [review-architecture](../../../.agents/skills/review-architecture/SKILL.md) and [review-frontend](../../../.agents/skills/review-frontend/SKILL.md). Exercise both on the MSI pilot by tracing corrected EOD versions from Platform through the Console. Apply these changes with the actual docs conversion. This packet does not switch live workflows.
+The branch now has [11 shared skills](../../development/003-codex-control-and-tooling.md#shared-repository-skills). Use the [shared policies](../../../.agents/references/review-policy.md) when tracing MSI corrections from Platform to Console. The documentation layout remains a pilot.
 
-1. Rewrite `manage-implementation-plans` and its `references/document-audit.md` first. Resolve the key through the catalog, read the plan folder and edit only its authoritative increment record. Regenerate the registry and diagrams. Check the split documents together. Route verification evidence to the plan and reserve release notes for shipped outcomes and operator actions.
+1. Rewrite `manage-plans` and its `references/document-audit.md` first. Resolve the key through the catalog, read the plan folder and edit only its authoritative increment record. Regenerate the registry and diagrams. Check the split documents together. Route verification evidence to the plan and reserve release notes for shipped outcomes and operator actions.
 2. Align AGENTS.md, the plan standard, automation and cross-phase rules, plus prompts in `docs/development/003-codex-control-and-tooling.md`. Remove the stop condition for dropping backward compatibility alone. Keep checks for active consumers, data impact and independent execution gates.
 3. Adjust `finalize-increment` step 5 and its evidence instructions. Preserve PASS, coverage and owner attestation rules. A verification-only run cannot promote a proposal or edit scheduling. Test a synthetic MSI-44 record with incomplete evidence and with valid evidence.
-4. Narrow `review-changes` and `refactor-safely` to distinguish intentional direct migration from accidental regressions. Check current callers and persisted state. Keep behavior preservation for ordinary refactors. Refresh examples in `agent-runner` and diagram labels in `architecture-plan-visualizer`.
+4. Exercise `review-architecture` with an MSI dependency diagram, `review-frontend` with a UI contract scan, and `review-changes` on a bounded diff. Check that ordinary reviews do not invoke the model gateway.
 5. Smoke-test remaining skills against the new navigation. Check that a DIV proposal cannot enter the queue, duplicate numeric IDs fail, generated views are deterministic and a verification rerun alone leaves ReleaseNotes unchanged. Confirm the warning appears for a retained replay but not for moving Markdown.
 
 ## Scope of this draft
 
-This branch includes reference Markdown and two shared review skills. No service, UI, library, contract, persistence, deployment, configuration or test behavior changes. Existing registry, roadmap, root policy and release history stay intact because this is a review packet. Graph detection and repository-wide documentation verification remain pending locally.
+This branch includes the roadmap review, skill consolidation, shared policies and updated guidance. The application runtime, scheduling state and retained data are unchanged.

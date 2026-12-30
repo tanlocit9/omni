@@ -153,7 +153,7 @@ independently satisfied.
 ### 7. Documentation synchronization
 
 If roadmap evidence changes, follow the synchronization and static audit workflow
-in [`manage-implementation-plans`](../../manage-implementation-plans/SKILL.md)
+in [`manage-plans`](../../manage-plans/SKILL.md)
 before claiming synchronization.
 
 ## Stop Conditions

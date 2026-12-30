@@ -1,11 +1,11 @@
 ---
-name: manage-implementation-plans
+name: manage-plans
 description: Check the status of an Omni implementation plan, identify the next eligible roadmap increment, audit documentation, or synchronize an approved plan with all affected documents.
 ---
 
-# Manage Implementation Plans
+# Manage Plans
 
-Use [AGENTS.md](../../../AGENTS.md) for execution permissions.
+Use [AGENTS.md](../../../AGENTS.md) for execution permissions. Apply the [evidence](../../references/evidence-policy.md) and [migration](../../references/migration-policy.md) policies.
 
 - **Check a plan:** Start with its numbered plan and registry entry. Report the
   recorded status, what has been implemented and verified, the remaining gates
@@ -98,4 +98,4 @@ push, merge, deploy or change permissions without authorization.
 
 ## Visual review and debt decisions
 
-For material architecture changes or multi-stage plans, load [architecture-plan-visualizer](../architecture-plan-visualizer/SKILL.md). Include Before/After and dependency Mermaid views, explicit optional edges and owner gates. Small internal fixes do not require diagrams. Identify actionable findings with evidence, priority and acceptance checks; propose fixes or accepted deferrals. Check the existing technical debt registry before proposing a record; write only with explicit owner authorization. Do not treat deferred features as debt automatically. Visualization does not replace graph discovery, document audit or verification gates.
+For material architecture changes or multi-stage plans follow the [visualization and debt guide](../review-architecture/references/visualization.md). Show before/after, required and optional dependencies, and owner gates. Small internal fixes need no diagrams.

@@ -12,13 +12,8 @@ silently included as refactoring.
 
 ## Workflow
 
-1. Discover graph tools and inspect the target's callers, imports, flows and impact
-   before unfamiliar implementation scanning. Reconcile reflection, dependency
-   injection, scheduled work, generated contracts and cross-language consumers
-   against source/configuration and canonical ownership documents.
-2. State the observable behavior and compatibility that must remain. Graph
-   suggestions, dead-code results and large-function reports are optional discovery
-   hints, not authorization to delete code or proof that a symbol has no users.
+1. Trace the affected callers using the [graph workflow](../../references/graph-workflow.md).
+2. State which observable behavior must remain. Apply the [direct migration policy](../../references/migration-policy.md) for authorized changes. Check dynamic users before deleting apparently unused code.
 3. For a rename or structural edit, inspect the proposed locations before applying
    changes. Use a graph refactor preview when supported; re-read affected files and
    preserve edits outside the agent's ownership. Do not apply an expired preview

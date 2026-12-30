@@ -159,7 +159,7 @@ For every declared change, verify the plan identifies applicable producers,
 consumers, persistence, rollout/compatibility, tests, and canonical documentation.
 Also verify that it:
 
-- never directs hand edits to [`libs/contracts/gen`](../../../../libs/contracts/gen);
+- never directs hand edits to `libs/contracts/gen` (generated locally);
 - keeps canonical transport schemas under [`libs/contracts/proto`](../../../../libs/contracts/proto);
 - keeps physical S3/R2 paths out of Kafka business messages;
 - preserves READY-last publication and the previous READY pointer on failure;

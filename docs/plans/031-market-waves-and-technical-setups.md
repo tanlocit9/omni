@@ -30,13 +30,13 @@ claims, not isolated synthetic research. TD-019 governs historical corrections.
 The [canonical registry](roadmap/implementation-increments.md) owns scheduling.
 [Plan 032](032-indicators-correctness-scale-and-query.md) owns the P15 work.
 
-| Existing owner | Work it already owns | How Plan 031 uses it |
-| --- | --- | --- |
-| [Plan 030, P14-I11 and P14-I12](030-static-graph-dispatch-planner.md#eod-listing-history-follow-up) | VSDC listing history and dated resolution (I11, `verification_pending`), followed by listing-aware historical EOD admission (I12, `pending`). | Reuse listing evidence and admitted EOD for the applicable historical scope. Validate date, listing and version coverage for each claim. Synthetic research uses its own fixtures. |
-| [Plan 032, P15-I1 through P15-I3](032-indicators-correctness-scale-and-query.md#implementation-increments) | Indicator replay parity and baseline (I1, `in_progress`), same-symbol backfill efficiency (I2, `pending`), and version-aware Query Service cache (I3, `verification_pending`). | Reuse approved causal features when needed. Keep Indicator replay, grouped writes and generic Query cache in Plan 032. MSI-09 owns missing volatility features, and MSI-34–39 own dataset-specific reads and presentation. The fixture API uses its own reader. |
-| [Plan 007, P5-I4](007-portable-docker-deployment.md#track-b-single-host-docker) | Track B Compose stack and target qualification (`verification_pending`). | Reuse the isolated Compose harness for a Track B rollout. The offline track has no deployment prerequisite. |
-| [Plan 030, P14-I10](030-static-graph-dispatch-planner.md#p14-i10--output-metadata-registration-and-execution-watchdog) and [ADR-008](../adr/008-postgres-output-readiness.md) | PostgreSQL proof and READY protocol, with I10 completion scoped to the approved session. | MSI-28–33 cover the publication changes, and MSI-42 must demonstrate integration and eligible READY for its own outputs using the existing protocol. |
-| [TD-019](../technical-debt/019-historical-recalculation-and-outcome-invalidation.md) | Open historical correction and outcome invalidation policy. | Resolve the policy for the proposed publication scope before enabling corrected historical outputs. |
+| Existing owner                                                                                                                                                                | Work it already owns                                                                                                                                                           | How Plan 031 uses it                                                                                                                                                                                                                                            |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Plan 030, P14-I11 and P14-I12](030-static-graph-dispatch-planner.md#eod-listing-history-follow-up)                                                                           | VSDC listing history and dated resolution (I11, `verification_pending`), followed by listing-aware historical EOD admission (I12, `pending`).                                  | Reuse listing evidence and admitted EOD for the applicable historical scope. Validate date, listing and version coverage for each claim. Synthetic research uses its own fixtures.                                                                              |
+| [Plan 032, P15-I1 through P15-I3](032-indicators-correctness-scale-and-query.md#implementation-increments)                                                                    | Indicator replay parity and baseline (I1, `in_progress`), same-symbol backfill efficiency (I2, `pending`), and version-aware Query Service cache (I3, `verification_pending`). | Reuse approved causal features when needed. Keep Indicator replay, grouped writes and generic Query cache in Plan 032. MSI-09 owns missing volatility features, and MSI-34–39 own dataset-specific reads and presentation. The fixture API uses its own reader. |
+| [Plan 007, P5-I4](007-portable-docker-deployment.md#track-b-single-host-docker)                                                                                               | Track B Compose stack and target qualification (`verification_pending`).                                                                                                       | Reuse the isolated Compose harness for a Track B rollout. The offline track has no deployment prerequisite.                                                                                                                                                     |
+| [Plan 030, P14-I10](030-static-graph-dispatch-planner.md#p14-i10--output-metadata-registration-and-execution-watchdog) and [ADR-008](../adr/008-postgres-output-readiness.md) | PostgreSQL proof and READY protocol, with I10 completion scoped to the approved session.                                                                                       | MSI-28–33 cover the publication changes, and MSI-42 must demonstrate integration and eligible READY for its own outputs using the existing protocol.                                                                                                            |
+| [TD-019](../technical-debt/019-historical-recalculation-and-outcome-invalidation.md)                                                                                          | Open historical correction and outcome invalidation policy.                                                                                                                    | Resolve the policy for the proposed publication scope before enabling corrected historical outputs.                                                                                                                                                             |
 
 The remaining Plan 031 proposal consists of the point-in-time input adapter and
 missing structure features, causal swings, price zones, structure snapshots,
@@ -56,53 +56,53 @@ views, prompts and handoffs. When the owner approves scheduling a checkpoint
 as an increment, register it under the same MSI ID. See the
 [delivery identifier convention](../governance/001-implementation-plan-standard.md#delivery-identifiers-and-historical-plans).
 
-| V3 IDs | Existing owner or proposed checkpoint | Disposition |
-| --- | --- | --- |
-| MSI-01 | Baseline reconciliation | Keep as a repeatable baseline check on the approved start SHA. |
-| MSI-02 | Agent Runner tooling | Defer benchmark from the implementation path. Any approved gateway work remains optional. |
-| MSI-03–04 | Offline foundation, Indicator inputs under P15-I1 | Keep offline contract and EOD adapter. Reuse `prepare_eod_frame` only where its basis and units match, and use `cutoff_frame` with exact dates. Keep the Indicator replay baseline in P15-I1. |
-| MSI-05 | Offline foundation, Plan 030 P14-I11/I12 | Keep the offline calendar/listing adapter. Reuse dated listing evidence when available. Timeline import and historical EOD admission stay with P14. |
-| MSI-06 | Offline foundation | Keep synthetic fixture library. |
-| MSI-07 | Offline foundation, Plan 030 P14-I11/I12, TD-019 | Keep the scoped coverage audit. Route provider and historical admission evidence to the existing gates. |
-| MSI-08 | Offline foundation | Keep the offline foundation integration checkpoint. |
-| MSI-09 | Volatility, Plan 032 P15-I1/I2 | Keep new volatility features. Remove duplicate Indicator replay and same-symbol grouped-write work from this scope. |
-| MSI-10–13 | Swing candidates and selection | Keep the three swing candidates and comparative selection. Freeze confirmation and tie rules using the same fixture baseline. |
-| MSI-14 | Price zones | Keep construction of deterministic confirmed zones. |
-| MSI-15–16 | Structure snapshot | Keep swing-derived classification and combined structure snapshot. Zone-aware outputs belong to MSI-16. |
-| MSI-17 | Offline research visualization | Keep the offline Lab as an optional output. |
-| MSI-18–19 | Setup and outcome research | Keep separate setup and outcome contracts and the first setup rule. Freeze basis, barriers, issuance cutoff and lineage. |
-| MSI-20 | Outcome research | Keep first-touch evaluation with a separate observation cutoff and exact sessions. |
-| MSI-21 | Outcome research | Defer execution simulation from the bounded first-touch path. Add it when the owner requires execution evidence. |
-| MSI-22–23 | Research reporting | Keep structured report and preview as optional outputs. Delivery remains deferred. |
-| MSI-24–25 | Offline research visualization | Keep offline chart and scanner as optional outputs. |
-| MSI-26–27 | Plan 031 research verification | Keep bias/fixture evidence and offline integration. Require simulator and interactive prototype evidence only for the corresponding claims or deliverables. |
-| MSI-28–29 | Publication design, ADR-004/008/009 | Keep owner decision and shared contract freeze separate. Document supported replay and valid-empty behavior before allocating schema or paths. |
-| MSI-30–31 | Analyzer publication, P14-I10, shared publication | Keep dataset-specific serialization and handlers. Reuse approved-input and worker completion helpers. P15-I2 owns generic grouped writes. |
-| MSI-32–33 | Platform publication, Plan 030 P14-I10/I12 | Keep job-specific admission and proof. Inspect `StaticDefinitionDependencies`, `JobDefinitionConfig`, `GraphWorkExpansion` and `OutputDeclarations`. Resolve P14-I12 overlap before boundary edits. |
-| MSI-34–35 | Query integration, Plan 032 P15-I3 | Keep the dataset reader and API. Evaluate cache reuse on an accepted source with matching immutable coordinates and exact analysis and EOD pins. The fixture API runs independently of P15-I3. Coordinate Query storage changes with the P15 owner. |
-| MSI-36–39 | Console integration and reporting | Keep Console adapters and approved views. Confirm actual API contract and leave shared route wiring to MSI-40. |
-| MSI-40 | Runtime integration | Keep single-owner integration on a pinned target baseline. Resolve only OW decisions that affect that target or its safety gate. |
-| MSI-41 | Plan 007 P5-I4 harness and Plan 031 E2E | Extend the existing Compose fixture with MS-specific inputs. Preserve matching base evidence and avoid a duplicate harness. |
-| MSI-42–43 | Publication and reader acceptance, P14-I10 patterns | Keep exact-version pipeline and fault scenarios for the new datasets. Reuse PostgreSQL/Kafka/MinIO harnesses and verify prior accepted bytes after failure. |
-| MSI-44 | TD-019, Plan 030 P14-I12 and publication acceptance | Keep MS-specific correction and replay scenarios. Historical EOD expansion stays with I12 and forward recompute/invalidation policy stays with TD-019. |
-| MSI-45 | Console acceptance | Keep browser, accessibility and replay checks. Confirm the browser runner before naming a command. |
-| MSI-46–47 | Plan 031 pilot evidence, Plan 007/TD-011 existing ops | Keep pilot observations and a scoped performance baseline. Reuse existing telemetry first. Promote instrumentation changes only for a demonstrated evidence gap. |
-| MSI-48–50 | Plan 031 closeout, Plan 007 if Track B, TD-020 | Keep rollout, documentation and owner review gates. Reuse target stack qualification and preserve session-based operations. |
+| V3 IDs    | Existing owner or proposed checkpoint                 | Disposition                                                                                                                                                                                                                                         |
+| --------- | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| MSI-01    | Baseline reconciliation                               | Keep as a repeatable baseline check on the approved start SHA.                                                                                                                                                                                      |
+| MSI-02    | Agent Runner tooling                                  | Defer benchmark from the implementation path. Any approved gateway work remains optional.                                                                                                                                                           |
+| MSI-03–04 | Offline foundation, Indicator inputs under P15-I1     | Keep offline contract and EOD adapter. Reuse `prepare_eod_frame` only where its basis and units match, and use `cutoff_frame` with exact dates. Keep the Indicator replay baseline in P15-I1.                                                       |
+| MSI-05    | Offline foundation, Plan 030 P14-I11/I12              | Keep the offline calendar/listing adapter. Reuse dated listing evidence when available. Timeline import and historical EOD admission stay with P14.                                                                                                 |
+| MSI-06    | Offline foundation                                    | Keep synthetic fixture library.                                                                                                                                                                                                                     |
+| MSI-07    | Offline foundation, Plan 030 P14-I11/I12, TD-019      | Keep the scoped coverage audit. Route provider and historical admission evidence to the existing gates.                                                                                                                                             |
+| MSI-08    | Offline foundation                                    | Keep the offline foundation integration checkpoint.                                                                                                                                                                                                 |
+| MSI-09    | Volatility, Plan 032 P15-I1/I2                        | Keep new volatility features. Remove duplicate Indicator replay and same-symbol grouped-write work from this scope.                                                                                                                                 |
+| MSI-10–13 | Swing candidates and selection                        | Keep the three swing candidates and comparative selection. Freeze confirmation and tie rules using the same fixture baseline.                                                                                                                       |
+| MSI-14    | Price zones                                           | Keep construction of deterministic confirmed zones.                                                                                                                                                                                                 |
+| MSI-15–16 | Structure snapshot                                    | Keep swing-derived classification and combined structure snapshot. Zone-aware outputs belong to MSI-16.                                                                                                                                             |
+| MSI-17    | Offline research visualization                        | Keep the offline Lab as an optional output.                                                                                                                                                                                                         |
+| MSI-18–19 | Setup and outcome research                            | Keep separate setup and outcome contracts and the first setup rule. Freeze basis, barriers, issuance cutoff and lineage.                                                                                                                            |
+| MSI-20    | Outcome research                                      | Keep first-touch evaluation with a separate observation cutoff and exact sessions.                                                                                                                                                                  |
+| MSI-21    | Outcome research                                      | Defer execution simulation from the bounded first-touch path. Add it when the owner requires execution evidence.                                                                                                                                    |
+| MSI-22–23 | Research reporting                                    | Keep structured report and preview as optional outputs. Delivery remains deferred.                                                                                                                                                                  |
+| MSI-24–25 | Offline research visualization                        | Keep offline chart and scanner as optional outputs.                                                                                                                                                                                                 |
+| MSI-26–27 | Plan 031 research verification                        | Keep bias/fixture evidence and offline integration. Require simulator and interactive prototype evidence only for the corresponding claims or deliverables.                                                                                         |
+| MSI-28–29 | Publication design, ADR-004/008/009                   | Keep owner decision and shared contract freeze separate. Document supported replay and valid-empty behavior before allocating schema or paths.                                                                                                      |
+| MSI-30–31 | Analyzer publication, P14-I10, shared publication     | Keep dataset-specific serialization and handlers. Reuse approved-input and worker completion helpers. P15-I2 owns generic grouped writes.                                                                                                           |
+| MSI-32–33 | Platform publication, Plan 030 P14-I10/I12            | Keep job-specific admission and proof. Inspect `StaticDefinitionDependencies`, `JobDefinitionConfig`, `GraphWorkExpansion` and `OutputDeclarations`. Resolve P14-I12 overlap before boundary edits.                                                 |
+| MSI-34–35 | Query integration, Plan 032 P15-I3                    | Keep the dataset reader and API. Evaluate cache reuse on an accepted source with matching immutable coordinates and exact analysis and EOD pins. The fixture API runs independently of P15-I3. Coordinate Query storage changes with the P15 owner. |
+| MSI-36–39 | Console integration and reporting                     | Keep Console adapters and approved views. Confirm actual API contract and leave shared route wiring to MSI-40.                                                                                                                                      |
+| MSI-40    | Runtime integration                                   | Keep single-owner integration on a pinned target baseline. Resolve only OW decisions that affect that target or its safety gate.                                                                                                                    |
+| MSI-41    | Plan 007 P5-I4 harness and Plan 031 E2E               | Extend the existing Compose fixture with MS-specific inputs. Preserve matching base evidence and avoid a duplicate harness.                                                                                                                         |
+| MSI-42–43 | Publication and reader acceptance, P14-I10 patterns   | Keep exact-version pipeline and fault scenarios for the new datasets. Reuse PostgreSQL/Kafka/MinIO harnesses and verify prior accepted bytes after failure.                                                                                         |
+| MSI-44    | TD-019, Plan 030 P14-I12 and publication acceptance   | Keep MS-specific correction and replay scenarios. Historical EOD expansion stays with I12 and forward recompute/invalidation policy stays with TD-019.                                                                                              |
+| MSI-45    | Console acceptance                                    | Keep browser, accessibility and replay checks. Confirm the browser runner before naming a command.                                                                                                                                                  |
+| MSI-46–47 | Plan 031 pilot evidence, Plan 007/TD-011 existing ops | Keep pilot observations and a scoped performance baseline. Reuse existing telemetry first. Promote instrumentation changes only for a demonstrated evidence gap.                                                                                    |
+| MSI-48–50 | Plan 031 closeout, Plan 007 if Track B, TD-020        | Keep rollout, documentation and owner review gates. Reuse target stack qualification and preserve session-based operations.                                                                                                                         |
 
-| V3 ID | Existing owner or proposed checkpoint | Decision |
-| --- | --- | --- |
-| OW-01 | Plan 007 target runtime evidence | Evaluate effective versions, image digests and exposure for the selected target. Treat a verified material exposure as its own remediation decision. |
-| OW-02 | Plan 007 and existing Kafka compatibility checks | Evaluate broker and actual client compatibility. Keep relevant retry and recovery checks in MS E2E. |
-| OW-03 | Separate Kafka lifecycle decision | Evaluate patch or supported migration in isolation. Keep compatible target qualification independent of an optional broker replacement. |
-| OW-04 | Plan 007 and ADR-008 versioned storage | Fix target digest/provenance before rollout. Evaluate maintenance and alternatives separately. |
-| OW-05 | ADR-008 exact bytes/versioning, Plan 007 fixture | Evaluate alternative S3 storage only if selected. Prove version/byte parity and rollback. |
-| OW-06 | Plan 007 PostgreSQL/pgAdmin target | Evaluate actual version and reachability. Fix confirmed material exposure before affected rollout. PostgreSQL majors require a separate decision. |
-| OW-07 | Plan 032 P15-I3 and Query runtime | Evaluate DuckDB and matching `httpfs` against a pinned P15-I3 baseline. Keep generic cache changes with P15-I3. |
-| OW-08 | Shared Parquet readers/writers and Plan 007 images | Evaluate the actual deployed wheels and cross-version parity. Defer a writer-format change. |
-| OW-09 | Plan 007 fixture for selected upgrades | Evaluate approved components independently. Combine only the selected deployment candidates in the final target test. |
-| OW-10 | Per-component owner decision | Decide relevant changes independently and record explicit deferrals. |
-| OW-11 | Separately approved dependency work | Defer execution until the affected component, exact target and regression gates are approved. Re-pin affected evidence after changes. |
-| OW-12 | [Plan 007 P5-I4](007-portable-docker-deployment.md#track-b-single-host-docker) | Reuse the canonical verification queue and matching fixture evidence. Remaining coverage and owner review stay under P5-I4. |
+| V3 ID | Existing owner or proposed checkpoint                                          | Decision                                                                                                                                             |
+| ----- | ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| OW-01 | Plan 007 target runtime evidence                                               | Evaluate effective versions, image digests and exposure for the selected target. Treat a verified material exposure as its own remediation decision. |
+| OW-02 | Plan 007 and existing Kafka compatibility checks                               | Evaluate broker and actual client compatibility. Keep relevant retry and recovery checks in MS E2E.                                                  |
+| OW-03 | Separate Kafka lifecycle decision                                              | Evaluate patch or supported migration in isolation. Keep compatible target qualification independent of an optional broker replacement.              |
+| OW-04 | Plan 007 and ADR-008 versioned storage                                         | Fix target digest/provenance before rollout. Evaluate maintenance and alternatives separately.                                                       |
+| OW-05 | ADR-008 exact bytes/versioning, Plan 007 fixture                               | Evaluate alternative S3 storage only if selected. Prove version/byte parity and rollback.                                                            |
+| OW-06 | Plan 007 PostgreSQL/pgAdmin target                                             | Evaluate actual version and reachability. Fix confirmed material exposure before affected rollout. PostgreSQL majors require a separate decision.    |
+| OW-07 | Plan 032 P15-I3 and Query runtime                                              | Evaluate DuckDB and matching `httpfs` against a pinned P15-I3 baseline. Keep generic cache changes with P15-I3.                                      |
+| OW-08 | Shared Parquet readers/writers and Plan 007 images                             | Evaluate the actual deployed wheels and cross-version parity. Defer a writer-format change.                                                          |
+| OW-09 | Plan 007 fixture for selected upgrades                                         | Evaluate approved components independently. Combine only the selected deployment candidates in the final target test.                                |
+| OW-10 | Per-component owner decision                                                   | Decide relevant changes independently and record explicit deferrals.                                                                                 |
+| OW-11 | Separately approved dependency work                                            | Defer execution until the affected component, exact target and regression gates are approved. Re-pin affected evidence after changes.                |
+| OW-12 | [Plan 007 P5-I4](007-portable-docker-deployment.md#track-b-single-host-docker) | Reuse the canonical verification queue and matching fixture evidence. Remaining coverage and owner review stay under P5-I4.                          |
 
 Before turning the supplied prompts into implementation tickets, separate the
 core first-touch gate from optional UI/report/simulation work. The current v3
@@ -139,8 +139,7 @@ The [December cutover fixture](../../apps/analyzer/tests/test_ms_foundation.py)
 uses a fictitious instrument and the dates in the
 [VNX notice](https://vnx.vn/vi/thong-tin-tu-sgdck/VNX_QLHD/10005126).
 It models the last HNX session on 2026-12-23, the two confirmed interruption
-days on December 24–25, the weekend, and the first HOSE session on December
-28. The two partitions retain separate EOD versions and share one instrument
+days on December 24–25, the weekend, and the first HOSE session on December 28. The two partitions retain separate EOD versions and share one instrument
 identity. The integration checks cover replay at earlier cutoffs, missing
 first-day HOSE EOD, and a request that still targets HNX after transfer.
 Actual instrument coverage and historical EOD admission remain owned by Plan
@@ -177,12 +176,12 @@ and source versions against the later replay. The
 [benchmark fixtures](../../apps/analyzer/tests/test_ms_swing_selection.py)
 cover four scenarios with 162 cutoffs and no live data.
 
-| Scenario | Trailing extrema | Confirmed pivots | ATR ZigZag |
-| --- | --- | --- | --- |
-| Turns | 10 candidates, median delay 0 | 4 candidates, median delay 2 | 5 candidates, median delay 1 |
-| Plateau | 11 candidates, median delay 0 | 3 candidates, median delay 2 | 4 candidates, median delay 2 |
-| Halt and missing EOD | 17 candidates, median delay 0 | 8 candidates, median delay 2 | 6 candidates, median delay 2 |
-| Late EOD | 21 candidates, median delay 0, 0 mismatches | 8 candidates, median delay 2, 0 mismatches | 9 candidates, median delay 2, 9 mismatches |
+| Scenario             | Trailing extrema                            | Confirmed pivots                           | ATR ZigZag                                 |
+| -------------------- | ------------------------------------------- | ------------------------------------------ | ------------------------------------------ |
+| Turns                | 10 candidates, median delay 0               | 4 candidates, median delay 2               | 5 candidates, median delay 1               |
+| Plateau              | 11 candidates, median delay 0               | 3 candidates, median delay 2               | 4 candidates, median delay 2               |
+| Halt and missing EOD | 17 candidates, median delay 0               | 8 candidates, median delay 2               | 6 candidates, median delay 2               |
+| Late EOD             | 21 candidates, median delay 0, 0 mismatches | 8 candidates, median delay 2, 0 mismatches | 9 candidates, median delay 2, 9 mismatches |
 
 All candidates were reproducible at each fixed final snapshot and passed the
 confirmation visibility and lineage checks. The late-EOD fixture exposes a
@@ -406,9 +405,9 @@ Add a research follow-up to the MSI-27 offline replay. An alert describes the
 price approaching a known zone and gives the user context for a decision.
 Support Rebound continues to own setup confirmation.
 
-| Alert | Initial EOD trigger | What to show |
-| --- | --- | --- |
-| Đang tiếp cận hỗ trợ | Adjusted close approaches a known active support band from above or enters it from above. | Prior low, band edges, ATR distance, and evidence to watch for a rebound or a break below support. |
+| Alert                  | Initial EOD trigger                                                                          | What to show                                                                                                                                         |
+| ---------------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Đang tiếp cận hỗ trợ   | Adjusted close approaches a known active support band from above or enters it from above.    | Prior low, band edges, ATR distance, and evidence to watch for a rebound or a break below support.                                                   |
 | Đang tiếp cận kháng cự | Adjusted close approaches a known active resistance band from below or enters it from below. | Prior high, band edges, ATR distance, and evidence to watch for rejection or a breakout. This gives users context for managing an existing position. |
 
 Use an inclusive maximum distance of `0.5 × ATR14` from the facing band
@@ -539,17 +538,17 @@ EOD snapshot. The standalone replay uses synthetic Analyzer results, with
 synthetic MA20 samples where warm-up permits. Broader historical alert
 measurement and Indicator dataset integration remain research follow-ups.
 
-| Task | Scope and acceptance | Estimate |
-| --- | --- | --- |
-| MSI-03–08 | Freeze EOD units, adjusted OHLCV, calendar, listing identity, missing/suspended session policy and input versions; deterministic offline runner and synthetic fixtures. | 2–3 days |
-| MSI-09 | True range max(H-L, abs(H-prevClose), abs(L-prevClose)); Wilder ATR14, ATR/close, rolling highs/lows 20/60, volume ratio, return volatility. Explicit warm-up and missing/zero handling. | 1–2 days |
-| MSI-10–13 | Compare trailing extrema, symmetric pivots (initial k=2 each side) and causal ATR ZigZag. Confirm only after right window, deterministic plateau ties, alternating swing policy and provisional last leg. | 3–4 days |
-| MSI-14 | ATR-normalized pivot clustering with deterministic ordering and bounded width; independent touch episodes, recency, rebound magnitude, active/broken/expired zones. Compare DBSCAN only if baseline inadequate. | 3–5 days |
-| MSI-15–16 | HH/HL, LH/LL, range, mixed/unknown and structure breaks with ATR tolerance. A break requires further evidence to establish a reversal. Freeze as-of snapshots and reasons. | 2–3 days |
-| MSI-18–19 | SUPPORT_REBOUND_V1 first; compare TREND_PULLBACK_V1 and RESISTANCE_BREAKOUT_V1 later. Freeze known support, prior high target, invalidation, entry range and versions. | 3–5 days |
+| Task      | Scope and acceptance                                                                                                                                                                                                                                                              | Estimate |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| MSI-03–08 | Freeze EOD units, adjusted OHLCV, calendar, listing identity, missing/suspended session policy and input versions; deterministic offline runner and synthetic fixtures.                                                                                                           | 2–3 days |
+| MSI-09    | True range max(H-L, abs(H-prevClose), abs(L-prevClose)); Wilder ATR14, ATR/close, rolling highs/lows 20/60, volume ratio, return volatility. Explicit warm-up and missing/zero handling.                                                                                          | 1–2 days |
+| MSI-10–13 | Compare trailing extrema, symmetric pivots (initial k=2 each side) and causal ATR ZigZag. Confirm only after right window, deterministic plateau ties, alternating swing policy and provisional last leg.                                                                         | 3–4 days |
+| MSI-14    | ATR-normalized pivot clustering with deterministic ordering and bounded width; independent touch episodes, recency, rebound magnitude, active/broken/expired zones. Compare DBSCAN only if baseline inadequate.                                                                   | 3–5 days |
+| MSI-15–16 | HH/HL, LH/LL, range, mixed/unknown and structure breaks with ATR tolerance. A break requires further evidence to establish a reversal. Freeze as-of snapshots and reasons.                                                                                                        | 2–3 days |
+| MSI-18–19 | SUPPORT_REBOUND_V1 first; compare TREND_PULLBACK_V1 and RESISTANCE_BREAKOUT_V1 later. Freeze known support, prior high target, invalidation, entry range and versions.                                                                                                            | 3–5 days |
 | MSI-20–21 | First-touch T+1..T+X (initial X=5) and separately gated execution simulation. Cover next eligible fill, gaps, fees/tax/slippage, tick/price limits, liquidity and settlement. Report no-fill, ambiguity, missing bars, expiry, MFE/MAE, expectancy and drawdown where applicable. | 4–6 days |
-| MSI-28–33 | Separate approval for canonical dataset identity, schema, proof, admission, retries and reader compatibility. | 5–8 days |
-| MSI-34–39 | Separate approval for Query Service and Console chart overlays, as-of replay, reasons, coverage and historical evidence. | 3–5 days |
+| MSI-28–33 | Separate approval for canonical dataset identity, schema, proof, admission, retries and reader compatibility.                                                                                                                                                                     | 5–8 days |
+| MSI-34–39 | Separate approval for Query Service and Console chart overlays, as-of replay, reasons, coverage and historical evidence.                                                                                                                                                          | 3–5 days |
 
 These original grouped estimates total 26–41 person-days and are provisional.
 Use the v3 cross-reference for checkpoint dependencies and re-estimation.
@@ -563,14 +562,14 @@ production UI and reporting have separate checkpoints. Estimates
 above exclude additional UI prototype and reporting effort; re-estimate after
 inspection of existing Console components and contracts.
 
-| Task | Deliverable and acceptance | Dependency |
-| --- | --- | --- |
-| MSI-24 / MSI-37 | Market Structure Chart with adjusted/raw price basis and units, confirmed swings, zones, structure states, entry/target/invalidation overlays, accessible table and as-of cutoff. | Offline snapshot and setup contract for MSI-24. Frozen API client and chart prototype for MSI-37. |
-| MSI-17 / MSI-39 | Offline Research Lab and later production replay. Compare swing candidates with versioned runs, confirmation delay, prefix invariance, sample counts and outcomes as available. | Start after MSI-13; add snapshot and evaluation results as available. Production replay consumes the frozen API. |
-| MSI-25 / MSI-38 | Entry Scanner with exchange, liquidity, status, strategy, freshness and risk/reward filters, explainable sorting and drill-down. | Setup contract for offline fixtures. Frozen API client and scanner prototype for production. |
-| MSI-22 | Channel-neutral report with explicit units, as-of date, instrument, setup ID/status, lineage, barriers, reasons and evidence states. | Setup contract, then outcome evidence when available. |
-| MSI-23 / MSI-39 | Compact plain text and Telegram-compatible preview, copy manually from Console. Escape markup and verify deterministic formatting. | MSI-22 for renderer, then frozen API and renderer for production preview. |
-| Deferred delivery | Telegram delivery requires separate owner approval and review of existing notification capabilities. | Preview and separately approved runtime contract. |
+| Task              | Deliverable and acceptance                                                                                                                                                        | Dependency                                                                                                       |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| MSI-24 / MSI-37   | Market Structure Chart with adjusted/raw price basis and units, confirmed swings, zones, structure states, entry/target/invalidation overlays, accessible table and as-of cutoff. | Offline snapshot and setup contract for MSI-24. Frozen API client and chart prototype for MSI-37.                |
+| MSI-17 / MSI-39   | Offline Research Lab and later production replay. Compare swing candidates with versioned runs, confirmation delay, prefix invariance, sample counts and outcomes as available.   | Start after MSI-13; add snapshot and evaluation results as available. Production replay consumes the frozen API. |
+| MSI-25 / MSI-38   | Entry Scanner with exchange, liquidity, status, strategy, freshness and risk/reward filters, explainable sorting and drill-down.                                                  | Setup contract for offline fixtures. Frozen API client and scanner prototype for production.                     |
+| MSI-22            | Channel-neutral report with explicit units, as-of date, instrument, setup ID/status, lineage, barriers, reasons and evidence states.                                              | Setup contract, then outcome evidence when available.                                                            |
+| MSI-23 / MSI-39   | Compact plain text and Telegram-compatible preview, copy manually from Console. Escape markup and verify deterministic formatting.                                                | MSI-22 for renderer, then frozen API and renderer for production preview.                                        |
+| Deferred delivery | Telegram delivery requires separate owner approval and review of existing notification capabilities.                                                                              | Preview and separately approved runtime contract.                                                                |
 
 Console information architecture: Scanner overview -> instrument detail/chart ->
 Research Lab replay. Desktop chart plus detail panel; narrow viewport stacked
@@ -610,14 +609,14 @@ and an optional exact result pin. Identity belongs to the pin, including
 three fractional digits with an explicit offset and resolves to the accepted
 Vietnam trading date. Chart comparison uses the instant at that precision.
 
-| State | Scanner result |
-| --- | --- |
-| `READY` | An eligible accepted result for the requested session, with a zone observation and an exact pin. |
+| State         | Scanner result                                                                                                                      |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `READY`       | An eligible accepted result for the requested session, with a zone observation and an exact pin.                                    |
 | `VALID_EMPTY` | The requested session was evaluated successfully and has no zone observation. The exact accepted pin can still open its OHLC chart. |
-| `STALE` | An explicitly older accepted session is present. Show its date and version. It can open its own chart. |
-| `MISSING_EOD` | Required EOD is unavailable. The row carries no accepted result or chart pin. |
-| `PENDING` | Evaluation or output acceptance is outstanding. The row carries no accepted result or chart pin. |
-| `NON_TRADING` | Dated session evidence establishes no trading for the instrument. The row carries no accepted result or chart pin. |
+| `STALE`       | An explicitly older accepted session is present. Show its date and version. It can open its own chart.                              |
+| `MISSING_EOD` | Required EOD is unavailable. The row carries no accepted result or chart pin.                                                       |
+| `PENDING`     | Evaluation or output acceptance is outstanding. The row carries no accepted result or chart pin.                                    |
+| `NON_TRADING` | Dated session evidence establishes no trading for the instrument. The row carries no accepted result or chart pin.                  |
 
 Chart accepts the pin chosen in Scanner. The response echoes that pin,
 declares its adjusted price unit and includes ordered, unique OHLC rows
@@ -983,16 +982,16 @@ Query row records the local implementation boundary. Use validated adjusted
 prices for structure and tradable unadjusted prices or verified conversion for
 execution, with a consistent price basis for each calculation.
 
-| Owner | Candidate fields, types and units | Impact and task |
-| --- | --- | --- |
-| Analyzer volatility | atr_14 float price, atr_pct float ratio, rolling_high/low float price; nullable warm-up | DERIVED/MEDIUM MSI-09 |
-| Analyzer pivots | pivot_type enum, pivot_date/confirmed_date date, pivot_price float price, prominence and atr_at_pivot nullable float, algorithm_version string | ADD/HIGH MSI-10–13 |
-| Analyzer zones | zone_low/high/center float price, touch_count int, first/last_touch_date date, mean_rebound_atr nullable float ratio, zone_status enum, strength_score nullable float | ADD/HIGH MSI-14 |
-| Analyzer structure | structure_state enum, last_swing_high/low nullable float price, higher_high/low_count int, distance_to_support/resistance_atr nullable float ratio, structure_break nullable enum | DERIVED/HIGH MSI-15–16 |
-| Analyzer setup | setup_id string, pattern_date/confirmed_date date, entry_low/high, target, invalidation float price, reason_codes list, input_versions map, rule_version string | ADD/HIGH MSI-18–19 |
-| Analyzer outcome | horizon int sessions, outcome enum, resolution_date nullable date, elapsed_sessions nullable int, MFE/MAE nullable float ratio | ADD/HIGH MSI-20 |
-| Simulation | fill status enum, fill/exit price nullable float, fees/tax/slippage nullable float currency, net_return nullable float ratio | ADD/HIGH MSI-21 |
-| Runtime and Query | The opt-in ACB implementation uses versioned Parquet, atomic work identity and pinned Scanner/Chart DTOs. Shared-service end-to-end verification and retained ACB pilot evidence are pending. | LOCAL CONTRACT/HIGH MSI-28–35 |
+| Owner               | Candidate fields, types and units                                                                                                                                                             | Impact and task               |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| Analyzer volatility | atr_14 float price, atr_pct float ratio, rolling_high/low float price; nullable warm-up                                                                                                       | DERIVED/MEDIUM MSI-09         |
+| Analyzer pivots     | pivot_type enum, pivot_date/confirmed_date date, pivot_price float price, prominence and atr_at_pivot nullable float, algorithm_version string                                                | ADD/HIGH MSI-10–13            |
+| Analyzer zones      | zone_low/high/center float price, touch_count int, first/last_touch_date date, mean_rebound_atr nullable float ratio, zone_status enum, strength_score nullable float                         | ADD/HIGH MSI-14               |
+| Analyzer structure  | structure_state enum, last_swing_high/low nullable float price, higher_high/low_count int, distance_to_support/resistance_atr nullable float ratio, structure_break nullable enum             | DERIVED/HIGH MSI-15–16        |
+| Analyzer setup      | setup_id string, pattern_date/confirmed_date date, entry_low/high, target, invalidation float price, reason_codes list, input_versions map, rule_version string                               | ADD/HIGH MSI-18–19            |
+| Analyzer outcome    | horizon int sessions, outcome enum, resolution_date nullable date, elapsed_sessions nullable int, MFE/MAE nullable float ratio                                                                | ADD/HIGH MSI-20               |
+| Simulation          | fill status enum, fill/exit price nullable float, fees/tax/slippage nullable float currency, net_return nullable float ratio                                                                  | ADD/HIGH MSI-21               |
+| Runtime and Query   | The opt-in ACB implementation uses versioned Parquet, atomic work identity and pinned Scanner/Chart DTOs. Shared-service end-to-end verification and retained ACB pilot evidence are pending. | LOCAL CONTRACT/HIGH MSI-28–35 |
 
 Pivot confirmation date must be >= pattern date. Plotting at the pattern date
 does not permit consumption before confirmation. Zone snapshots must use only
@@ -1027,23 +1026,23 @@ for verified fixture scope and the outstanding historical and runtime checks.
 
 ### Agent handoff and impact matrix
 
-Read AGENTS.md, manage-implementation-plans, ADR-009/006/008, this plan, Plan 030
+Read AGENTS.md, manage-plans, ADR-009/006/008, this plan, Plan 030
 listing history, TD-019 and registry. Re-read main before coding. Candidate pure
 modules app/market_structure/{models,volatility,pivots,swings,zones,classification}.py
 and app/entry_setups/{models,evaluator,simulation}.py plus strategies/tests.
 Reuse existing helpers; no empty scaffolding or duplicated indicators.
 
-| Surface | Offline scope | Later publication (separate approval) |
-| --- | --- | --- |
-| Analyzer | Pure calculations and tests | Validated Parquet writes |
-| Platform | No change | Admission, DAG, outbox, proof |
-| Ingestor | No change; verify EOD coverage | Existing EOD owner |
-| Query Service | No change | Exact approved version reads |
-| Console | No change | Overlay and replay |
-| Shared libraries/contracts | No change | Additive compatibility review |
-| PostgreSQL | No change | Existing readiness authority |
-| MinIO | No retained writes | Candidate datasets only |
-| Config/deployment/operations | No change | Versioned parameters and resource review |
+| Surface                      | Offline scope                  | Later publication (separate approval)    |
+| ---------------------------- | ------------------------------ | ---------------------------------------- |
+| Analyzer                     | Pure calculations and tests    | Validated Parquet writes                 |
+| Platform                     | No change                      | Admission, DAG, outbox, proof            |
+| Ingestor                     | No change; verify EOD coverage | Existing EOD owner                       |
+| Query Service                | No change                      | Exact approved version reads             |
+| Console                      | No change                      | Overlay and replay                       |
+| Shared libraries/contracts   | No change                      | Additive compatibility review            |
+| PostgreSQL                   | No change                      | Existing readiness authority             |
+| MinIO                        | No retained writes             | Candidate datasets only                  |
+| Config/deployment/operations | No change                      | Versioned parameters and resource review |
 
 Candidate jobs PRECOMPUTE_MARKET_STRUCTURE, DETECT_ENTRY_SETUPS, EVALUATE_ENTRY_SETUPS
 and paths features/market-structure, research/entry-setups, research/entry-outcomes
@@ -1196,11 +1195,11 @@ configuration and READY contracts. See the
 
 ## Field/DTO Inventory and Bounded Delivery
 
-| Candidate | Meaning and boundary | Delivery |
-| --- | --- | --- |
-| `pattern_date`, `confirmed_at`, frozen target and invalidation levels, source and rule versions | Additive research fields on the issued setup | Offline rule replay |
-| Group membership/version, benchmark, weights, coverage and group metrics | Additive research fields for point-in-time aggregation | Offline group replay |
-| `outcomes_by_horizon` | Candidate Parquet typed Map keyed by trading-session horizon and JSON object with decimal-string keys such as `"5"`. Resolve model probabilities and legacy returns independently of this field. | Optional later contract, after Arrow/Parquet, DuckDB and Query round-trip checks |
+| Candidate                                                                                       | Meaning and boundary                                                                                                                                                                             | Delivery                                                                         |
+| ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
+| `pattern_date`, `confirmed_at`, frozen target and invalidation levels, source and rule versions | Additive research fields on the issued setup                                                                                                                                                     | Offline rule replay                                                              |
+| Group membership/version, benchmark, weights, coverage and group metrics                        | Additive research fields for point-in-time aggregation                                                                                                                                           | Offline group replay                                                             |
+| `outcomes_by_horizon`                                                                           | Candidate Parquet typed Map keyed by trading-session horizon and JSON object with decimal-string keys such as `"5"`. Resolve model probabilities and legacy returns independently of this field. | Optional later contract, after Arrow/Parquet, DuckDB and Query round-trip checks |
 
 ## Repository Guidance Updates
 
@@ -1249,11 +1248,11 @@ configuration and READY contracts. See the
   compatibility and end-to-end checks through Query Service and Console,
   including mature, pending and missing outcomes.
 
-| Intended surface | Verification evidence for implementation |
-| --- | --- |
-| Analyzer `app/signals` research functions and their tests | Rule, cutoff, frozen levels, observation and reproducibility fixtures |
-| Analyzer `app/sector_wave` research functions and their tests | Cached versus full aggregation, point-in-time membership, coverage and benchmark fixtures |
-| Platform, Ingestor, Query Service and Console | No runtime changes in offline scope. An approved delivery maps changed admission, EOD read and presentation entry points to focused integration checks. |
+| Intended surface                                                          | Verification evidence for implementation                                                                                                                |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Analyzer `app/signals` research functions and their tests                 | Rule, cutoff, frozen levels, observation and reproducibility fixtures                                                                                   |
+| Analyzer `app/sector_wave` research functions and their tests             | Cached versus full aggregation, point-in-time membership, coverage and benchmark fixtures                                                               |
+| Platform, Ingestor, Query Service and Console                             | No runtime changes in offline scope. An approved delivery maps changed admission, EOD read and presentation entry points to focused integration checks. |
 | Shared contracts and libraries, persistence, configuration and operations | No changes in offline scope. Approved publication requires producer/consumer compatibility, exact lineage, retry and prior READY preservation evidence. |
 
 After implementation, reconcile graph impact with the ownership, flow, storage
@@ -1280,20 +1279,20 @@ ngày 12/12. Giao việc hiện tại theo [checkpoint MSI](#v3-work-item-cross-
 và prompt cùng ID trong `omni-final-plan-prompts-v3.json`. Bảng sau giúp
 đọc các tham chiếu cũ theo phạm vi gần nhất.
 
-| Nhãn lịch sử | Checkpoint hiện tại |
-| --- | --- |
-| R00–R01 | MSI-01 và MSI-02. |
-| R02 / MS-01 | MSI-03–08. |
-| R03 / MS-02 | MSI-09. |
-| R04 / MS-03 | MSI-10–13. |
-| R05 / MS-04 | MSI-14. |
-| R06 / MS-05 | MSI-15–16. |
-| R07 / MS-06 | MSI-18–19. |
-| R08 / MS-07 | MSI-20–21 và evidence ở MSI-26–27. |
+| Nhãn lịch sử             | Checkpoint hiện tại                                   |
+| ------------------------ | ----------------------------------------------------- |
+| R00–R01                  | MSI-01 và MSI-02.                                     |
+| R02 / MS-01              | MSI-03–08.                                            |
+| R03 / MS-02              | MSI-09.                                               |
+| R04 / MS-03              | MSI-10–13.                                            |
+| R05 / MS-04              | MSI-14.                                               |
+| R06 / MS-05              | MSI-15–16.                                            |
+| R07 / MS-06              | MSI-18–19.                                            |
+| R08 / MS-07              | MSI-20–21 và evidence ở MSI-26–27.                    |
 | R09 / MS-09A–C, MS-10A/B | MSI-17 và MSI-22–25 cho prototype và preview offline. |
-| R10 / MS-08 | MSI-28–33 cho quyết định, contract và publication. |
-| R11 / MS-09, MS-10B | MSI-34–50 cho tích hợp và closeout. |
-| MS-10C | Telegram delivery vẫn deferred. |
+| R10 / MS-08              | MSI-28–33 cho quyết định, contract và publication.    |
+| R11 / MS-09, MS-10B      | MSI-34–50 cho tích hợp và closeout.                   |
+| MS-10C                   | Telegram delivery vẫn deferred.                       |
 
 Mỗi prompt là một checkpoint đề xuất để owner duyệt và điều chỉnh theo evidence. ADR-009 đang ở trạng thái Proposed và MS-01..10 chưa được lên lịch. [PR #45](https://github.com/tanlocit9/omni/pull/45) chứa proposal. [PR #44](https://github.com/tanlocit9/omni/pull/44) đã đóng và được phần listing trên main thay thế. Xem [đối chiếu ownership](#existing-plan-coverage-and-remaining-work) trước khi giao scope.
 
@@ -1324,12 +1323,12 @@ R01 là nhánh tooling tùy chọn. MS-08 cần evidence EOD đúng instrument, 
 
 ### Cách vận hành và model routing
 
-| Loại việc | Executor mặc định đề xuất | Quyền và giới hạn |
-| --- | --- | --- |
-| Contract, ADR, algorithm selection, integration | Primary Codex | Chốt semantics, dependency, kiểm tra diff và evidence |
-| So sánh thuật toán, bias audit, test design, mockup | Agent Runner, route được duyệt | Text-only; không có repo/tools; context tối thiểu |
-| Pure functions, unit tests, fixture, lint/verify | cheap_worker Codex, model rẻ do owner chọn | Có repo/local tools; chỉ file được giao; không tự sửa ngoài scope |
-| Test failure liên quan contract hoặc data integrity | Primary | Không hạ acceptance gate để tiết kiệm token |
+| Loại việc                                           | Executor mặc định đề xuất                  | Quyền và giới hạn                                                 |
+| --------------------------------------------------- | ------------------------------------------ | ----------------------------------------------------------------- |
+| Contract, ADR, algorithm selection, integration     | Primary Codex                              | Chốt semantics, dependency, kiểm tra diff và evidence             |
+| So sánh thuật toán, bias audit, test design, mockup | Agent Runner, route được duyệt             | Text-only; không có repo/tools; context tối thiểu                 |
+| Pure functions, unit tests, fixture, lint/verify    | cheap_worker Codex, model rẻ do owner chọn | Có repo/local tools; chỉ file được giao; không tự sửa ngoài scope |
+| Test failure liên quan contract hoặc data integrity | Primary                                    | Không hạ acceptance gate để tiết kiệm token                       |
 
 Không giả định route name tương ứng chất lượng/giá. Dùng cấu hình hiện có, không ghi .env hoặc gửi secrets. Agent Runner tối đa 8 job, 64 KiB JSON, 24 KiB/prompt, maxTokens 1..8192 (default 1200), timeout 45 giây, một attempt; chọn 2–3 jobs/batch ban đầu. Dry-run trước; chỉ --send sau khi owner duyệt chính xác prompt/system prompt, endpoint và route theo skill. cheap_worker khác gateway runner. Primary không giao quyền kết luận PASS cho worker: kiểm tra log/check_result và tự xác minh critical evidence; không chạy lại owner-run evidence khi quy định cấm. Không có retry vô hạn hoặc fallback tự động.
 
@@ -1379,7 +1378,7 @@ Freeze first-touch T+1..T+5, exact sessions, same-bar ambiguity, missing earlier
 
 ### Prompt R09 — Offline UI và report (parallel track)
 
-Chạy khi từng dependency đủ: MS-09B từ MS-03; MS-09A từ MS-03..05; MS-09C từ MS-06..07; MS-10A từ MS-06, bổ sung evidence sau MS-07; MS-10B từ MS-10A. Đọc ui-mockup-designer skill, dùng Agent Runner tạo standalone HTML text bằng synthetic fixtures nếu payload/route được duyệt. Primary trích xuất, review và render/test local. Kiểm tra mobile, keyboard, chart/table alternative, replay cutoff, loading/empty/stale/error; report null không thành zero, escaping và deterministic identity. Không external scripts, production UI, Telegram calls. Ghi mockup link/path và prompt điều chỉnh.
+Chạy khi từng dependency đủ: MS-09B từ MS-03; MS-09A từ MS-03..05; MS-09C từ MS-06..07; MS-10A từ MS-06, bổ sung evidence sau MS-07; MS-10B từ MS-10A. Đọc design-ui-mockup skill, dùng Agent Runner tạo standalone HTML text bằng synthetic fixtures nếu payload/route được duyệt. Primary trích xuất, review và render/test local. Kiểm tra mobile, keyboard, chart/table alternative, replay cutoff, loading/empty/stale/error; report null không thành zero, escaping và deterministic identity. Không external scripts, production UI, Telegram calls. Ghi mockup link/path và prompt điều chỉnh.
 
 ### Prompt R10 — MS-08 publication decision (owner gate)
 

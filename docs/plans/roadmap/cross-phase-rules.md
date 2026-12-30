@@ -38,7 +38,7 @@ An increment is complete only when:
 - configured CI results are recorded when CI exists for the delivery path, without treating CI as a replacement for attributable coverage;
 - operational metrics/logs exist for new runtime behavior;
 - configuration and example environment files are updated when contracts change;
-- backward compatibility or explicit breaking-change handling is verified;
+- active consumers are migrated together and any data impact is verified;
 - [`AGENTS.md`](../../../AGENTS.md), [`CLAUDE.md`](../../../CLAUDE.md), and [`.roo/rules`](../../../.roo/rules) are synchronized when architecture, contracts, or workflows change;
 - any command or coverage measurement that could not run is recorded with the reason and keeps the affected gate unresolved;
 - obsolete code/config removal is tracked rather than silently deferred.

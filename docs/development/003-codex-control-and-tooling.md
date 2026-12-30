@@ -130,6 +130,15 @@ test evidence and test permission is not owner attestation.
 
 ## Shared Repository Skills
 
+Choose one primary skill from the [review policy](../../.agents/references/review-policy.md).
+Follow [graph discovery](../../.agents/references/graph-workflow.md), [evidence](../../.agents/references/evidence-policy.md) and [migration](../../.agents/references/migration-policy.md) rules as needed.
+
+- [explore-codebase](../../.agents/skills/explore-codebase/SKILL.md) locates paths. [debug-issue](../../.agents/skills/debug-issue/SKILL.md) investigates failures. [refactor-safely](../../.agents/skills/refactor-safely/SKILL.md) changes structure.
+- [review-changes](../../.agents/skills/review-changes/SKILL.md) checks diffs. [review-architecture](../../.agents/skills/review-architecture/SKILL.md) owns design and Mermaid diagrams.
+- [review-frontend](../../.agents/skills/review-frontend/SKILL.md) covers Console UX and the [UI scanner](../../.agents/skills/review-frontend/references/ui-contract.md). [design-ui-mockup](../../.agents/skills/design-ui-mockup/SKILL.md) creates prototypes.
+- [manage-plans](../../.agents/skills/manage-plans/SKILL.md) handles roadmap decisions. [finalize-increment](../../.agents/skills/finalize-increment/SKILL.md) verifies acceptance.
+- [manage-python](../../.agents/skills/manage-python/SKILL.md) handles Ruff and packages. [agent-runner](../../.agents/skills/agent-runner/SKILL.md) handles estimates and approved model jobs.
+
 [`CLAUDE.md`](../../CLAUDE.md) imports `AGENTS.md` for Claude Code versions and
 settings that need an explicit import. Keep shared Nx and workflow guidance in
 `AGENTS.md`. See the [Claude Code instruction loading docs](https://code.claude.com/docs/en/memory#agentsmd).
@@ -177,7 +186,7 @@ shows current PostgreSQL counts when refreshed. Grafana shows Kafka lag trends.
 | -------- | --------------------- | -------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
 | 1        | code-review-graph     | MCP plus local index | Install now                                            | Semantic search, dependency tracing, impact radius, and post-change detection across Java and Python                   |
 | 1        | Nx AI integration     | Skills plus Nx MCP   | Configure now                                          | Workspace graph awareness, valid target discovery, affected-project analysis, Nx Cloud CI context, and task monitoring |
-| 2        | omni-roadmap-operator | Repository skill     | Create now                                             | Execute the existing roadmap protocol consistently                                                                     |
+| 2        | manage-plans          | Repository skill     | Verify now                                             | Execute the existing roadmap protocol consistently                                                                     |
 | 2        | omni-vault-sync       | Repository skill     | Create now                                             | Detect and reconcile drift between canonical GitHub evidence and the product vault                                     |
 | 3        | security-threat-model | Curated skill        | Install before portable deployment or Console exposure | Repository-grounded trust boundaries, assets, abuse paths, and mitigations                                             |
 | Later    | Playwright            | Curated skill        | Add with the Omni Console phase                        | Browser-driven user-flow verification and screenshots                                                                  |
@@ -185,15 +194,23 @@ shows current PostgreSQL counts when refreshed. Grafana shows Kafka lag trends.
 
 ## Immediate Control 1: code-review-graph
 
-### Why
+### How the graph and Omni skills work together
 
-Omni's agent rules already require these graph operations:
+Follow the [graph workflow](../../.agents/references/graph-workflow.md) for structural queries and the [review policy](../../.agents/references/review-policy.md) for workflow ownership. CLI and MCP are interfaces to the graph. Select one for the evidence needed. The graph does not select an increment or issue a design verdict.
 
-- semantic search or graph queries before manually scanning unfamiliar implementation;
-- impact-radius analysis before changing shared contracts, DTOs, events, storage paths, or configuration;
-- change detection when reviewing or completing edits.
+For example, when reviewing MSI-44, start with an existing source trace if current. Otherwise resolve `MarketStructureEodIntake` by qualified path if the class and constructor share a name. Confirm Platform wiring in source, then inspect the Kafka binding and Analyzer consumer separately. A bounded Java result cannot rule out Python effects. Use the same trace for the ADR assessment and any requested diagram. Only inspect Console behavior if relevant.
 
-The current gap is therefore not a new architectural proposal. It is an unavailable dependency for an already accepted repository workflow.
+### Avoid duplicate skill installation
+
+In a local dry run with code-review-graph 2.4.0.1 the Claude installer proposed four same-name skills under `.claude/skills` (explore-codebase, review-changes, debug-issue, refactor-safely). The Codex installer proposed a general graph skill in the user's skill directory. These are potential collisions. Inspect the current machine before drawing conclusions about installed copies.
+
+When configuring a new integration, check the installed CLI help and preview the intended platform. For example:
+
+```sh
+code-review-graph install --platform codex --dry-run --no-skills --no-instructions --no-hooks
+```
+
+For Claude use `--platform claude`. In this example `--no-skills` avoids generating extra workflows, `--no-instructions` leaves repository guidance alone and `--no-hooks` skips installing hooks. Review config changes before installation. Existing hooks and files are unaffected by this preview. If an editor discovers another copy, check the resolved skill path and use the Omni instructions under `.agents/skills` for this repo. Do not delete local or user-level copies as part of a review.
 
 ### Setup boundary
 
@@ -330,11 +347,11 @@ The intended result is:
 - Nx MCP connectivity for Nx Cloud CI, task monitoring, and current Nx documentation;
 - continued use of nx run project:target as the execution boundary.
 
-## Repository Skill: omni-roadmap-operator
+## Repository Skill: manage-plans
 
-Create the skill at:
+Use the existing skill at:
 
-.agents/skills/omni-roadmap-operator/SKILL.md
+.agents/skills/manage-plans/SKILL.md
 
 The skill should activate when the owner asks Codex to continue, implement, reconcile, or report on the Omni roadmap. It should reference canonical repository documents rather than duplicate their full content.
 
@@ -355,7 +372,7 @@ Required workflow:
 
 ## Repository Skill: omni-vault-sync
 
-Create the skill at:
+Use the existing skill at:
 
 .agents/skills/omni-vault-sync/SKILL.md
 
@@ -445,7 +462,7 @@ For each server:
 3. Configure and verify code-review-graph.
 4. Run the Nx AI configuration audit.
 5. Apply Nx Codex integration on a review branch and reconcile generated guidance with existing rules.
-6. Create and test omni-roadmap-operator.
+6. Verify manage-plans against the current registry.
 7. Create and test omni-vault-sync.
 8. Install security-threat-model before deployment exposure expands.
 9. Add Playwright and Sentry only when their product phases and runtime dependencies exist.

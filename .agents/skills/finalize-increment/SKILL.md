@@ -23,6 +23,8 @@ Follow the repository workflow and verification policy in
 [owner-run verification](references/owner-run-verification.md) to consume their
 results. A result-only handoff can report the compact conclusion directly.
 
+Use the [evidence policy](../../references/evidence-policy.md) for attribution. The acceptance gates below apply in addition.
+
 ## Required Inputs
 
 Before acting, derive the scope and checks from the task, canonical plan and
@@ -162,9 +164,11 @@ Interpret the result conservatively:
 
 ### 5. Synchronize documentation and update roadmap evidence after PASS
 
-Only after `PASS`, use [`manage-implementation-plans`](../manage-implementation-plans/SKILL.md)
-to synchronize the increment and all affected documents, then complete that skill's
-post-edit checks and static audit. A missing, inconclusive, or failing audit
+After `PASS`, authorized finalization sends the recorded gate, impact matrix
+and remaining decisions to the [synchronization workflow](../manage-plans/SKILL.md#workflow).
+Consume its post-edit change detection and static audit for the same final diff.
+Verification alone stops before synchronization. Reassess affected checks if the diff changes.
+A missing, inconclusive, or failing audit
 blocks the commit, documentation synchronization, and increment completion.
 
 Record only evidence actually present. An agent-run local `PASS` is local check

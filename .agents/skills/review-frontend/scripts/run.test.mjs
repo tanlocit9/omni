@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {spawnSync} from 'node:child_process'
-import {mkdirSync,mkdtempSync,writeFileSync,existsSync,rmSync} from 'node:fs'
+import {readFileSync,mkdirSync,mkdtempSync,writeFileSync,existsSync,rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {fileURLToPath} from 'node:url'
@@ -69,7 +69,10 @@ test('install and update two consumers from one source',t=>{
     mkdirSync(root)
     const install=(...a)=>spawnSync(process.execPath,[installer,root,...a])
     assert.equal(install().status,0)
-    const dir=join(root,'.agents/skills/ui-contract')
+    const dir=join(root,'.agents/skills/review-frontend')
+    const guide=readFileSync(join(dir,'SKILL.md'),'utf8')
+    assert.match(guide,/^name: review-frontend$/m)
+    for(const [,link] of guide.matchAll(/\]\(([^)]+)\)/g)) assert.ok(existsSync(join(dir,link)),link)
     writeFileSync(join(dir,'contract.json'),'{}')
     assert.equal(install().status,1)
     const update=install('--update')

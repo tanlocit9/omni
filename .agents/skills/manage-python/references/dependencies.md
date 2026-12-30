@@ -1,11 +1,6 @@
----
-name: install-python-dependency
-description: Add a Python package to one specific Omni Python project through its declared Nx add target, then synchronize that project's environment through its declared sync target. Ask the owner to select the target app or project whenever it was not explicitly named.
----
-
 # Install Python Dependency
 
-Use this skill when the owner asks to install, add, or upgrade a Python package for
+Use this procedure when the owner asks to install, add, or upgrade a Python package for
 an Omni application or Python library.
 
 ## Required Inputs
@@ -39,8 +34,7 @@ is the Nx project `platform`, but it is not a Python dependency target.
   owner's exact package requirement.
 - Do not move reusable behavior into an application merely because a package is
   being installed; dependency ownership must match the code that uses it.
-- Adding and synchronizing a dependency does not authorize build, test, lint,
-  format, or other verification commands.
+- Follow the verification scope in [AGENTS.md](../../../../AGENTS.md).
 
 ## Workflow
 
@@ -50,10 +44,9 @@ Read the selected project's `project.json` and confirm:
 
 - its declared Nx project name;
 - it is a Python project;
-- an `add` target exists;
-- a `sync` target exists.
+- the project declares `add`, `install`, `lock` and `sync` targets.
 
-If either required target is absent, stop and report the missing target. Do not fall
+If a required target is absent, stop and report the missing target. Do not fall
 back to a direct package-manager command unless the owner explicitly approves that
 exception after seeing it explained.
 
@@ -68,11 +61,13 @@ Before mutation, summarize:
 Project: <Nx project name>
 Package: <exact requirement>
 Add target: nx run <project>:add --name="<exact requirement>"
+Install target: nx run <project>:install
+Lock target: nx run <project>:lock
 Sync target: nx run <project>:sync
 ```
 
 If the owner supplied both project and package in the current request, that request is
-sufficient authorization for these two dependency operations. Ask only when either
+sufficient authorization for these dependency operations. Ask only when either
 required input is missing or ambiguous.
 
 ### 3. Add through Nx
@@ -91,10 +86,11 @@ updated `pyproject.toml`.
 
 ### 4. Synchronize through Nx
 
-After a successful add, run the project's declared sync target from the workspace
-root:
+After a successful add, use the declared targets in repository order. Stop on the first failure and report the incomplete stage.
 
 ```text
+nx run <project>:install
+nx run <project>:lock
 nx run <project>:sync
 ```
 
@@ -102,19 +98,12 @@ Wait for the result. If synchronization fails, report that the dependency declar
 may have changed but environment synchronization is incomplete. Do not claim the
 installation succeeded completely.
 
-Use a separate `lock` target only when the selected project's declared workflow or
-tool output requires it, or when the owner explicitly requests it. Do not substitute
-`lock` for `sync`.
-
 ### 5. Inspect the result statically
 
 Read the selected project's `pyproject.toml` and relevant lockfile after the commands
 to confirm which files changed. Run necessary import/test/lint/format/build
 verification for the selected project under `AGENTS.md`; do not add per-command
 approval or expand into unrelated projects. Respect explicit user restrictions.
-
-Run code-review-graph change detection after edits as required by repository policy;
-this is analysis, not executable verification.
 
 ### 6. Report conservatively
 
@@ -124,6 +113,7 @@ Report:
 Project: <Nx project name>
 Package: <resolved declaration>
 Add: <succeeded or failed>
+Install and lock: <separate outcomes>
 Sync: <succeeded, failed, or not run>
 Changed files: <dependency files only>
 Verification: list checks actually run and their results; label omitted checks not run
@@ -135,10 +125,12 @@ synchronization completed.
 ## Examples
 
 When the owner says "install vnstock for ingestor", resolve `ingestor`, confirm its
-`add` and `sync` targets, then use:
+dependency targets, then use:
 
 ```text
 nx run ingestor:add --name="vnstock"
+nx run ingestor:install
+nx run ingestor:lock
 nx run ingestor:sync
 ```
 

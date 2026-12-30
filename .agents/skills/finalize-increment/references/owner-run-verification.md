@@ -42,7 +42,7 @@ Keep owner-supplied results distinct from checks the agent ran and from
 
 For a result-only handoff, report the compact conclusion, evidence source, and
 remaining blockers. If roadmap or documentation updates were requested, pass
-the recorded evidence to [plan management](../../manage-implementation-plans/SKILL.md)
+the recorded evidence to [plan management](../../manage-plans/SKILL.md)
 and update only affected documents. For a finalize request, continue through
 [Finalize Increment](../SKILL.md) and check all applicable completion gates.
 Keep raw logs out of roadmap documents.

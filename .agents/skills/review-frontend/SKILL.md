@@ -13,7 +13,7 @@ For UI contract checks, setup or requested fixes start with the [scanner guide](
 
 - Inspect relevant ADRs, docs, apps/omni-console, Nx configuration, package manifests, routes, components, API clients, contracts and tests. Verify actual paths and libraries rather than assuming historical architecture.
 - Use the requested checkout or GitHub revision for source evidence. Preserve unrelated local changes. Inspect supplied screenshots and accessible live UI using available browser tools, without submitting mutations or exposing secrets. Record route, viewport, build/commit if known, and observed states. If runtime access is unavailable, label findings static-only. Never claim visual or performance tests ran.
-- Keep read-only unless user explicitly authorizes a specific write. Do not change frameworks, dependencies, backend contracts, create issues or PRs without approval. Trace cross-service concerns using [review-architecture](../review-architecture/SKILL.md). Respect ADR boundaries.
+- Keep read-only unless user explicitly authorizes a specific write. Do not change frameworks, dependencies, backend contracts, create issues or PRs without approval. For a missing route or client path use the [source trace](../explore-codebase/SKILL.md#source-trace). For unresolved service ownership or contract questions reuse only the [boundary assessment](../review-architecture/SKILL.md#boundary-assessment) with that trace. Keep screenshot-only claims within visible evidence.
 
 ## Review checklist
 
@@ -33,7 +33,7 @@ For UI contract checks, setup or requested fixes start with the [scanner guide](
 
 ## Related workflows
 
-Use [design-ui-mockup](../design-ui-mockup/SKILL.md) for requested prototypes and [review-changes](../review-changes/SKILL.md) for bounded regressions.
+Reuse [diff checks](../review-changes/SKILL.md#diff-checks) for frontend PRs. For a requested prototype, pass the established route, states and design constraints to the mockup workflow. Do not generate a prototype as part of an audit.
 
 ## Example requests
 

@@ -105,9 +105,6 @@ to confirm which files changed. Run necessary import/test/lint/format/build
 verification for the selected project under `AGENTS.md`; do not add per-command
 approval or expand into unrelated projects. Respect explicit user restrictions.
 
-Run code-review-graph change detection after edits as required by repository policy;
-this is analysis, not executable verification.
-
 ### 6. Report conservatively
 
 Report:

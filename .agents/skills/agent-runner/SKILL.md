@@ -8,6 +8,8 @@ description: Estimate work on request or run approved bounded text jobs through 
 Estimate work locally and run bounded text jobs through a model gateway.
 Codex owns repository edits, local verification, integration, and the final answer.
 
+Reuse scope, path evidence and acceptance criteria supplied by the primary workflow. A skill label does not invoke a workflow. Send only approved excerpts. The primary workflow validates the result and issues one report.
+
 ## Estimate the work
 
 When the user requests an estimate, prepare it locally. Inspect the relevant files or

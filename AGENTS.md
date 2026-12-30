@@ -11,7 +11,8 @@ to choose one primary workflow. Apply the [graph workflow](.agents/references/gr
 
 - Use code-review-graph before unfamiliar implementation exploration and before
   changing shared contracts, APIs, Kafka messages, storage paths, dataset ownership,
-  or shared configuration. Run change detection after edits.
+  or shared configuration. Run change detection after edits. Reuse [current results](.agents/references/graph-workflow.md#reuse-existing-evidence)
+  across skills for the same scope. Apply the primary workflow once.
 - Every feature plan and increment verification must reconcile graph impact with
   architecture, flows, Kafka, data lake, database, deployment, service, and ownership
   docs. Report impacts or concrete no-impact reasons for Platform, Analyzer,

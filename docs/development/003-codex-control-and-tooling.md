@@ -194,15 +194,23 @@ shows current PostgreSQL counts when refreshed. Grafana shows Kafka lag trends.
 
 ## Immediate Control 1: code-review-graph
 
-### Why
+### How the graph and Omni skills work together
 
-Omni's agent rules already require these graph operations:
+Follow the [graph workflow](../../.agents/references/graph-workflow.md) for structural queries and the [review policy](../../.agents/references/review-policy.md) for workflow ownership. CLI and MCP are interfaces to the graph. Select one for the evidence needed. The graph does not select an increment or issue a design verdict.
 
-- semantic search or graph queries before manually scanning unfamiliar implementation;
-- impact-radius analysis before changing shared contracts, DTOs, events, storage paths, or configuration;
-- change detection when reviewing or completing edits.
+For example, when reviewing MSI-44, start with an existing source trace if current. Otherwise resolve `MarketStructureEodIntake` by qualified path if the class and constructor share a name. Confirm Platform wiring in source, then inspect the Kafka binding and Analyzer consumer separately. A bounded Java result cannot rule out Python effects. Use the same trace for the ADR assessment and any requested diagram. Only inspect Console behavior if relevant.
 
-The current gap is therefore not a new architectural proposal. It is an unavailable dependency for an already accepted repository workflow.
+### Avoid duplicate skill installation
+
+In a local dry run with code-review-graph 2.4.0.1 the Claude installer proposed four same-name skills under `.claude/skills` (explore-codebase, review-changes, debug-issue, refactor-safely). The Codex installer proposed a general graph skill in the user's skill directory. These are potential collisions. Inspect the current machine before drawing conclusions about installed copies.
+
+When configuring a new integration, check the installed CLI help and preview the intended platform. For example:
+
+```sh
+code-review-graph install --platform codex --dry-run --no-skills --no-instructions --no-hooks
+```
+
+For Claude use `--platform claude`. In this example `--no-skills` avoids generating extra workflows, `--no-instructions` leaves repository guidance alone and `--no-hooks` skips installing hooks. Review config changes before installation. Existing hooks and files are unaffected by this preview. If an editor discovers another copy, check the resolved skill path and use the Omni instructions under `.agents/skills` for this repo. Do not delete local or user-level copies as part of a review.
 
 ### Setup boundary
 

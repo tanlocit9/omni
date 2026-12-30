@@ -7,9 +7,9 @@ description: Inspect a bounded diff for concrete regressions affecting current c
 
 Follow the [review policy](../../references/review-policy.md). Limit findings to the requested comparison and directly affected behavior.
 
-## Workflow
+## Diff checks
 
-1. Inspect the diff and trace affected callers with the [graph workflow](../../references/graph-workflow.md).
+1. Establish the exact comparison and run [change detection](../../references/graph-workflow.md) unless the matching result is already available. Fill caller gaps using the [source trace](../explore-codebase/SKILL.md#source-trace).
 2. Review changed and directly impacted behavior against source/configuration and
    canonical ownership/contracts. Explicitly follow applicable HTTP/Kafka/storage,
    persistence, retry, transaction, authorization and concurrency boundaries;
@@ -21,6 +21,10 @@ Follow the [review policy](../../references/review-policy.md). Limit findings to
 4. Report actionable findings in severity order with file/line, trigger, impact
    and evidence. Recommend focused regression cases where a risk lacks proof.
    Avoid speculative defects and generic cleanup unrelated to the requested scope.
+
+Return the regression evidence to the calling workflow. For standalone reviews, use the reporting rules below.
+
+## Standalone review
 
 If no actionable defect is found, say so and state material review/verification
 limits. Give a merge recommendation only when requested; never merge automatically.

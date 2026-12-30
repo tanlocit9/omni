@@ -164,9 +164,11 @@ Interpret the result conservatively:
 
 ### 5. Synchronize documentation and update roadmap evidence after PASS
 
-Only after `PASS`, use [`manage-plans`](../manage-plans/SKILL.md)
-to synchronize the increment and all affected documents, then complete that skill's
-post-edit checks and static audit. A missing, inconclusive, or failing audit
+After `PASS`, authorized finalization sends the recorded gate, impact matrix
+and remaining decisions to the [synchronization workflow](../manage-plans/SKILL.md#workflow).
+Consume its post-edit change detection and static audit for the same final diff.
+Verification alone stops before synchronization. Reassess affected checks if the diff changes.
+A missing, inconclusive, or failing audit
 blocks the commit, documentation synchronization, and increment completion.
 
 Record only evidence actually present. An agent-run local `PASS` is local check

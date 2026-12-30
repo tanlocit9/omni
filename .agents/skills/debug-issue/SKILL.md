@@ -13,7 +13,7 @@ changing product, architecture, contracts or production data.
 
 1. Establish the observed behavior, expected result and affected boundary from the
    supplied evidence.
-2. Use the [graph workflow](../../references/graph-workflow.md) to trace the failing path and its boundaries.
+2. Reuse the [source trace](../explore-codebase/SKILL.md#source-trace) for the failing path. Investigate only unresolved boundaries before reproduction.
 3. Form a concrete hypothesis and distinguish it from a reproduced cause. Use a
    bounded reproduction only within the user's authorized verification scope;
    follow project Nx targets and avoid destructive data or provider actions.

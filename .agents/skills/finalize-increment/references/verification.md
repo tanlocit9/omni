@@ -43,7 +43,7 @@ Do not remove or weaken required checks to make attestation possible.
 
 For increment verification and before requesting owner attestation:
 
-1. run code-review-graph impact analysis for the increment's implemented source files;
+1. require code-review-graph impact analysis covering the implemented source files. Reuse [matching results](../../../references/graph-workflow.md#reuse-existing-evidence) and run the missing or invalidated scope. Fill unclear paths via the [source trace](../../explore-codebase/SKILL.md#source-trace).
 2. reconcile the bounded graph result against canonical documentation for Platform,
    Analyzer, Ingestor, Query Service, Console, shared contracts/libraries,
    persistence, configuration, tests, and operations; and

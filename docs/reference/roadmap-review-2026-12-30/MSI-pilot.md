@@ -6,15 +6,15 @@ Use [Plan 031](../../plans/031-market-waves-and-technical-setups.md) as the firs
 
 Target folder is `docs/plans/MSI-market-structure/`. Move each decision to one destination. Update current links, templates, prompt paths and automation together. Remove the old monolith on conversion.
 
-| Destination | Content to move from 031 |
-| --- | --- |
-| README.md | Outcome, milestones, ACB scope, exclusions, next decision, document links |
-| design.md | Point-in-time inputs, cutoff and calendar, volatility, swings, zones, setups, publication, flags, V31/V32, rollback |
-| increments.md | MSI checkpoint inventory, dependency edges, bounded tasks, criteria, state and evidence links |
-| verification.md | Offline fixtures, validation methods, E2E, failure matrix, dated pilot evidence and unresolved gates |
-| references/research.md | Optional wave context, hypotheses and outcomes versus input features |
-| references/experiments.md | Algorithm comparisons, benchmark conditions, decisions and limitations |
-| references/execution-playbook.md | Local execution prompts and handoffs rewritten around MSI IDs |
+| Destination                      | Content to move from 031                                                                                            |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| README.md                        | Outcome, milestones, ACB scope, exclusions, next decision, document links                                           |
+| design.md                        | Point-in-time inputs, cutoff and calendar, volatility, swings, zones, setups, publication, flags, V31/V32, rollback |
+| increments.md                    | MSI checkpoint inventory, dependency edges, bounded tasks, criteria, state and evidence links                       |
+| verification.md                  | Offline fixtures, validation methods, E2E, failure matrix, dated pilot evidence and unresolved gates                |
+| references/research.md           | Optional wave context, hypotheses and outcomes versus input features                                                |
+| references/experiments.md        | Algorithm comparisons, benchmark conditions, decisions and limitations                                              |
+| references/execution-playbook.md | Local execution prompts and handoffs rewritten around MSI IDs                                                       |
 
 ## README.md sample
 
@@ -32,14 +32,14 @@ An accepted EOD correction can invalidate prior observations. Inspect the replay
 
 ## increments.md sample
 
-| Checkpoint | Scope | Local review action |
-| --- | --- | --- |
-| MSI-09 | Volatility | Compare with P15-I1 and isolate the new feature |
-| MSI-14 | Price zones | Check deterministic clustering and independent touches |
-| MSI-28 through MSI-39 | Publication and consumers | Split contract, writer, admission, Query and Console decisions by existing ID |
-| MSI-40 through MSI-43 | Integration and acceptance | Identify the pinned stack and versioned read evidence |
-| MSI-44 | Correction replay acceptance | Run the cases below against isolated fixtures |
-| MSI-45 through MSI-50 | UI, pilot and closeout | Separate browser evidence, performance and rollout decisions |
+| Checkpoint            | Scope                        | Local review action                                                           |
+| --------------------- | ---------------------------- | ----------------------------------------------------------------------------- |
+| MSI-09                | Volatility                   | Compare with P15-I1 and isolate the new feature                               |
+| MSI-14                | Price zones                  | Check deterministic clustering and independent touches                        |
+| MSI-28 through MSI-39 | Publication and consumers    | Split contract, writer, admission, Query and Console decisions by existing ID |
+| MSI-40 through MSI-43 | Integration and acceptance   | Identify the pinned stack and versioned read evidence                         |
+| MSI-44                | Correction replay acceptance | Run the cases below against isolated fixtures                                 |
+| MSI-45 through MSI-50 | UI, pilot and closeout       | Separate browser evidence, performance and rollout decisions                  |
 
 This excerpt groups checkpoints for readability. Reconcile every existing MSI ID individually, including omitted research checkpoints. Do not turn a range into one schedulable item.
 
@@ -53,12 +53,12 @@ This excerpt groups checkpoints for readability. Reconcile every existing MSI ID
 
 ## verification.md sample
 
-| Case | Acceptance condition | Evidence to capture |
-| --- | --- | --- |
-| Correct one dated EOD input | Only affected windows replay. Readers see the accepted corrected version | Before/after lineage and affected dates |
-| Duplicate completion or restart | One logical result survives replay. No premature READY | Attempt IDs, proof and committed offset |
-| Newer data beyond cutoff | Future rows cannot change the historical decision | Pinned input list and clean replay comparison |
-| Interrupted publication | Previous accepted result remains readable until replacement commits | Reader response and proof timeline |
+| Case                            | Acceptance condition                                                     | Evidence to capture                           |
+| ------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------- |
+| Correct one dated EOD input     | Only affected windows replay. Readers see the accepted corrected version | Before/after lineage and affected dates       |
+| Duplicate completion or restart | One logical result survives replay. No premature READY                   | Attempt IDs, proof and committed offset       |
+| Newer data beyond cutoff        | Future rows cannot change the historical decision                        | Pinned input list and clean replay comparison |
+| Interrupted publication         | Previous accepted result remains readable until replacement commits      | Reader response and proof timeline            |
 
 **Data warning example** — Replaying retained ACB corrections may change stored results and derived alerts. Identify affected dates and versions, compare isolated before/after results and document recovery before touching retained records. Moving these Markdown sections alone requires no warning.
 

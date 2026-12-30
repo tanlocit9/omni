@@ -12,13 +12,13 @@ Apply to all new plans, including proposals promoted from [the discussion backlo
 
 ## Namespace examples
 
-| Family | Examples | Meaning |
-| --- | --- | --- |
-| Pilot | MSI, MSI-44 | Market Structure and Entry Intelligence, correction replay acceptance |
+| Family                        | Examples                                | Meaning                                                                           |
+| ----------------------------- | --------------------------------------- | --------------------------------------------------------------------------------- |
+| Pilot                         | MSI, MSI-44                             | Market Structure and Entry Intelligence, correction replay acceptance             |
 | Existing plan labels proposed | DEP, LOG, POLY, CTK, WRK, BFL, DAG, IND | Deployment, logging, Polycheck, ContractKit, workers, backfill, graph, indicators |
-| Candidate keys | DQI, BEN, DIV, BKT, SEC, REG | Correctness, benchmarks, dividends, backtesting, sectors, regimes |
-| Candidate keys | CW, BRK, DRV, PFM, FND, NWS, RWR | Warrants, brokers, derivatives, portfolios, fundamentals, news, Rust writer |
-| Reserved | SYS, TD, MIG, ADR, OW | Shared delivery, debt, migration, decisions, Omni Watch |
+| Candidate keys                | DQI, BEN, DIV, BKT, SEC, REG            | Correctness, benchmarks, dividends, backtesting, sectors, regimes                 |
+| Candidate keys                | CW, BRK, DRV, PFM, FND, NWS, RWR        | Warrants, brokers, derivatives, portfolios, fundamentals, news, Rust writer       |
+| Reserved                      | SYS, TD, MIG, ADR, OW                   | Shared delivery, debt, migration, decisions, Omni Watch                           |
 
 Existing P14-I12 and P15-I1 identify real work. Cite them directly when relevant. Do not mint a second identifier for that work, implement alias resolution or keep two registries. Plan 031 is provenance for MSI. Use MSI-44 alone for its checkpoint, without Rxx or MS-xx prefixes.
 

@@ -4,18 +4,18 @@ Start with the [MSI pilot](MSI-pilot.md). Use the [key convention](plan-keys.md)
 
 ## Target structure and authorship
 
-| Path | Authoritative content |
-| --- | --- |
-| docs/README.md | Navigation by task |
-| docs/ROADMAP.md | Now, Next, Later, Deferred and links to separate migration decisions |
-| docs/BACKLOG.md | Candidate ideas, value and promotion decision |
-| docs/plans/README.md | Unique plan keys, title, owner, lifecycle and folder |
-| docs/plans/KEY-slug/README.md | Outcome, scope and next decision |
-| design.md in the plan folder | Architecture, contracts and design decisions |
-| increments.md in the plan folder | Individual scope, dependency, approval, status and evidence links |
-| verification.md and references/ in the plan folder | Test matrix, reports, experiments and playbook |
-| docs/archive/releases/YYYY-Qn.md | Dated release history |
-| ReleaseNotes.md | Recent outcomes, operator actions and quarterly index |
+| Path                                               | Authoritative content                                                |
+| -------------------------------------------------- | -------------------------------------------------------------------- |
+| docs/README.md                                     | Navigation by task                                                   |
+| docs/ROADMAP.md                                    | Now, Next, Later, Deferred and links to separate migration decisions |
+| docs/BACKLOG.md                                    | Candidate ideas, value and promotion decision                        |
+| docs/plans/README.md                               | Unique plan keys, title, owner, lifecycle and folder                 |
+| docs/plans/KEY-slug/README.md                      | Outcome, scope and next decision                                     |
+| design.md in the plan folder                       | Architecture, contracts and design decisions                         |
+| increments.md in the plan folder                   | Individual scope, dependency, approval, status and evidence links    |
+| verification.md and references/ in the plan folder | Test matrix, reports, experiments and playbook                       |
+| docs/archive/releases/YYYY-Qn.md                   | Dated release history                                                |
+| ReleaseNotes.md                                    | Recent outcomes, operator actions and quarterly index                |
 
 Keep ADRs, migrations and technical debt in their own registers. Use milestone → plan → increment → checklist. A milestone can reference several plans and a plan can span milestones.
 
@@ -25,13 +25,13 @@ The existing registry governs scheduling until conversion. At cutover, move appr
 
 Replace repeated dated status paragraphs on the roadmap landing page with a short view derived from the registry. Link to evidence rather than maintaining a second status field. Example for owner review, not a change to scheduling:
 
-| Window | Outcome | Exit evidence |
-| --- | --- | --- |
-| Now | Trust historical prices and indicators | P14-I11 transfer fixtures and retained verification, P15-I1 clean replay comparison, independent P15-I3 cache checks |
-| Next | Backfill safely and measure cost | I12 after I11, P15-I2 after parity, P5-I4 isolated smoke evidence and P13 instrumentation |
-| Later | Evaluate reproducible signals | ACB replay report, dividend event fixtures and ETF comparison with dated inputs |
-| Deferred | Logging rollout, independent writer and horizontal scale | Revisit with capacity evidence and owner decision |
-| Separate decisions | Migrations, realtime, logging and writer scale | Link each to its own owner gate and measured prerequisites |
+| Window             | Outcome                                                  | Exit evidence                                                                                                        |
+| ------------------ | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Now                | Trust historical prices and indicators                   | P14-I11 transfer fixtures and retained verification, P15-I1 clean replay comparison, independent P15-I3 cache checks |
+| Next               | Backfill safely and measure cost                         | I12 after I11, P15-I2 after parity, P5-I4 isolated smoke evidence and P13 instrumentation                            |
+| Later              | Evaluate reproducible signals                            | ACB replay report, dividend event fixtures and ETF comparison with dated inputs                                      |
+| Deferred           | Logging rollout, independent writer and horizontal scale | Revisit with capacity evidence and owner decision                                                                    |
+| Separate decisions | Migrations, realtime, logging and writer scale           | Link each to its own owner gate and measured prerequisites                                                           |
 
 ## Consolidate before numbering
 

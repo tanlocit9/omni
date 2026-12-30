@@ -36,9 +36,19 @@ git diff --stat d0c7e4c875991ddcee1ecff4d580927476bc866a..origin/main
 5. Use Plan 031 as the first pilot. Apply the key convention, prepare the split and condensed release entry, reconcile MSI IDs against source and update active references directly. Record the pilot result before extending to other plans. Keep this handoff documentation-only. No runtime activation, retained operations, deployment or merge.
 6. Run graph change detection, document audit, link and formatting checks and applicable focused Nx targets. Record checks per repository guidance. Report unavailable checks, evidence gaps and owner decisions. Review the final diff and return a ranked recommendation with links to changed files.
 
-| Topic | Main SHA and path/symbol | Config/default | Test and result | Gap or overlap | Proposed plan edit | Gate |
-| --- | --- | --- | --- | --- | --- | --- |
-| Example: listing transfer | Fill in resolver and caller | Verify source | Before/day-of/after | Unknown until checked | Review 030 | I11 before I12 |
+| Topic                     | Main SHA and path/symbol    | Config/default | Test and result     | Gap or overlap        | Proposed plan edit | Gate           |
+| ------------------------- | --------------------------- | -------------- | ------------------- | --------------------- | ------------------ | -------------- |
+| Example: listing transfer | Fill in resolver and caller | Verify source  | Before/day-of/after | Unknown until checked | Review 030         | I11 before I12 |
+
+## Skill review for the MSI cutover
+
+At d0c7e4c, 12 shared skill entry points were reviewed. Apply these changes with the actual docs conversion. This packet does not switch live workflows.
+
+1. Rewrite `manage-implementation-plans` and its `references/document-audit.md` first. Resolve the key through the catalog, read the plan folder and edit only its authoritative increment record. Regenerate the registry and diagrams. Check the split documents together. Route verification evidence to the plan and reserve release notes for shipped outcomes and operator actions.
+2. Align AGENTS.md, the plan standard, automation and cross-phase rules, plus prompts in `docs/development/003-codex-control-and-tooling.md`. Remove the stop condition for dropping backward compatibility alone. Keep checks for active consumers, data impact and independent execution gates.
+3. Adjust `finalize-increment` step 5 and its evidence instructions. Preserve PASS, coverage and owner attestation rules. A verification-only run cannot promote a proposal or edit scheduling. Test a synthetic MSI-44 record with incomplete evidence and with valid evidence.
+4. Narrow `review-changes` and `refactor-safely` to distinguish intentional direct migration from accidental regressions. Check current callers and persisted state. Keep behavior preservation for ordinary refactors. Refresh examples in `agent-runner` and diagram labels in `architecture-plan-visualizer`.
+5. Smoke-test remaining skills against the new navigation. Check that a DIV proposal cannot enter the queue, duplicate numeric IDs fail, generated views are deterministic and a verification rerun alone leaves ReleaseNotes unchanged. Confirm the warning appears for a retained replay but not for moving Markdown.
 
 ## Scope of this draft
 

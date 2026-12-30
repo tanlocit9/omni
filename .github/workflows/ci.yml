@@ -97,6 +97,12 @@ jobs:
           npx nx run omni:tools-test
           npx nx run omni:ci-policy-test
           npx nx run omni:format-test
+          npx nx run omni:roadmap-test --configuration=coverage
+
+      - name: Validate generated roadmap registry and Markdown links
+        run: |
+          npx nx run omni:roadmap-check
+          npx nx run omni:docs-links-check
 
       - name: Validate Nx project graph
         run: npx nx show projects --verbose

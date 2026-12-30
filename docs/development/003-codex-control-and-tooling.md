@@ -130,6 +130,10 @@ test evidence and test permission is not owner attestation.
 
 ## Shared Repository Skills
 
+- [review-architecture](../../.agents/skills/review-architecture/SKILL.md) traces service boundaries, ADRs, contracts, readiness and recovery across Omni.
+- [review-frontend](../../.agents/skills/review-frontend/SKILL.md) reviews Console workflows, React state, accessibility and financial or operational displays.
+- [review-changes](../../.agents/skills/review-changes/SKILL.md) checks scoped regressions. Use [ui-contract](../../.agents/skills/ui-contract/SKILL.md) for focused design-system checks.
+
 [`CLAUDE.md`](../../CLAUDE.md) imports `AGENTS.md` for Claude Code versions and
 settings that need an explicit import. Keep shared Nx and workflow guidance in
 `AGENTS.md`. See the [Claude Code instruction loading docs](https://code.claude.com/docs/en/memory#agentsmd).

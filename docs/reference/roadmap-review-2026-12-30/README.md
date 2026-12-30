@@ -42,7 +42,7 @@ git diff --stat d0c7e4c875991ddcee1ecff4d580927476bc866a..origin/main
 
 ## Skill review for the MSI cutover
 
-At d0c7e4c, 12 shared skill entry points were reviewed. Apply these changes with the actual docs conversion. This packet does not switch live workflows.
+At d0c7e4c, 12 shared skill entry points were reviewed. This branch adds [review-architecture](../../../.agents/skills/review-architecture/SKILL.md) and [review-frontend](../../../.agents/skills/review-frontend/SKILL.md). Exercise both on the MSI pilot by tracing corrected EOD versions from Platform through the Console. Apply these changes with the actual docs conversion. This packet does not switch live workflows.
 
 1. Rewrite `manage-implementation-plans` and its `references/document-audit.md` first. Resolve the key through the catalog, read the plan folder and edit only its authoritative increment record. Regenerate the registry and diagrams. Check the split documents together. Route verification evidence to the plan and reserve release notes for shipped outcomes and operator actions.
 2. Align AGENTS.md, the plan standard, automation and cross-phase rules, plus prompts in `docs/development/003-codex-control-and-tooling.md`. Remove the stop condition for dropping backward compatibility alone. Keep checks for active consumers, data impact and independent execution gates.
@@ -52,4 +52,4 @@ At d0c7e4c, 12 shared skill entry points were reviewed. Apply these changes with
 
 ## Scope of this draft
 
-Only reference Markdown is added. No service, UI, library, contract, persistence, deployment, configuration or test behavior changes. Existing registry, roadmap, agent guidance and release history stay intact because this is a review packet. Graph detection and repository-wide documentation verification remain pending locally.
+This branch includes reference Markdown and two shared review skills. No service, UI, library, contract, persistence, deployment, configuration or test behavior changes. Existing registry, roadmap, root policy and release history stay intact because this is a review packet. Graph detection and repository-wide documentation verification remain pending locally.

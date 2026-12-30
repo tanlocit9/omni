@@ -2,13 +2,17 @@
 
 Canonical repository policy. Start with [ownership](docs/development/001-where-to-change.md)
 and the relevant documents in the [docs index](docs/README.md). Load the applicable
-[shared skill](.agents/skills) for its procedure.
+[shared skill](.agents/skills) for its procedure. Use the [review policy](.agents/references/review-policy.md)
+to choose one primary workflow. Apply the [graph workflow](.agents/references/graph-workflow.md),
+[evidence policy](.agents/references/evidence-policy.md) and
+[direct migration policy](.agents/references/migration-policy.md) where applicable.
 
 ## Required workflow
 
 - Use code-review-graph before unfamiliar implementation exploration and before
   changing shared contracts, APIs, Kafka messages, storage paths, dataset ownership,
-  or shared configuration. Run change detection after edits.
+  or shared configuration. Run change detection after edits. Reuse [current results](.agents/references/graph-workflow.md#reuse-existing-evidence)
+  across skills for the same scope. Apply the primary workflow once.
 - Every feature plan and increment verification must reconcile graph impact with
   architecture, flows, Kafka, data lake, database, deployment, service, and ownership
   docs. Report impacts or concrete no-impact reasons for Platform, Analyzer,
@@ -163,7 +167,7 @@ Read `node_modules/@nx/<plugin>/PLUGIN.md` when relevant and present.
 
 - Follow the [plan standard](docs/governance/001-implementation-plan-standard.md).
   For approved plan decisions and architecture, contract, workflow, or tooling
-  changes, use [manage-implementation-plans](.agents/skills/manage-implementation-plans/SKILL.md)
+  changes, use [manage-plans](.agents/skills/manage-plans/SKILL.md)
   to synchronize the registry, numbered plan, root release notes, all affected
   canonical docs, and agent guidance. Record reasons for reviewed areas needing no update.
 - After docs edits, run graph change detection and complete the static audit in

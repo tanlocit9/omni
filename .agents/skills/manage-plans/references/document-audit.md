@@ -29,7 +29,7 @@ become competing schedules.
 ## Default Boundaries
 
 - Read only the minimum files needed to establish each claim.
-- Use code-review-graph before broad manual inspection of unfamiliar source.
+- Follow the [graph workflow](../../../references/graph-workflow.md). Reuse current evidence from the calling workflow and check unindexed document references with text search.
 - Use graph impact analysis when the documents describe a changed shared contract,
   public API, Kafka message, storage path, dataset owner, or shared configuration.
 - Do not edit a document, rename a file, create a repair plan, or change roadmap
@@ -159,7 +159,7 @@ For every declared change, verify the plan identifies applicable producers,
 consumers, persistence, rollout/compatibility, tests, and canonical documentation.
 Also verify that it:
 
-- never directs hand edits to [`libs/contracts/gen`](../../../../libs/contracts/gen);
+- never directs hand edits to `libs/contracts/gen` (generated locally);
 - keeps canonical transport schemas under [`libs/contracts/proto`](../../../../libs/contracts/proto);
 - keeps physical S3/R2 paths out of Kafka business messages;
 - preserves READY-last publication and the previous READY pointer on failure;

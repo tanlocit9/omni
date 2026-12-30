@@ -61,7 +61,7 @@ VERSIONED merge base.
 
 | Task                                | Owner and surface                                                                                  | Change and compatibility                                                                                                                                                                                                                                                                                                                                          |
 | ----------------------------------- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| I11.a — Sync VSDC listing evidence  | Console, Platform command, Kafka and Ingestor                                                          | Fetch the current directory and historical transfers on an operator request. Publish bounded normalized batches containing original fields, source URL, optional notice ID and retrieval time. Preserve stable event IDs on replay. |
+| I11.a — Sync VSDC listing evidence  | Console, Platform command, Kafka and Ingestor                                                      | Fetch the current directory and historical transfers on an operator request. Publish bounded normalized batches containing original fields, source URL, optional notice ID and retrieval time. Preserve stable event IDs on replay.                                                                                                                               |
 | I11.b — Persist listing timeline    | Platform and forward Flyway migration under `database/migrations`                                  | ADD, HIGH. Candidate fields are stable `security_id`, verified ISIN, listing ID, exchange and code, confirmed coverage for closed and current periods, and interruption evidence. Store `vsdc_effective_date` separately from nullable last/first session dates (`date`). Enforce non-overlap for a security and unambiguous use of an exchange/ticker on a date. |
 | I11.c — Dry-run and apply           | Platform internal import                                                                           | ADD, HIGH. Report valid, duplicate, conflicting, incomplete and out-of-scope events. Pin the reviewed input by digest and revalidate before applying. Reconcile observations, close and open periods, and record interruptions transactionally. Identical evidence replays as a no-op for confirmed periods. Preserve disagreements for review.                   |
 | I11.d — Resolve by date             | Platform internal resolver                                                                         | DERIVED, HIGH. Resolve `(security_id, businessDate)` to a confirmed listing, confirmed no-trade interval, or `UNKNOWN` with evidence references. An optional exchange filter restricts the confirmed listing per date. Use current and closed periods from the same timeline. Keep the `symbols` projection on its existing write path.                           |
@@ -111,15 +111,15 @@ venue observation candidate. Capture the raw source with its retrieval time and
 digest, reconcile exchange notices where needed, and review the exact events
 before applying a batch.
 
-| Code | ISIN | VSDC observation or transfer effective date |
-| --- | --- | --- |
-| MZG | `VN000000MZG3` | UPCOM → HOSE, 2026-06-23. [VSDC notice](https://vsdc.vn/vi/ad/197138) |
-| HIO | `VN000000HIO3` | UPCOM → HOSE, 2026-11-09. [VSDC notice](https://vsdc.vn/vi/ad1/202191) |
-| VGC | `VN000000VGC3` | HNX → HOSE, 2019-05-22. [VSDC notice](https://vsdc.vn/vi/ad/56206) |
-| PID | `VN000000PID9` | HNX → UPCOM, 2015-07-28. [VSDC notice](https://vsdc.vn/vi/ad1/28394) |
-| VLF | `VN000000VLF6` | HOSE → UPCOM, 2016-05-09. [VSDC notice](https://vsdc.vn/vi/ad/32882) |
-| HTG | `VN000000HTG6` | UPCOM → HOSE, 2023-11-02. [VSDC notice](https://www.vsd.vn/vi/ad/162940) |
-| FPT | `VN000000FPT1` | HOSE in the observed directory entry. [VSDC securities record](https://vsdc.vn/vi/s-detail/166) |
+| Code | ISIN           | VSDC observation or transfer effective date                                                     |
+| ---- | -------------- | ----------------------------------------------------------------------------------------------- |
+| MZG  | `VN000000MZG3` | UPCOM → HOSE, 2026-06-23. [VSDC notice](https://vsdc.vn/vi/ad/197138)                           |
+| HIO  | `VN000000HIO3` | UPCOM → HOSE, 2026-11-09. [VSDC notice](https://vsdc.vn/vi/ad1/202191)                          |
+| VGC  | `VN000000VGC3` | HNX → HOSE, 2019-05-22. [VSDC notice](https://vsdc.vn/vi/ad/56206)                              |
+| PID  | `VN000000PID9` | HNX → UPCOM, 2015-07-28. [VSDC notice](https://vsdc.vn/vi/ad1/28394)                            |
+| VLF  | `VN000000VLF6` | HOSE → UPCOM, 2016-05-09. [VSDC notice](https://vsdc.vn/vi/ad/32882)                            |
+| HTG  | `VN000000HTG6` | UPCOM → HOSE, 2023-11-02. [VSDC notice](https://www.vsd.vn/vi/ad/162940)                        |
+| FPT  | `VN000000FPT1` | HOSE in the observed directory entry. [VSDC securities record](https://vsdc.vn/vi/s-detail/166) |
 
 - [ ] Collect current venue/status observations and reviewed historical
       transfer events. Preserve both source payloads with retrieval timestamps
@@ -4397,7 +4397,7 @@ semantic acceptance. It found unexecuted outbox parent validation, incomplete
 claim/configuration branches and contradictory current manual/ERD guidance.
 The earlier missing-skill finding was withdrawn: a local copy exists under
 Git-ignored `.roo/skills`. This repair adds the portable shared
-[entrypoint now named `manage-implementation-plans`](../../.agents/skills/manage-implementation-plans/SKILL.md)
+[entrypoint now named `manage-plans`](../../.agents/skills/manage-plans/SKILL.md)
 and updates guidance to reference it; the existing local copy is preserved.
 
 Current repair keeps the I2 resolver contract, V12/V13/V14, all 32 cron identities,

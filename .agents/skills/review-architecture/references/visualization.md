@@ -1,14 +1,6 @@
----
-name: architecture-plan-visualizer
-description: Turn technical plans, ADRs, roadmaps, pull requests, and repository architecture into Mermaid diagrams that explain before/after changes, phased evolution, dependencies, data flows, sequence interactions and blast radius. Use when asked to visualize a technical plan, compare current and proposed architecture, understand implementation order, or review a repository with diagrams. Support supplied documents and read-only GitHub evidence; distinguish observed implementation from proposed or deferred work. Identify actionable architecture gaps, prioritize remediation, and propose technical debt records for explicitly accepted deferrals.
----
-# Architecture Plan Visualizer
+# Architecture diagrams
 
-## Establish scope
-- Default to Vietnamese explanation and English technical labels. Honor explicit language and scope.
-- Use supplied plan text directly in plan-based mode. In repository-aware mode, use the GitHub connector when available, read repository instructions, pin base/head SHA, inspect relevant ADRs, roadmap, source, contracts and tests. For PRs inspect both revisions and the diff. Never mutate a repository under this skill alone.
-- If evidence is unavailable, label the baseline unverified; do not reconstruct it from assumptions. Ask only for essential missing inputs.
-- Separate observed source, documented intent, proposed changes, deferred work and unknowns. An accepted ADR is not proof of implementation; a passing test is not proof of deployment.
+Use the [review policy](../../../references/review-policy.md) for evidence and severity. For diagram-only requests use the supplied material and label unverified assumptions. Keep findings and debt decisions for substantive reviews.
 
 ## Select views
 - For a change plan, default to two diagrams: Before/After and implementation dependency. For a small request, use only the requested view.
@@ -33,7 +25,6 @@ description: Turn technical plans, ADRs, roadmaps, pull requests, and repository
 
 ## Findings and decision gates
 - For substantive architecture or plan reviews, identify actionable gaps beyond the diagrams. Classify each as confirmed defect, documented deviation, potential risk, or improvement. Do not manufacture findings for a visualization-only request.
-- Assign P0 critical, P1 high, P2 medium, P3 low with rationale. Give evidence at the pinned revision, expected versus observed behavior, impact, concrete remediation, dependencies, and acceptance checks. Distinguish verified facts from hypotheses and tests run from tests merely inspected.
 - Recommend Fix now, Investigate, Accept and defer, or No action. Escalate critical safety, security, integrity and reliability blockers rather than silently deferring them. Show blocking findings on the dependency diagram where relevant.
 - For an owner-accepted deferral, propose a technical debt record using the repository's existing convention. Inspect its registry and related entries first; reuse or extend existing records rather than duplicating them. Do not classify every future feature as debt.
 - Draft the record with title, evidence and revision, current limitation, desired state, impact, priority, reason for deferral, mitigation, remediation trigger, dependencies, acceptance criteria, and owner/status if known. Leave unknown fields explicit; do not allocate an official ID without checking the registry.

@@ -12,13 +12,8 @@ changing product, architecture, contracts or production data.
 ## Workflow
 
 1. Establish the observed behavior, expected result and affected boundary from the
-   supplied evidence. Discover available code-review-graph tools before unfamiliar
-   source inspection; locate the relevant symbols, then trace callers/callees and
-   applicable flows. Prefer compact output and expand when evidence is insufficient.
-2. Check index freshness and unresolved/truncated relationships. Reconcile relevant
-   HTTP, Kafka, worker, persistence and storage boundaries against canonical docs;
-   graph reachability alone cannot prove no impact. If graph access is unavailable,
-   report the limitation and inspect the smallest relevant source/configuration.
+   supplied evidence.
+2. Reuse the [source trace](../explore-codebase/SKILL.md#source-trace) for the failing path. Investigate only unresolved boundaries before reproduction.
 3. Form a concrete hypothesis and distinguish it from a reproduced cause. Use a
    bounded reproduction only within the user's authorized verification scope;
    follow project Nx targets and avoid destructive data or provider actions.

@@ -1,8 +1,3 @@
----
-name: fix-python-ruff
-description: Diagnose and fix Ruff lint or formatting failures in one or all Omni Python Nx projects, including repository-wide E501 line-length failures, using only declared Nx lint and lint-fix targets while preserving behavior and respecting the repository verification policy.
----
-
 # Fix Python Ruff
 
 Use this skill when the owner asks to diagnose, fix, or comprehensively scan Ruff
@@ -31,7 +26,6 @@ changes, commits, or documentation/increment finalization.
 
 - Run commands from the workspace root.
 - Establish worktree state once before editing and preserve unrelated owner changes.
-- Use code-review-graph before manually inspecting unfamiliar implementations.
 - Inspect unfamiliar projects with `nx show project <project>`.
 - Use only targets declared by each project's `project.json`.
 - Prefer `nx run <project>:lint-fix` for one project.
@@ -127,8 +121,7 @@ claim requires the repository-wide target to finish successfully.
 
 ### 6. Analyze changes
 
-Run code-review-graph change detection after edits, listing only files changed during
-this task. This is static analysis, not lint/test/build evidence.
+Use the final change detection result from the parent workflow.
 
 Because style-only edits can appear inside important functions, distinguish graph
 risk from actual semantic impact. Explicitly state when changes only wrap comments or

@@ -237,7 +237,7 @@ Stop and request owner input instead of guessing when:
 - an acceptance criterion implies a destructive migration;
 - source behavior contradicts a deliberate documented decision;
 - a plan depends on unavailable infrastructure or credentials;
-- preserving or dropping backward compatibility materially changes scope;
+- a migration may affect retained data and its impact or recovery is unresolved;
 - plan consolidation would require implementing product code to determine the answer.
 
 ## Owner-gated follow-ups — 2026-10-07

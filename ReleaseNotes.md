@@ -351,7 +351,7 @@ or runtime activation.
 
 ## 2026-12-11 - Draft research UI and report delivery
 
-Plan 031 adds offline Research Lab, structure chart, scanner, channel-neutral report and message preview; Telegram delivery remains deferred. Proposed ADR-009 clarifies boundaries. Agent plan workflow links architecture-plan-visualizer and owner-gated technical debt proposals. Documentation only; graph/static audit and executable checks pending.
+Plan 031 adds offline Research Lab, structure chart, scanner, channel-neutral report and message preview; Telegram delivery remains deferred. Proposed ADR-009 clarifies boundaries. Agent plan workflow links architecture visualization guidance and owner-gated technical debt proposals. Documentation only; graph/static audit and executable checks pending.
 
 ## 2026-12-11 - Draft market structure research amendment
 

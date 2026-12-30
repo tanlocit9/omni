@@ -1,11 +1,11 @@
 ---
-name: manage-implementation-plans
+name: manage-plans
 description: Check the status of an Omni implementation plan, identify the next eligible roadmap increment, audit documentation, or synchronize an approved plan with all affected documents.
 ---
 
-# Manage Implementation Plans
+# Manage Plans
 
-Use [AGENTS.md](../../../AGENTS.md) for execution permissions.
+Use [AGENTS.md](../../../AGENTS.md) for execution permissions. Apply the [evidence](../../references/evidence-policy.md) and [migration](../../references/migration-policy.md) policies.
 
 - **Check a plan:** Start with its numbered plan and registry entry. Report the
   recorded status, what has been implemented and verified, the remaining gates
@@ -18,7 +18,7 @@ Use [AGENTS.md](../../../AGENTS.md) for execution permissions.
 - **Synchronize documents:** After authorized changes or an approved decision,
   complete the workflow below and finish with the same static audit.
 
-Status, next-work, and audit-only requests are read-only.
+Status, next-work, and audit-only requests are read-only. Use registry evidence directly for status. When a source claim needs validation, reuse the [source trace](../explore-codebase/SKILL.md#source-trace) and request a [boundary assessment](../review-architecture/SKILL.md#boundary-assessment) only for unresolved design questions.
 
 ## Canonical owners
 
@@ -34,7 +34,7 @@ Status, next-work, and audit-only requests are read-only.
 
 1. Identify the requested update and its canonical owner. Inspect the minimum
    relevant plan/registry/source/evidence; preserve historical records and unrelated
-   worktree changes. Use graph discovery before unfamiliar source inspection.
+   worktree changes. Apply the [graph workflow](../../references/graph-workflow.md).
 2. For source or contract changes, reconcile graph impact against Platform,
    Analyzer, Ingestor, Query Service, Console, shared contracts/libraries,
    persistence, configuration, tests and operations. Record concrete impacts or
@@ -65,10 +65,11 @@ Status, next-work, and audit-only requests are read-only.
    guides. Keep ADR decision status separate from implementation, rollout and
    verification evidence. If the update would change an accepted decision, obtain
    owner approval and follow the ADR registry's numbering and linking rules.
-6. Run applicable post-edit checks and graph change detection on the final changes.
+6. Run applicable post-edit checks and change detection on the final diff.
    Apply the [document audit](references/document-audit.md) to the plan and all
    affected documents. Resolve blocking link, dependency, scope, and evidence
-   findings, and repeat affected checks after a fix. A missing, inconclusive, or
+   findings, and repeat affected checks after a fix. Return the audit and final
+   impact results to the caller without restarting acceptance or attestation. A missing, inconclusive, or
    failed audit blocks documentation synchronization and increment completion.
 
 ## Status and authority
@@ -80,7 +81,7 @@ and applicable runtime/delivery evidence. CI/Git/deployment gates apply only whe
 the owning increment or delivery workflow requires them.
 
 Keep `owner_verified` separate from semantic completion; record attestation only
-through [finalize-increment](../finalize-increment/SKILL.md) after explicit owner review.
+through [finalize-increment](../finalize-increment/SKILL.md) after explicit owner review. During synchronization consume the supplied evidence and report gaps.
 Verifier ID is optional and must not block attestation. Omit attribution unless
 explicitly supplied; never fabricate attribution or owner review.
 
@@ -98,4 +99,4 @@ push, merge, deploy or change permissions without authorization.
 
 ## Visual review and debt decisions
 
-For material architecture changes or multi-stage plans, load [architecture-plan-visualizer](../architecture-plan-visualizer/SKILL.md). Include Before/After and dependency Mermaid views, explicit optional edges and owner gates. Small internal fixes do not require diagrams. Identify actionable findings with evidence, priority and acceptance checks; propose fixes or accepted deferrals. Check the existing technical debt registry before proposing a record; write only with explicit owner authorization. Do not treat deferred features as debt automatically. Visualization does not replace graph discovery, document audit or verification gates.
+For material architecture changes or multi-stage plans follow the [visualization and debt guide](../review-architecture/references/visualization.md). Show before/after, required and optional dependencies, and owner gates. Small internal fixes need no diagrams.

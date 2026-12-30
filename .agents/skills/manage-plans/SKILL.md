@@ -7,28 +7,45 @@ description: Check the status of an Omni implementation plan, identify the next 
 
 Use [AGENTS.md](../../../AGENTS.md) for execution permissions. Apply the [evidence](../../references/evidence-policy.md) and [migration](../../references/migration-policy.md) policies.
 
-- **Check a plan:** Start with its numbered plan and registry entry. Report the
-  recorded status, what has been implemented and verified, the remaining gates
-  or blockers, and the next action supported by the evidence.
+- **Check a plan:** Resolve the key in the [plan catalog](../../../docs/plans/README.md).
+  Read the owning plan's increment and verification records. Report scope, recorded
+  status, implementation evidence, and remaining gates.
 - **Find the next work:** Read the current registry and apply the
-  [roadmap selection rules](../../../docs/plans/roadmap/automation-rules.md#selection-rules).
+  [roadmap selection rules](../../../docs/governance/automation-rules.md#selection-rules).
   Name the first eligible increment and explain its priority, dependencies,
   owner decisions, and verification gates. If none is eligible, name the blocker.
 - **Audit documents:** Follow the [document audit](references/document-audit.md).
 - **Synchronize documents:** After authorized changes or an approved decision,
   complete the workflow below and finish with the same static audit.
+- **Record a proposal:** Use [Backlog](../../../docs/BACKLOG.md) for research and
+  unapproved work. Reuse an existing plan when it covers the outcome. Reserve a
+  new plan key or schedule an increment only after the applicable approval.
 
-Status, next-work, and audit-only requests are read-only. Use registry evidence directly for status. When a source claim needs validation, reuse the [source trace](../explore-codebase/SKILL.md#source-trace) and request a [boundary assessment](../review-architecture/SKILL.md#boundary-assessment) only for unresolved design questions.
+Status, next-work, and audit-only requests are read-only. Read the generated view
+for the queue and the owning record for discrepancies. A proposal may have a
+reserved checkpoint ID, such as MSI-44, while remaining outside the queue. When a
+source claim needs validation, reuse the [source trace](../explore-codebase/SKILL.md#source-trace)
+and consult the [boundary assessment](../review-architecture/SKILL.md#boundary-assessment)
+for unresolved design questions.
 
 ## Canonical owners
 
-- [Plan standard](../../../docs/governance/001-implementation-plan-standard.md): mandatory sections, contract declarations and coverage requirements.
-- [Roadmap](../../../docs/plans/roadmap/README.md) and [increment registry](../../../docs/plans/roadmap/implementation-increments.md): scheduling, status, dependencies and ownership.
-- [Automation rules](../../../docs/plans/roadmap/automation-rules.md) and [cross-phase rules](../../../docs/plans/roadmap/cross-phase-rules.md): authority, readiness and completion.
-- The numbered implementation plan: bounded behavior and acceptance evidence.
-- [ReleaseNotes.md](../../../ReleaseNotes.md): dated execution and decision history; do not create or require an absent `roadmap/execution-log.md`.
-- [Documentation overview](../../../docs/README.md) and [document registry](../../../docs/INDEX.md): canonical references and non-ADR document inventory.
-- [ADR registry](../../../docs/adr/README.md) and its numbered records: accepted architecture, amendments and supersession. The increment registry owns implementation status.
+- The [plan standard](../../../docs/governance/001-implementation-plan-standard.md)
+  defines identity, mandatory content, contract declarations and coverage.
+- The [plan catalog](../../../docs/plans/README.md) owns key allocation and points
+  to the plan. The owning `increments.md` owns scheduled records. Keep behavior,
+  acceptance criteria and evidence in the owning plan.
+- [Roadmap](../../../docs/ROADMAP.md) groups priorities. The generated
+  [increment registry](../../../docs/plans/registry.md) shows scheduling records,
+  progress and dependencies.
+- [Automation rules](../../../docs/governance/automation-rules.md) and
+  [cross-phase rules](../../../docs/governance/cross-phase-rules.md) govern
+  authority, readiness and completion.
+- [ReleaseNotes.md](../../../ReleaseNotes.md) summarizes delivered changes and
+  operator actions. Record verification runs and planning decisions with the plan.
+- Use the [documentation overview](../../../docs/README.md) for canonical
+  references and the [ADR registry](../../../docs/adr/README.md) for accepted
+  architecture, amendments and supersession.
 
 ## Workflow
 
@@ -40,8 +57,8 @@ Status, next-work, and audit-only requests are read-only. Use registry evidence 
    persistence, configuration, tests and operations. Record concrete impacts or
    no-impact reasons; bounded graph results cannot prove cross-language isolation.
 3. Keep the plan's required sections and explicit contract decisions. Follow
-   producers/consumers, compatibility, migrations, READY-last, exact lineage and
-   storage ownership when applicable. Do not edit generated contracts.
+   producers, consumers, migrations, READY-last, exact lineage and storage
+   ownership where applicable. Do not edit generated contracts.
 4. For documentation-only factual corrections, use current source, approved
    decisions and existing recorded checks. Keep the original evidence dates and
    scope, and run checks relevant to the documentation change. For increment
@@ -51,12 +68,12 @@ Status, next-work, and audit-only requests are read-only. Use registry evidence 
    [recorded conclusion](../finalize-increment/references/owner-run-verification.md)
    as owner-supplied evidence. Report failed, incomplete and not-run checks as
    recorded.
-5. After a plan is approved or changed, follow its decisions and evidence to all
-   affected documents in the same change. Start with the plan, registry, roadmap
-   summary, release notes, direct dependent readiness, and the
-   [roadmap diagram](../../../docs/plans/roadmap/roadmap.md). Review both documentation
-   indexes, architecture, flows, Kafka, data lake, database, deployment, ownership,
-   service guides, and repository guidance. Update every affected document. Record
+5. After a plan is approved or changed, update its owning increment records and
+   verification evidence. Reconcile direct dependent readiness in each owning
+   plan. Run `nx run omni:roadmap` to regenerate the registry after metadata
+   edits. Update roadmap priorities, backlog and release notes when the approved
+   change affects them. Review navigation, architecture, flows, Kafka, data lake,
+   database, deployment, ownership, service guides and repository guidance. Record
    a concrete no-update reason for each reviewed area unaffected by the plan.
    Link to canonical facts and preserve historical records as historical.
    For architecture claims, check the numbered ADR and ADR registry against approved
@@ -67,14 +84,15 @@ Status, next-work, and audit-only requests are read-only. Use registry evidence 
    owner approval and follow the ADR registry's numbering and linking rules.
 6. Run applicable post-edit checks and change detection on the final diff.
    Apply the [document audit](references/document-audit.md) to the plan and all
-   affected documents. Resolve blocking link, dependency, scope, and evidence
+   affected documents, including the registry check when metadata changes.
+   Resolve blocking link, dependency, scope, and evidence
    findings, and repeat affected checks after a fix. Return the audit and final
    impact results to the caller without restarting acceptance or attestation. A missing, inconclusive, or
    failed audit blocks documentation synchronization and increment completion.
 
 ## Status and authority
 
-Use registry statuses only. Do not promote an increment merely because source,
+Use the status from the owning increment record. Do not promote an increment merely because source,
 a commit, broad tests or an owner attestation exists. Completion needs the full
 acceptance, reconciled impact, attributable coverage, required checks, documentation
 and applicable runtime/delivery evidence. CI/Git/deployment gates apply only when

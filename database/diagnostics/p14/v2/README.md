@@ -16,8 +16,8 @@ Per-scope proof/byte validation, physical write safety and bounded recovery rema
 The Console's New backfill flow uses authenticated Platform APIs for SYNC_SYMBOLS,
 SYNC_INDICATORS and SYNC_SIGNALS; this diagnostic pack stays read-only. See the
 [Console workflow](../../../../apps/omni-console/README.md),
-[current policy](../../../../docs/reference/013-backfill-attempt-and-data-policy.md)
-and [PostgreSQL-only readiness](../../../../docs/reference/020-i10-postgres-only-cutover.md).
+[current policy](../../../../docs/references/013-backfill-attempt-and-data-policy.md)
+and [PostgreSQL-only readiness](../../../../docs/references/020-i10-postgres-only-cutover.md).
 The existing v2 local checks are not current live execution, benchmark or READY
 proof, and this README update runs none of those operations.
 
@@ -27,7 +27,7 @@ I10 remains planned/pending; no default activation, retained-environment deploym
 PostgreSQL readiness or P12 writer is implemented by this closure. Earlier dated
 handoffs below record their historical status and do not override this result.
 
-Owner: [Plan 030](../../../../docs/plans/030-static-graph-dispatch-planner.md).
+Owner: [Plan 030](../../../../docs/plans/DAG-dispatch-and-listings/README.md).
 The [November 1 worker coverage follow-up](i9-verification-20261031.md#worker-coverage-completion--2026-11-01)
 closes the three known Analyzer handler gaps without changing runtime contracts.
 See the [I9 acceptance verification follow-up](i9-verification-20261031.md) for the
@@ -58,7 +58,7 @@ Initially prepared for review on 2026-10-30 without execution. A later scheduler
 repair ran GraphWorkRequestsPostgresTest, including snapshot/work SQL and bounded
 HTTP/authentication cases, within the 26-test passing local gate. This is not full
 SQL/API acceptance, Console/browser, performance or retained-data verification.
-See [repair scope/evidence](../../../../docs/plans/030-static-graph-dispatch-planner.md#i9-scheduled-coverage-correction--2026-10-30)
+See [repair scope/evidence](../../../../docs/plans/DAG-dispatch-and-listings/design.md#i9-scheduled-coverage-correction--2026-10-30)
 and [full review](review.md). At that October 30 checkpoint, I8/I9 were
 verification_pending and I10 pending; current status is stated above.
 

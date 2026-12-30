@@ -5,7 +5,7 @@
 The bounded Platform/Console goals SYNC_SYMBOLS, SYNC_INDICATORS and SYNC_SIGNALS
 are approved entry points; they do not restore generic manual triggering or
 rejection-audit scope deferred by [TD-017](017-manual-request-rejection-audit.md).
-Use [dataPolicy and sharing](../reference/013-backfill-attempt-and-data-policy.md)
+Use [dataPolicy and sharing](../references/013-backfill-attempt-and-data-policy.md)
 and the [Console walkthrough](../../apps/omni-console/README.md).
 
 Active readiness uses PostgreSQL without JSON fallback. [TD-020](020-session-runtime-operations.md)
@@ -24,7 +24,7 @@ delivery, link the existing increment or a new increment under the
 [delivery identifier convention](../governance/001-implementation-plan-standard.md#delivery-identifiers-and-historical-plans).
 Keep the TD ID and its evidence when the associated implementation closes.
 
-Keep active Job Operations, manual EOD Data Health and small Market Review in the roadmap. This index owns debt classification, risk priority and activation triggers; [TD-011](011-deferred-observability-capacity-and-realtime.md) owns deferred feature scope. Promotion into the [increment registry](../plans/roadmap/implementation-increments.md) requires a concrete bounded slice; priority alone is not permission to execute it.
+Keep active Job Operations, manual EOD Data Health and small Market Review in the roadmap. This index owns debt classification, risk priority and activation triggers; [TD-011](011-deferred-observability-capacity-and-realtime.md) owns deferred feature scope. Promotion into the [increment registry](../plans/registry.md) requires a concrete bounded slice; priority alone is not permission to execute it.
 
 P0 is conditional on exposure. P1 correctness precedes capacity decisions when evidence establishes relevance. P2 needs P13-I1 baseline evidence. P3 needs explicit product/operational demand. These are risk priorities, not a promise to implement every item in order; data-loss/security defects may be promoted immediately without a full P11/P12 rollout.
 
@@ -81,7 +81,7 @@ validation or authorize automatic retries/cleanup.
 
 ## Priority diagram
 
-Arrows show conditional priority lanes, not mandatory implementation dependencies. TD-009 has independent correctness and capacity slices. Closed TD-006 is excluded. Standalone Markdown diagram: [priority-order.md](priority-order.md). Compare the [roadmap diagram](../plans/roadmap/roadmap.md). Both use the same top-down layout, quoted English labels, and state palette. Color describes evidence state, while P0–P3 labels describe risk priority.
+Arrows show conditional priority lanes, not mandatory implementation dependencies. TD-009 has independent correctness and capacity slices. Closed TD-006 is excluded. Standalone Markdown diagram: [priority-order.md](priority-order.md). Compare the [roadmap diagram](../plans/registry.md). Both use the same top-down layout, quoted English labels, and state palette. Color describes evidence state, while P0–P3 labels describe risk priority.
 
 ```mermaid
 flowchart TD

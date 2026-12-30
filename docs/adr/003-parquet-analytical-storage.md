@@ -26,5 +26,5 @@ The original JSON pointer model is historical where ADR-008 governs readiness.
 - Ingestor and Analyzer read/write Parquet through shared storage abstractions.
 - Platform database remains operational/control-plane storage.
 - Kafka messages should not include object path routing fields.
-- Dataset ownership is documented in [Data lake](../data/002-data-lake.md).
+- Dataset ownership is documented in [Data lake](../contracts/002-data-lake.md).
 - Semantic date field names are preserved across producers and consumers.

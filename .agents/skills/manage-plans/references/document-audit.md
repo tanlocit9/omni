@@ -15,10 +15,10 @@ Apply these sources in precedence order:
 
 1. [`AGENTS.md`](../../../../AGENTS.md) for repository workflow and verification gates;
 2. [`docs/governance/001-implementation-plan-standard.md`](../../../../docs/governance/001-implementation-plan-standard.md) for required plan sections and definition of done;
-3. [`docs/plans/roadmap/README.md`](../../../../docs/plans/roadmap/README.md) for canonical phase scheduling;
-4. [`docs/plans/roadmap/implementation-increments.md`](../../../../docs/plans/roadmap/implementation-increments.md) for canonical increment metadata;
-5. [`docs/plans/roadmap/automation-rules.md`](../../../../docs/plans/roadmap/automation-rules.md) for statuses, readiness, evidence, and authority;
-6. [`docs/plans/roadmap/cross-phase-rules.md`](../../../../docs/plans/roadmap/cross-phase-rules.md) for cross-phase gates;
+3. the [plan catalog](../../../../docs/plans/README.md) for key ownership and the owning plan's `increments.md` for canonical metadata;
+4. the [roadmap](../../../../docs/ROADMAP.md) for priorities and the generated [registry](../../../../docs/plans/registry.md) for the scheduling view;
+5. [automation rules](../../../../docs/governance/automation-rules.md) for statuses, readiness, evidence, and authority;
+6. [cross-phase rules](../../../../docs/governance/cross-phase-rules.md) for cross-phase gates;
 7. canonical architecture, data, flow, deployment, development, and service documents;
 8. supporting plans and historical records.
 
@@ -51,8 +51,8 @@ become competing schedules.
 Identify the files or subject requested. Classify every relevant document as one of:
 
 - canonical roadmap index;
-- canonical increment registry;
-- canonical phase file;
+- plan catalog, owning increment record or generated registry;
+- backlog proposal, plan summary, design or verification record;
 - canonical architecture/data/flow/deployment/development documentation;
 - supporting implementation plan;
 - progress or execution log;
@@ -67,7 +67,7 @@ cross-document assertion.
 
 Use the narrowest reliable evidence:
 
-1. canonical roadmap metadata for scheduling and status;
+1. owning increment metadata for scheduling and status;
 2. execution logs, PR/commit/CI fields, and recorded check conclusions for evidence;
 3. targeted source and configuration inspection for implementation-presence claims;
 4. tests as evidence of coverage only when their execution result is recorded;
@@ -87,10 +87,13 @@ Absence of contradictory evidence is not a pass.
 
 ### 3. Check roadmap identities and metadata
 
-For every referenced increment ID:
+Run `nx run omni:roadmap-check` when validating changes to plan metadata or the
+generated registry. This checks structure and output, while the audit checks the
+evidence, approval and readiness semantics. For every referenced increment ID:
 
-- verify the ID is unique in the active canonical registry;
-- verify the title and scope agree between registry and phase file;
+- verify the key is allocated once in the catalog and the ID has one owning record;
+- verify scheduled records appear in the generated registry and proposals stay outside it;
+- verify the title and scope agree across the owning plan and generated view;
 - verify status uses one allowed value: `pending`, `ready`, `in_progress`, `blocked`,
   `verification_pending`, `completed`, or `superseded`;
 - verify priority, execution mode, owner-decision flag, owned modules, PR, and verified
@@ -103,8 +106,8 @@ For every referenced increment ID:
 - verify `blocked` names the unresolved access, decision, or contradiction;
 - verify `superseded` identifies the replacement or recorded reason.
 
-Treat a supporting-plan status that differs from the canonical registry as an error
-unless it is clearly labelled historical and points to the canonical owner.
+Treat an unsynchronized view or a second editable status as an error. Historical
+records may report earlier statuses with their dates and owning plan links.
 
 ### 4. Check dependency consistency
 
@@ -117,7 +120,7 @@ Build the active increment dependency graph from canonical metadata and verify:
 - a dependent is not `ready` or `completed` while a required dependency is incomplete;
 - manual, blocked, approval-required, and superseded work is not described as
   autonomously selectable;
-- phase summaries and selection guidance agree with increment-level edges;
+- roadmap summaries and selection guidance agree with increment-level edges;
 - removed or deferred increments do not remain active blockers unless explicitly
   intended and approved.
 
@@ -126,7 +129,8 @@ an old log row as current scheduling metadata.
 
 ### 5. Check mandatory implementation-plan sections
 
-For each active or touched implementation plan, verify the exact presence of:
+For each active or touched implementation plan, verify the exact presence of these
+sections across the owning plan's documents:
 
 1. `Goal`
 2. `Outcome`
@@ -173,9 +177,9 @@ remain unchanged, but that compatibility boundary must be versioned and tested.
 
 ### 7. Check cross-document claims
 
-Compare repeated material claims across the canonical roadmap, increment registry,
-phase file, supporting plan, execution log, technical debt, indexes, and affected
-canonical docs. Check at least:
+Compare material claims across the roadmap, generated registry, owning plan,
+verification records, technical debt, indexes and affected canonical docs. Check
+at least:
 
 - phase name, purpose, and active scope;
 - increment title, status, dependency, priority, and ownership;
@@ -292,8 +296,8 @@ in-scope item was checked and no inconsistency was found.
 
 ## Authorized repairs
 
-Use the [synchronization workflow](../SKILL.md#workflow) for authorized repairs
-and apply this audit to the final changes.
+Return findings to the primary workflow. It owns authorized repairs and applies
+this audit to the final changes.
 
 Never silently change statuses, dependencies, acceptance criteria, product scope,
 contract strategy, historical logs, or evidence strength.
@@ -307,8 +311,8 @@ Stop and request owner input when:
 - an increment ID has two plausible active meanings;
 - the correct status depends on unprovided CI, PR, deployment, production, or provider
   evidence;
-- a repair would introduce a breaking contract, destructive migration, or weakened
-  acceptance criterion;
+- a repair would require an unapproved contract strategy, destructive migration,
+  or weakened acceptance criterion;
 - a path rename would make historical evidence ambiguous;
 - source inspection reveals unexpected changes whose ownership is unclear.
 

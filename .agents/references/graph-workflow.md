@@ -12,7 +12,7 @@ to establish which paths actually run. Apply the requested domain judgment once.
 | Who depends on a proposed change? | Run impact on the precise source set before changing shared boundaries | Follow producers, consumers, storage and external contracts beyond the indexed result. |
 | What changed? | Detect changes for the actual comparison or final working diff | Check base, changed paths, untracked work and unrelated edits against Git. |
 | Which tests might cover a path? | Query test relationships for gaps | Inspect assertions and executed results under the [evidence policy](evidence-policy.md). |
-| What is scheduled or READY? | Read the registry or the applicable execution and proof evidence | Code edges cannot establish roadmap ordering, a live DAG, dataset readiness or test success. |
+| What is scheduled or READY? | Read the generated registry and owning increment record for scheduling, or the applicable execution and proof evidence for READY | Code edges cannot establish roadmap ordering, a live DAG, dataset readiness or test success. |
 
 ## Reuse existing evidence
 

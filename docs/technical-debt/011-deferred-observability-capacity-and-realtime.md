@@ -8,20 +8,20 @@ Type: deferred feature / operational hardening. Status: DEFERRED. Priority: cond
 
 ## Retained design references
 
-| Scope                                                          | Reference                                                                                                                             | Trigger for promotion                                                                                                                           |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| P11 correlation and centralized logging                        | [Plan 024](../plans/024-polyglot-correlation-structured-logging.md)                                                                   | Existing logs cannot reconstruct a measured recurring cross-service failure; approve the smallest diagnostic slice.                             |
-| P12 concurrency, bulk status, independent writer               | [Plan 027](../plans/027-concurrent-workers-and-writer-batching.md), [TD-009](009-python-kafka-worker-throughput-and-offset-safety.md) | P13-I1 representative baseline identifies a sustained processing/write bottleneck, with offset correctness and writer exclusivity proven first. |
-| P10 realtime discovery/live runtime                            | [Plan 014](../plans/014-realtime-per-tick.md)                                                                                         | Approved realtime user need and actual provider capability; no inferred WebSocket or live access.                                               |
-| Raw SQL, broad/custom dashboards, extra providers, HA, tooling | [TD-004](004-post-mvp-roadmap-work.md)                                                                                                | A concrete usage/deployment requirement beyond the fixed operator dashboards.                                                                   |
-| Date-range backfill                                            | [Plan 028](../plans/028-reusable-date-range-backfill.md)                                                                              | Data Health demonstrates historical gaps worth repairing and a separately approved safe repair increment.                                       |
+| Scope                                                          | Reference                                                                                                               | Trigger for promotion                                                                                                                           |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| P11 correlation and centralized logging                        | [Plan 024](../plans/LOG-polyglot-logging/README.md)                                                                     | Existing logs cannot reconstruct a measured recurring cross-service failure; approve the smallest diagnostic slice.                             |
+| P12 concurrency, bulk status, independent writer               | [Plan 027](../plans/WRK-worker-throughput/README.md), [TD-009](009-python-kafka-worker-throughput-and-offset-safety.md) | P13-I1 representative baseline identifies a sustained processing/write bottleneck, with offset correctness and writer exclusivity proven first. |
+| P10 realtime discovery/live runtime                            | [Plan 014](../plans/TICK-realtime/README.md)                                                                            | Approved realtime user need and actual provider capability; no inferred WebSocket or live access.                                               |
+| Raw SQL, broad/custom dashboards, extra providers, HA, tooling | [TD-004](004-post-mvp-roadmap-work.md)                                                                                  | A concrete usage/deployment requirement beyond the fixed operator dashboards.                                                                   |
+| Date-range backfill                                            | [Plan 028](../plans/BFL-backfill-ux/README.md)                                                                          | Data Health demonstrates historical gaps worth repairing and a separately approved safe repair increment.                                       |
 
 Existing source, completed milestones, and historical verification remain intact. Phase 10/11/12 registry IDs retain their implementation/evidence states, but their execution mode is owner-gated; they are not autonomous active work. Proposed dependency order is retained as design context only.
 
 ## Indicator horizontal scale
 
 The former Plan 032 scale slice is deferred with P12 under
-[Plan 027](../plans/027-concurrent-workers-and-writer-batching.md) and
+[Plan 027](../plans/WRK-worker-throughput/README.md) and
 [TD-009](009-python-kafka-worker-throughput-and-offset-safety.md).
 Revisit it after P15-I1 produces representative replay and timing evidence
 and P15-I2 establishes the write path. Existing P12 prerequisites and owner
@@ -48,4 +48,4 @@ Offset ownership, startup-record discard, false terminal status, provider trunca
 
 Promote one bounded slice into the canonical registry with owner, evidence, acceptance criteria, rollout/rollback, and cross-service impact. Do not reactivate the whole backlog. No new runtime or completion evidence is claimed by this record.
 
-Refs: [priority index](README.md), [Mermaid source](priority-order.md), [increment registry](../plans/roadmap/implementation-increments.md).
+Refs: [priority index](README.md), [Mermaid source](priority-order.md), [increment registry](../plans/registry.md).

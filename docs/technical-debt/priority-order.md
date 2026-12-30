@@ -1,6 +1,6 @@
 # Technical-Debt Priority Diagram
 
-This diagram summarizes conditional priority lanes from the [technical-debt index](README.md). It is not an implementation schedule and does not override the [canonical increment registry](../plans/roadmap/implementation-increments.md).
+This diagram summarizes conditional priority lanes from the [technical-debt index](README.md). It is not an implementation schedule and does not override the [canonical increment registry](../plans/registry.md).
 
 P0–P3 labels describe risk priority. Color describes evidence state. Arrows show conditional activation lanes, not mandatory implementation dependencies.
 
@@ -45,7 +45,7 @@ per-scope data-safety defects remain P1 and cannot wait for that promotion.
   historical input corrections; request-scoped backfill does not automatically
   repair later results or invalidate populated signal outcomes.
 
-- TD-012 is a historical promoted-design record; active bounded work is owned by [Plan 030](../plans/030-static-graph-dispatch-planner.md) and P14-I1 through P14-I5 and P14-I7 (former I6 merged into I5).
+- TD-012 is a historical promoted-design record; active bounded work is owned by [Plan 030](../plans/DAG-dispatch-and-listings/README.md) and P14-I1 through P14-I5 and P14-I7 (former I6 merged into I5).
 - Persisted topology, expanded provider policy, adaptive quotas, and advanced fairness remain deferred.
 - TD-013 keeps unused blocked-job tracking cleanup and optional missing dependency evaluators outside P14 unless an explicit activation trigger occurs.
 - TD-014 is closed by P14-I4 final integrated local evidence; P4-I3 remains superseded. P14-I3 owns preparation, which remains disabled pending owner entry-target/shared-upstream review.

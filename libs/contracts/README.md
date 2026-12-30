@@ -9,7 +9,7 @@ together through the declared contracts targets.
 `NormalizedListingBatch` defines the current Ingestor-to-Platform listing
 handoff. `ReviewedListingBatch` remains available for replay of version 1. The
 JSON transport is documented in the
-[Kafka contract](../../docs/data/001-kafka-contracts.md#topic-import-listings).
+[Kafka contract](../../docs/contracts/001-kafka-contracts.md#topic-import-listings).
 
 The bounded goals API is owned by Platform, not by these protobuf definitions.
 Its new dataPolicy replaces HTTP rerun/force and travels through the existing
@@ -19,9 +19,9 @@ Previously emitted worker commands retain their existing adapters and semantics.
 
 PostgreSQL-only readiness, frozen work/attempt/version identity and unified terminal
 completion remain the current contracts; a generated schema or registration alone
-is not READY. See [Kafka ownership](../../docs/data/001-kafka-contracts.md),
-[policy compatibility](../../docs/reference/013-backfill-attempt-and-data-policy.md)
-and [completion](../../docs/reference/018-i10-worker-completion.md).
+is not READY. See [Kafka ownership](../../docs/contracts/001-kafka-contracts.md),
+[policy compatibility](../../docs/references/013-backfill-attempt-and-data-policy.md)
+and [completion](../../docs/references/018-i10-worker-completion.md).
 The focused policy suite does not replace contracts generation/toolchain checks
 or establish full I10 acceptance.
 
@@ -102,7 +102,7 @@ shadow authority, retired API-policy and increment-status descriptions. Historic
 passes do not certify the present checkout, runtime or deployment.
 
 WorkerCompletionEvent/WorkerCompletionStatus and worker-completion-v1.json define
-[unified I10 completion](../../docs/reference/018-i10-worker-completion.md): terminal
+[unified I10 completion](../../docs/references/018-i10-worker-completion.md): terminal
 status plus optional output evidence on the existing registration topic. Deploy paired adapters.
 
 I10 review correction (2026-11-04): signal row coordinates include model_version
@@ -110,18 +110,18 @@ when non-null; omission identifies only a legacy/null-version row. Existing
 row_keys Struct fields carry the distinction without new protobuf fields. The
 shared output-registration-signal-models-v1.json fixture covers legacy/V1/V2
 coexistence in both JSON adapters. Deploy paired Java/Python adapters; see
-[compatibility and verification](../../docs/reference/007-p14-i10-work-identity.md#review-corrections-and-writer-todos--2026-11-04).
+[compatibility and verification](../../docs/references/007-p14-i10-work-identity.md#review-corrections-and-writer-todos--2026-11-04).
 
 Owner identity revision (2026-11-03): enrolled work READY and direct upstream
 approvals use canonical atomicWorkId (type/key/day/parameters), with attempt and
 output version kept separate. Partition pointers remain physical/catalog projections;
 they cannot substitute for work identity. Consolidated V19 and the private work lookup
-are documented in the [current identity handoff](../../docs/reference/007-p14-i10-work-identity.md). I10 remains in_progress;
+are documented in the [current identity handoff](../../docs/references/007-p14-i10-work-identity.md). I10 remains in_progress;
 old source/checkpoint statements below are historical for this revised scope.
 
-I10 READY integration (2026-11-02): **in_progress; local checks recorded, release gate unresolved**. [Current source, baseline decision and release gates](../../docs/reference/006-p14-i10-ready-integration.md). Enrollment/worker registration, PostgreSQL READY/provider/readers, fenced baseline backfill and shadow/reconciliation now have opt-in source. Exact-date admission defers missing inputs; failed attempts remain terminal. Runtime remains manifest-authoritative by default; no flags/deployment or retained migrations were activated. Durable worker recovery, tracing and P12 remain deferred.
+I10 READY integration (2026-11-02): **in_progress; local checks recorded, release gate unresolved**. [Current source, baseline decision and release gates](../../docs/references/006-p14-i10-ready-integration.md). Enrollment/worker registration, PostgreSQL READY/provider/readers, fenced baseline backfill and shadow/reconciliation now have opt-in source. Exact-date admission defers missing inputs; failed attempts remain terminal. Runtime remains manifest-authoritative by default; no flags/deployment or retained migrations were activated. Durable worker recovery, tracing and P12 remain deferred.
 
-I10 checkpoint (2026-11-01): `in_progress`; [shadow registration source and remaining gates](../../docs/reference/004-p14-i10-registration-checkpoint.md). Source is unverified, consumer disabled by default, worker handlers not connected. Manifest READY remains authoritative; no watchdog/cutover/tracing activation. Earlier pending statements describe the pre-implementation baseline.
+I10 checkpoint (2026-11-01): `in_progress`; [shadow registration source and remaining gates](../../docs/references/004-p14-i10-registration-checkpoint.md). Source is unverified, consumer disabled by default, worker handlers not connected. Manifest READY remains authoritative; no watchdog/cutover/tracing activation. Earlier pending statements describe the pre-implementation baseline.
 
 Current local acceptance (2026-11-01): **I8/I9 completed**. Canonical proto is
 unchanged; pinned generation/artifact checks are recorded in the
@@ -136,4 +136,4 @@ existing V1 paths and I8 wire/worker semantics remain. New read-only authenticat
 work diagnostics are additive; writer and broader output/version exclusion remain
 deferred. Prior indicator approval/byte-binding evidence remains historical.
 No verification ran for this continuation; defaults remain unactivated. See
-[full contract, impact and review handoff](../../docs/plans/030-static-graph-dispatch-planner.md#i9-full-source-delivery-and-review-handoff--2026-10-30).
+[full contract, impact and review handoff](../../docs/plans/DAG-dispatch-and-listings/design.md#i9-full-source-delivery-and-review-handoff--2026-10-30).

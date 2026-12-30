@@ -6,9 +6,9 @@
 - Source: Confluent Platform 7.6.0 single-node combined KRaft broker/controller
 - Target: supported Confluent Platform patch or Apache Kafka distribution;
   exact release, license, image digest and upgrade path unselected
-- Related: [Plan 007](../plans/007-portable-docker-deployment.md),
-  [Kafka contracts](../data/001-kafka-contracts.md),
-  [JobRun rollout](../deployment/004-job-run-admission-rollout.md),
+- Related: [Plan 007](../plans/DEP-portable-deployment/README.md),
+  [Kafka contracts](../contracts/001-kafka-contracts.md),
+  [JobRun rollout](../operations/004-job-run-admission-rollout.md),
   [ADR-008](../adr/008-postgres-output-readiness.md)
 - Schedule / implementation increments: unassigned; no retained operation authorized
 
@@ -53,16 +53,16 @@ Maintain the protobuf and job completion contracts.
 
 ## Scope and Impact
 
-| Surface | Planned impact |
-| --- | --- |
-| Platform | Producer/consumer interoperability, outbox claims, commit ordering, retry and listing/worker completion |
-| Ingestor / Analyzer | aiokafka compatibility, assignments, commit/replay, rebalance and in-flight write safety |
-| Query Service / Console | No broker dependency change intended; validate end-to-end READY/query/operator behavior and queued requests |
-| Kafka/protobuf | Broker image/topology configuration changes; no schema/topic/key/partition change intended |
-| py-common / shared contracts | Client interoperability, test fixtures; no library/wire rewrite expected |
-| PostgreSQL / S3 | Preserve outbox, work/attempt identities, accepted proof history and immutable objects; no authority change |
-| Configuration / ops | Persistent logs/metadata, cluster feature levels, listeners/auth, resource sizing, metrics, backup/restore and cutover |
-| Tests | Real broker integration, replay/offset parity, cross-service E2E and rollback rehearsal |
+| Surface                      | Planned impact                                                                                                         |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Platform                     | Producer/consumer interoperability, outbox claims, commit ordering, retry and listing/worker completion                |
+| Ingestor / Analyzer          | aiokafka compatibility, assignments, commit/replay, rebalance and in-flight write safety                               |
+| Query Service / Console      | No broker dependency change intended; validate end-to-end READY/query/operator behavior and queued requests            |
+| Kafka/protobuf               | Broker image/topology configuration changes; no schema/topic/key/partition change intended                             |
+| py-common / shared contracts | Client interoperability, test fixtures; no library/wire rewrite expected                                               |
+| PostgreSQL / S3              | Preserve outbox, work/attempt identities, accepted proof history and immutable objects; no authority change            |
+| Configuration / ops          | Persistent logs/metadata, cluster feature levels, listeners/auth, resource sizing, metrics, backup/restore and cutover |
+| Tests                        | Real broker integration, replay/offset parity, cross-service E2E and rollback rehearsal                                |
 
 Update relevant deployment, Kafka, CI and service guidance with actual
 implementation decisions. No analytical feature or dataset, public API or storage
@@ -156,14 +156,14 @@ Proposed operator sequence, not an approved executable runbook:
 
 ## Verification Gates
 
-| Gate | Acceptance | Result |
-| --- | --- | --- |
-| G1 version/path | Supported pinned broker and documented upgrade path; Java/Python client matrix and licensing reviewed | not run |
-| G2 durability | Source mounts and metadata inventoried; disposable target restart/recreate retains logs, groups and feature levels | not run |
-| G3 compatibility | Real producer/consumer, listing and worker completion, ordering, retry, duplicate, rebalance and restart regressions pass | not run |
+| Gate                   | Acceptance                                                                                                                                         | Result  |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| G1 version/path        | Supported pinned broker and documented upgrade path; Java/Python client matrix and licensing reviewed                                              | not run |
+| G2 durability          | Source mounts and metadata inventoried; disposable target restart/recreate retains logs, groups and feature levels                                 | not run |
+| G3 compatibility       | Real producer/consumer, listing and worker completion, ordering, retry, duplicate, rebalance and restart regressions pass                          | not run |
 | G4 migration rehearsal | Paired restored source state; reconciled topic/partition/log/group inventory and offsets; no unaccounted backlog/DB/proof drift; rollback verified | not run |
-| G5 preflight | Approved window, no unresolved owner/writer uncertainty, consistent backups and confirmed immutable proof bytes | pending |
-| G6 cutover | Authorized bounded E2E, accepted proofs/offset/history parity, observation, owner acceptance; any feature advancement independently approved | not run |
+| G5 preflight           | Approved window, no unresolved owner/writer uncertainty, consistent backups and confirmed immutable proof bytes                                    | pending |
+| G6 cutover             | Authorized bounded E2E, accepted proofs/offset/history parity, observation, owner acceptance; any feature advancement independently approved       | not run |
 
 Use [Platform declared targets](../../apps/core/project.json) (test,
 test-integration, test-listing-import-integration, coverage), verify worker/shared

@@ -10,7 +10,7 @@
 | Static evidence | Design backlog remains; source presence and historical evidence are not current scheduling authority. |
 | Activation      | Approved deployment, repeated setup friction, or concrete user demand; promote one bounded slice.     |
 
-Refs: [docs/plans/028-reusable-date-range-backfill.md](../../docs/plans/028-reusable-date-range-backfill.md), [docs/plans/025-polycheck-adoption.md](../../docs/plans/025-polycheck-adoption.md).
+Refs: [docs/plans/028-reusable-date-range-backfill.md](../plans/BFL-backfill-ux/README.md), [docs/plans/025-polycheck-adoption.md](../plans/POLY-polycheck/README.md).
 
 Priority and review status: [technical-debt index](README.md). [Mermaid priority source](priority-order.md). This review adds no runtime verification or completion claim; preserved material below is historical unless reconciled here.
 
@@ -38,16 +38,16 @@ This is prioritization debt, not a claim that the work has no long-term value. E
 
 The following consolidated supporting plans are retained as design or historical records, but they are technical debt for current scheduling and must not create MVP prerequisites:
 
-| Plan                                                                                                                                 | Classification                                | MVP rule                                                                                                                                                       |
-| ------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`docs/plans/006-job-dependency-guard-progress.md`](../plans/006-job-dependency-guard-progress.md)                                   | Historical Phase 4 progress                   | Remaining tracking, cache, dashboard, alerting, and retry-polish checklist items are deferred; completed Phase 4 behavior remains part of the safety baseline. |
-| [`docs/plans/007-portable-docker-deployment.md`](../plans/007-portable-docker-deployment.md)                                         | Deployment hardening debt                     | Do not require cloud profiles, backup rehearsal, restore proof, or immutable image publication without an approved deployment target.                          |
-| [`docs/plans/008-omni-metadata-console-dashboard-execution-plan.md`](../plans/008-omni-metadata-console-dashboard-execution-plan.md) | Historical Console/query detail               | Explorer, Viewer, and Query foundations may be reused; Plan 029 owns the active operator-trust slice and landing order. Remaining expansion stays deferred.    |
-| [`docs/plans/009-dataset-component-market-dashboard.md`](../plans/009-dataset-component-market-dashboard.md)                         | Historical dashboard detail                   | Existing fixed widgets may be reused only for Phase 13's small third-position Market Review. Broader market-first dashboard scope remains debt.                |
-| [Plan 013](../plans/013-intraday-eod.md)                                                                                             | Active bounded P9-I1; later features deferred | Normalized-trade source/evidence remains active; bars/features/sectors require separate reactivation.                                                          |
-| [Plan 014](../plans/014-realtime-per-tick.md)                                                                                        | Deferred owner-gated Phase 10 design          | Historical verification_pending/blocked evidence retained; fresh owner reactivation required under TD-011.                                                     |
-| [`docs/plans/015-cross-service-observability-correlation.md`](../plans/015-cross-service-observability-correlation.md)               | Superseded historical design                  | On 2026-09-17 the owner replaced it with Plan 024 and scheduled Phase 11 after P4-I3 and P8-I5; do not reactivate or schedule Plan 015.                        |
-| [`docs/plans/016-shared-api-contract-and-unified-openapi.md`](../plans/016-shared-api-contract-and-unified-openapi.md)               | Developer-platform debt                       | Generated clients, unified Swagger, and contract-diff CI are not prerequisites while current HTTP contracts remain usable.                                     |
+| Plan                                                                                                                       | Classification                                | MVP rule                                                                                                                                                       |
+| -------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`docs/archive/plans/GPR-dependency-guard-progress/README.md`](../archive/plans/GPR-dependency-guard-progress/README.md)   | Historical Phase 4 progress                   | Remaining tracking, cache, dashboard, alerting, and retry-polish checklist items are deferred; completed Phase 4 behavior remains part of the safety baseline. |
+| [`docs/plans/DEP-portable-deployment/README.md`](../plans/DEP-portable-deployment/README.md)                               | Deployment hardening debt                     | Do not require cloud profiles, backup rehearsal, restore proof, or immutable image publication without an approved deployment target.                          |
+| [`docs/plans/QUERY-console-and-query/README.md`](../plans/QUERY-console-and-query/README.md)                               | Historical Console/query detail               | Explorer, Viewer, and Query foundations may be reused; Plan 029 owns the active operator-trust slice and landing order. Remaining expansion stays deferred.    |
+| [`docs/archive/plans/DASH-market-dashboard/README.md`](../archive/plans/DASH-market-dashboard/README.md)                   | Historical dashboard detail                   | Existing fixed widgets may be reused only for Phase 13's small third-position Market Review. Broader market-first dashboard scope remains debt.                |
+| [Plan 013](../plans/INTRA-intraday/README.md)                                                                              | Active bounded P9-I1; later features deferred | Normalized-trade source/evidence remains active; bars/features/sectors require separate reactivation.                                                          |
+| [Plan 014](../plans/TICK-realtime/README.md)                                                                               | Deferred owner-gated Phase 10 design          | Historical verification_pending/blocked evidence retained; fresh owner reactivation required under TD-011.                                                     |
+| [`docs/archive/plans/CORR-observability-correlation/README.md`](../archive/plans/CORR-observability-correlation/README.md) | Superseded historical design                  | On 2026-09-17 the owner replaced it with Plan 024 and scheduled Phase 11 after P4-I3 and P8-I5; do not reactivate or schedule Plan 015.                        |
+| [`docs/plans/API-shared-openapi/README.md`](../plans/API-shared-openapi/README.md)                                         | Developer-platform debt                       | Generated clients, unified Swagger, and contract-diff CI are not prerequisites while current HTTP contracts remain usable.                                     |
 
 Compatibility and already-implemented historical documents remain references rather than executable work. A concrete correctness, security, data-loss, or unsafe-operation defect found inside a deferred area is still MVP work under the existing safety baseline.
 
@@ -117,7 +117,7 @@ Multi-provider ingestion, provider rotation/fallback, IP rotation, source mixing
 
 ## Configurable Signal Combination Platform
 
-The MVP deliberately implements only the fixed, equal-vote `CONFIRMED_TREND_EQUALS` strategy described in [`docs/plans/012-confirmed-trend-equals-mvp.md`](../plans/012-confirmed-trend-equals-mvp.md). The following generalized combination platform is post-MVP technical debt.
+The MVP deliberately implements only the fixed, equal-vote `CONFIRMED_TREND_EQUALS` strategy described in [`docs/plans/NOTIF-notifications/references/confirmed-trend-equals-mvp.md`](../plans/NOTIF-notifications/references/confirmed-trend-equals-mvp.md). The following generalized combination platform is post-MVP technical debt.
 
 ### Intended Capability
 
@@ -249,7 +249,7 @@ flowchart LR
 
 #### Bootstrap CLI requirement
 
-Detailed Omni adoption is owned by [Plan 025 — Polycheck Adoption for Omni](../plans/025-polycheck-adoption.md).
+Detailed Omni adoption is owned by [Plan 025 — Polycheck Adoption for Omni](../plans/POLY-polycheck/README.md).
 
 Use Polycheck as the generic repository-readiness CLI, Nx as the first workspace adapter, and [mise](https://mise.jdx.dev/) as the version/bootstrap engine instead of implementing another language-version manager. Commit Omni requirements in `polycheck.toml`, keep runtime pins in `mise.toml`, and keep Nx as the application task orchestrator after prerequisites are available.
 
@@ -366,11 +366,11 @@ This track does not require production images, a registry, R2, Cloudflare, backu
 The owner selected Track B on 2026-12-01 and selected the existing `omni`
 project for the application containers and monitoring on 2026-12-02.
 The Compose implementation and operation instructions are in
-[P5-I4](../plans/007-portable-docker-deployment.md#track-b-single-host-docker).
+[P5-I4](../plans/DEP-portable-deployment/design.md#track-b-single-host-docker).
 The isolated business run is a separate acceptance gate: healthy routes and
 host integration tests do not prove that Platform publishes to the Compose
 broker, workers commit exact READY outputs, or Console queries those outputs.
-See [Plan 007 local evidence](../plans/007-portable-docker-deployment.md#track-b-single-host-docker)
+See [Plan 007 local evidence](../plans/DEP-portable-deployment/design.md#track-b-single-host-docker)
 for the broker configuration fix and verification status.
 The gaps and deferred items below describe the original development-stack
 baseline. The portable entrypoint is assessed against the acceptance criteria
@@ -503,7 +503,7 @@ Rules:
 3. Track A may be promoted independently without selecting a cloud provider.
 4. Plan 024 MVP may add its local observability profile independently, provided it does not broaden into Track B/C work.
 5. Every promoted track requires a canonical roadmap increment, owner, acceptance evidence, and explicit non-goals.
-6. Existing `docs/plans/007-portable-docker-deployment.md` and `docs/deployment/002-cloudflare-low-cost-deployment.md` remain supporting design sources; this technical-debt record owns deferral and reactivation status.
+6. Existing `docs/plans/DEP-portable-deployment/README.md` and `docs/operations/002-cloudflare-low-cost-deployment.md` remain supporting design sources; this technical-debt record owns deferral and reactivation status.
 
 ## Deferred Production Logging Hardening
 

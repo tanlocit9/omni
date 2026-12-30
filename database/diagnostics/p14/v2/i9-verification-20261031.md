@@ -6,7 +6,7 @@ I10 remains planned/pending; no default activation, retained-environment deploym
 PostgreSQL readiness or P12 writer is implemented by this closure. Earlier dated
 handoffs below record their historical status and do not override this result.
 
-Owner: [Plan 030](../../../../docs/plans/030-static-graph-dispatch-planner.md).
+Owner: [Plan 030](../../../../docs/plans/DAG-dispatch-and-listings/README.md).
 Registry: **P14-I8 and P14-I9 verification_pending; P14-I10 pending**.
 
 ## Worker coverage completion — 2026-11-01

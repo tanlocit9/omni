@@ -119,7 +119,7 @@ optional attribution, or summary mismatch makes the attestation invalid.
 
 ### 6. Update evidence conservatively
 
-When requested, record compact wording in the relevant phase file and execution log:
+When requested, record compact wording in the owning plan's verification record:
 
 ```text
 Owner attestation: OWNER_VERIFIED <ID>; bound to the passing

@@ -1,6 +1,6 @@
 # Kafka Poison Record and Dead-Letter Policy Technical Debt
 
-Owner-approved narrow exception (2026-11-11): [terminal VERSIONED completion](../reference/017-i10-versioned-storage.md#terminal-completion-replay-audit-owner-approved-november-11)
+Owner-approved narrow exception (2026-11-11): [terminal VERSIONED completion](../references/017-i10-versioned-storage.md#terminal-completion-replay-audit-owner-approved-november-11)
 has a bounded immutable DB audit before ACK for valid late/conflicting output.
 This is not a general DLT/quarantine/replay platform. Invalid identity/schema,
 CANONICAL and legacy registration-only handling are unchanged; broader TD-010
@@ -91,8 +91,8 @@ A future owner-approved increment may define:
    deterministic `intentId` for future dataset-writer intents.
 6. Keep replay operator-controlled and audited; do not add automatic historical replay
    or direct execution-status rewrites.
-7. Update [`docs/data/001-kafka-contracts.md`](../data/001-kafka-contracts.md),
-   [`docs/flows/001-job-execution.md`](../flows/001-job-execution.md), topic configuration,
+7. Update [`docs/contracts/001-kafka-contracts.md`](../contracts/001-kafka-contracts.md),
+   [`docs/architecture/flows/001-job-execution.md`](../architecture/flows/001-job-execution.md), topic configuration,
    producer/consumer fixtures, and repository guidance when implementation is approved.
 
 ## Contract Impact

@@ -111,6 +111,6 @@ No executable verification was run for this documentation update.
 
 ## Related Work
 
-- [Intraday EOD Flow](../flows/005-intraday-eod.md)
-- [P9 Intraday EOD Implementation Plan](../plans/013-intraday-eod.md)
+- [Intraday EOD Flow](../architecture/flows/005-intraday-eod.md)
+- [P9 Intraday EOD Implementation Plan](../plans/INTRA-intraday/README.md)
 - [`intraday_eod.py` handler](../../apps/ingestor/app/handlers/intraday_eod.py)

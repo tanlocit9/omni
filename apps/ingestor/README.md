@@ -1,7 +1,7 @@
 # Ingestor Service
 
 P14-I10 is completed for the approved PostgreSQL-only session scope. See the
-[November 24 closure](../../docs/reference/019-i10-review-20261111.md#november-24-owner-verified-completion).
+[November 24 closure](../../docs/references/019-i10-review-20261111.md#november-24-owner-verified-completion).
 Dated delivery checkpoints retain their original evidence. TD-018 and TD-020
 continue to govern deferred runtime activation.
 
@@ -28,9 +28,9 @@ Active readiness is PostgreSQL-only; missing proofs/API/bytes wait or fail witho
 JSON fallback. SYNC_SYMBOLS is available in the bounded goals API for a configured
 exchange's current snapshot, including weekends; that exception does not permit
 weekend EOD. No generic manual trigger or schedule is enabled by these instructions.
-See the [goal API](../../docs/reference/009-indicators-backfill.md),
-[data policy](../../docs/reference/013-backfill-attempt-and-data-policy.md) and
-[PostgreSQL-only scope](../../docs/reference/020-i10-postgres-only-cutover.md).
+See the [goal API](../../docs/references/009-indicators-backfill.md),
+[data policy](../../docs/references/013-backfill-attempt-and-data-policy.md) and
+[PostgreSQL-only scope](../../docs/references/020-i10-postgres-only-cutover.md).
 
 Ingestor is the Python worker service for external market-data ingestion and raw/normalized Parquet dataset maintenance. Its Nx project name is `ingestor` and its source path is [`apps/ingestor`](.).
 
@@ -41,7 +41,7 @@ Ingestor consumes Platform sync jobs, fetches external provider data, normalizes
 ## Owns
 
 Command consumption uses the shared
-[manual offset contract](../../docs/data/001-kafka-contracts.md#python-command-offset-ownership).
+[manual offset contract](../../docs/contracts/001-kafka-contracts.md#python-command-offset-ownership).
 Startup preserves queued records; failed handling/status publication leaves the
 command uncommitted. Shared supervision retries the complete cleaned-up session
 with 5–60 second backoff; `/health` returns 503 before readiness/during recovery.
@@ -71,7 +71,7 @@ Symbol classification warnings now emit SUCCESS with logged and persisted
 
 - Consumes stock-price and symbol sync Kafka jobs.
 - Fetches the VSDC directory and transfer table on a
-  [listing sync request](../../docs/flows/002-stock-sync.md#listing-sync) and
+  [listing sync request](../../docs/architecture/flows/002-stock-sync.md#listing-sync) and
   publishes normalized batches to Platform. The reviewed batch target accepts
   additional evidence such as exchange notices.
 - Fetches market data from configured provider clients.
@@ -107,7 +107,7 @@ Symbol classification warnings now emit SUCCESS with logged and persisted
 
 ## Consumes
 
-See [Kafka contracts](../../docs/data/001-kafka-contracts.md).
+See [Kafka contracts](../../docs/contracts/001-kafka-contracts.md).
 
 | Topic                     | Purpose                       |
 | ------------------------- | ----------------------------- |
@@ -117,7 +117,7 @@ See [Kafka contracts](../../docs/data/001-kafka-contracts.md).
 
 ## Produces
 
-See [Kafka contracts](../../docs/data/001-kafka-contracts.md).
+See [Kafka contracts](../../docs/contracts/001-kafka-contracts.md).
 
 | Topic                   | Purpose                              |
 | ----------------------- | ------------------------------------ |
@@ -127,7 +127,7 @@ See [Kafka contracts](../../docs/data/001-kafka-contracts.md).
 
 ## Storage
 
-Ingestor owns these Parquet datasets. See [Data lake](../../docs/data/002-data-lake.md).
+Ingestor owns these Parquet datasets. See [Data lake](../../docs/contracts/002-data-lake.md).
 
 | Dataset   | Role                                      |
 | --------- | ----------------------------------------- |
@@ -145,8 +145,8 @@ remain warnings, with fetched/persisted counts in result metadata. Platform trea
 the batch as upserts; absent codes are not evidence for automatic deactivation.
 This does not reconstruct symbols already missing from both provider and Parquet.
 
-- [Stock sync](../../docs/flows/002-stock-sync.md)
-- [Job execution](../../docs/flows/001-job-execution.md)
+- [Stock sync](../../docs/architecture/flows/002-stock-sync.md)
+- [Job execution](../../docs/architecture/flows/001-job-execution.md)
 
 ## Run locally and dependency management
 
@@ -220,28 +220,28 @@ The current operation/contracts section above supersedes older manifest-default,
 shadow authority, retired API-policy and increment-status descriptions. Historical
 passes do not certify the present checkout, runtime or deployment.
 
-[PostgreSQL readiness is the active shared default](../../docs/reference/020-i10-postgres-only-cutover.md).
+[PostgreSQL readiness is the active shared default](../../docs/references/020-i10-postgres-only-cutover.md).
 Configure its authenticated private API; missing proof/bytes must wait or fail
 without JSON fallback. Retirement of global discovery does not make unregistered
 historical dates READY or change provider/enrollment/publication semantics.
 
-New enrolled EOD commands use [one terminal completion](../../docs/reference/018-i10-worker-completion.md)
+New enrolled EOD commands use [one terminal completion](../../docs/references/018-i10-worker-completion.md)
 after validated writes. Errors have no output evidence; old commands keep two messages.
 
-I10 [versioned EOD commands](../../docs/reference/017-i10-versioned-storage.md) read
+I10 [versioned EOD commands](../../docs/references/017-i10-versioned-storage.md) read
 existing EOD from the claim-frozen accepted base before deciding reuse/refresh.
 PUT captures/read-validates its immutable backend version before registration.
 Workers require externally configured bucket versioning; they never enable it.
 
 Atomic SYNC_SYMBOLS accepts current Saturday/Sunday snapshots, matching Platform
 projection for historical backfills. This exception does not permit weekend EOD
-work or weaken identity validation. See [the correction and retry boundary](../../docs/reference/009-indicators-backfill.md#current-symbols-snapshots-on-weekends---2026-11-07).
+work or weaken identity validation. See [the correction and retry boundary](../../docs/references/009-indicators-backfill.md#current-symbols-snapshots-on-weekends---2026-11-07).
 
 The Kafka router ACKs a RUNNING worker receipt before entering a job handler.
 Receipt failure prevents provider work and command offset advancement; terminal
-output/status ordering remains unchanged. See [paired lifecycle behavior](../../docs/reference/009-indicators-backfill.md#request-settlement-and-worker-receipt---2026-11-06).
+output/status ordering remains unchanged. See [paired lifecycle behavior](../../docs/references/009-indicators-backfill.md#request-settlement-and-worker-receipt---2026-11-06).
 
-[Indicators backfill](../../docs/reference/013-backfill-attempt-and-data-policy.md)
+[Indicators backfill](../../docs/references/013-backfill-attempt-and-data-policy.md)
 attaches explicit PREFER_EXISTING/REFRESH data policy. Default/rerun reuses actual
 covered Parquet day rows or fetches missing days. Force always fetches provider
 data; missing provider-day output fails without falling back to old rows. Queued
@@ -253,20 +253,20 @@ Parquet, with row-scoped versions and frozen work-proof input reads. Other days 
 symbols in the same file are independent; whole-file snapshots are not required
 for new enrollment. Query executes validated READY rows from the checked buffer.
 Deploy matched Platform/shared Python adapters; defaults remain manifest/off.
-See [current scope and gates](../../docs/reference/007-p14-i10-work-identity.md).
+See [current scope and gates](../../docs/references/007-p14-i10-work-identity.md).
 
 Owner identity revision (2026-11-03): enrolled work READY and direct upstream
 approvals use canonical atomicWorkId (type/key/day/parameters), with attempt and
 output version kept separate. Partition pointers remain physical/catalog projections;
 they cannot substitute for work identity. Consolidated V19 and the private work lookup
-are documented in the [current identity handoff](../../docs/reference/007-p14-i10-work-identity.md). I10 remains in_progress;
+are documented in the [current identity handoff](../../docs/references/007-p14-i10-work-identity.md). I10 remains in_progress;
 old source/checkpoint statements below are historical for this revised scope.
 
-I10 READY integration (2026-11-02): **in_progress; local checks recorded, release gate unresolved**. [Current source, baseline decision and release gates](../../docs/reference/006-p14-i10-ready-integration.md). Enrollment/worker registration, PostgreSQL READY/provider/readers, fenced baseline backfill and shadow/reconciliation now have opt-in source. Exact-date admission defers missing inputs; failed attempts remain terminal. Runtime remains manifest-authoritative by default; no flags/deployment or retained migrations were activated. Durable worker recovery, tracing and P12 remain deferred.
+I10 READY integration (2026-11-02): **in_progress; local checks recorded, release gate unresolved**. [Current source, baseline decision and release gates](../../docs/references/006-p14-i10-ready-integration.md). Enrollment/worker registration, PostgreSQL READY/provider/readers, fenced baseline backfill and shadow/reconciliation now have opt-in source. Exact-date admission defers missing inputs; failed attempts remain terminal. Runtime remains manifest-authoritative by default; no flags/deployment or retained migrations were activated. Durable worker recovery, tracing and P12 remain deferred.
 
-I10 checkpoint (2026-11-01): `in_progress`; [shadow registration source and remaining gates](../../docs/reference/004-p14-i10-registration-checkpoint.md). Source is unverified, consumer disabled by default, worker handlers not connected. Manifest READY remains authoritative; no watchdog/cutover/tracing activation. Earlier pending statements describe the pre-implementation baseline.
+I10 checkpoint (2026-11-01): `in_progress`; [shadow registration source and remaining gates](../../docs/references/004-p14-i10-registration-checkpoint.md). Source is unverified, consumer disabled by default, worker handlers not connected. Manifest READY remains authoritative; no watchdog/cutover/tracing activation. Earlier pending statements describe the pre-implementation baseline.
 
-Main-source reconciliation (2026-11-01, `4cc0011`): [commit/source mapping and remaining gates](../../docs/reference/003-p14-main-source-reconciliation.md). I10 remains planned/pending; I11 has no confirmed registry/plan scope on this baseline. Existing diagnostics do not implement PostgreSQL readiness, a watchdog or tracing.
+Main-source reconciliation (2026-11-01, `4cc0011`): [commit/source mapping and remaining gates](../../docs/references/003-p14-main-source-reconciliation.md). I10 remains planned/pending; I11 has no confirmed registry/plan scope on this baseline. Existing diagnostics do not implement PostgreSQL readiness, a watchdog or tracing.
 
 Current local acceptance (2026-11-01): **P14-I8 and P14-I9 completed**.
 See [source-bound checks, coverage and rollout rehearsal](../../database/diagnostics/p14/v2/i8-i9-closure-20261101.md).
@@ -291,8 +291,8 @@ existing V1 paths and I8 wire/worker semantics remain. New read-only authenticat
 work diagnostics are additive; writer and broader output/version exclusion remain
 deferred. Prior indicator approval/byte-binding evidence remains historical.
 No verification ran for this continuation; defaults remain unactivated. See
-[full contract, impact and review handoff](../../docs/plans/030-static-graph-dispatch-planner.md#i9-full-source-delivery-and-review-handoff--2026-10-30).
+[full contract, impact and review handoff](../../docs/plans/DAG-dispatch-and-listings/design.md#i9-full-source-delivery-and-review-handoff--2026-10-30).
 
 Planned P14 handoff — 2026-10-29: Pending I8 covers supported per-job atomic scope and dated-provider semantics. SYNC_SYMBOLS remains exchange-scoped; exact historical capability cannot be inferred from recent-record fetches. I9 keeps source/config/offset compatibility during consolidation.
 This note changes no implementation, configuration, preparation flag or existing
-runtime contract. See [current scope](../../docs/plans/030-static-graph-dispatch-planner.md#current-i8i9-handoff--2026-10-29).
+runtime contract. See [current scope](../../docs/plans/DAG-dispatch-and-listings/design.md#current-i8i9-handoff--2026-10-29).

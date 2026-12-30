@@ -3,7 +3,7 @@
 ## Status
 
 Proposed — 2026-12-11. Owner review required. Not an accepted decision,
-scheduled increment or runtime authorization. See [Plan 031](../plans/031-market-waves-and-technical-setups.md).
+scheduled increment or runtime authorization. See [Plan 031](../plans/MSI-market-structure/README.md).
 
 ## Context
 

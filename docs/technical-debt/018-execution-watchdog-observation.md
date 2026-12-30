@@ -67,7 +67,7 @@ deleting still-referenced bytes. This note authorizes no retries, garbage collec
 new statuses, tracing rollout or watchdog activation. Existing I10 completion/READY
 and coordinated-cutover acceptance requirements remain unchanged.
 
-Evidence: [completion ordering](../reference/018-i10-worker-completion.md#ordering-and-transaction),
+Evidence: [completion ordering](../references/018-i10-worker-completion.md#ordering-and-transaction),
 [worker publication](../../libs/py-common/py_common/messaging/output_publication.py),
 [transactional completion](../../apps/core/src/main/java/com/omni/platform/modules/scheduler/metadata/WorkerCompletionStore.java).
 Documentation-only recording; no tests or runtime changes were performed.
@@ -113,9 +113,9 @@ need no policy/schema update: completion validation, physical ownership and all
 message/read contracts are unchanged. Existing tests and failed late-recovery
 evidence are retained; no check manifest is weakened or asserted passing.
 
-References: [Plan 030](../plans/030-static-graph-dispatch-planner.md),
-[completion protocol](../reference/018-i10-worker-completion.md),
-[rollout](../deployment/004-job-run-admission-rollout.md),
+References: [Plan 030](../plans/DAG-dispatch-and-listings/README.md),
+[completion protocol](../references/018-i10-worker-completion.md),
+[rollout](../operations/004-job-run-admission-rollout.md),
 [watchdog source](../../apps/core/src/main/java/com/omni/platform/modules/scheduler/metadata/ExecutionTimeoutWatchdog.java),
 [TD-009](009-python-kafka-worker-throughput-and-offset-safety.md),
 [TD-010](010-kafka-poison-record-and-dead-letter-policy.md).

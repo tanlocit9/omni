@@ -166,6 +166,10 @@ Interpret the result conservatively:
 
 After `PASS`, authorized finalization sends the recorded gate, impact matrix
 and remaining decisions to the [synchronization workflow](../manage-plans/SKILL.md#workflow).
+Record applicable acceptance evidence with the owning plan. Change its increment
+metadata only when the applicable completion gates and authority permit it, then
+regenerate the registry. A proposed checkpoint stays outside the execution queue
+until scheduling is separately approved.
 Consume its post-edit change detection and static audit for the same final diff.
 Verification alone stops before synchronization. Reassess affected checks if the diff changes.
 A missing, inconclusive, or failing audit

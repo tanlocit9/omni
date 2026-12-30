@@ -14,7 +14,7 @@ No process, schedule, catch-up scan or deployment is activated by this record.
 
 ## Two deferred slices
 
-November 20: [physical baseline maintenance](../reference/020-i10-postgres-only-cutover.md#november-20-full-physical-baseline-maintenance)
+November 20: [physical baseline maintenance](../references/020-i10-postgres-only-cutover.md#november-20-full-physical-baseline-maintenance)
 verified all 2,748 existing EOD/Indicators/Signals containers. The remaining-56
 count is historical. This resolves pinning for that inventory, while fleet recovery
 and periodic activation below remain deferred and have not passed by implication.
@@ -35,7 +35,7 @@ and periodic activation below remain deferred and have not passed by implication
   READY-last. API/proof/bytes failure remains fail-closed without JSON fallback.
 - Existing files touched by strict VERSIONED reads/writes need their verified
   physical baseline or an already accepted version. Review the
-  [56-partition checklist](../reference/020-i10-postgres-only-cutover.md#remaining-56-partitions---bounded-work-checklist).
+  [56-partition checklist](../references/020-i10-postgres-only-cutover.md#remaining-56-partitions---bounded-work-checklist).
   Deferring fleet qualification does not waive output ownership or stale-writer safety.
 - Drain/stop owned workers cleanly and preserve backups, registrations, heads,
   history and all referenced versions. Per-scope accepted-byte recovery evidence
@@ -71,7 +71,7 @@ commands and record actual evidence before marking either slice complete.
   [TD-010](010-kafka-poison-record-and-dead-letter-policy.md) retain offset and
   poison-record safety scope. [TD-017](017-manual-request-rejection-audit.md)
   retains the operator-trigger deferral.
-- [Current retained evidence](../reference/020-i10-postgres-only-cutover.md#november-18-retained-signals-and-readerrepair-checkpoint)
+- [Current retained evidence](../references/020-i10-postgres-only-cutover.md#november-18-retained-signals-and-readerrepair-checkpoint)
   includes the finite Signals/readers/repair gate PASS 3/3, 59/59 read-only parity
   and three pinned partitions. These dated results are not new runs for this debt.
 

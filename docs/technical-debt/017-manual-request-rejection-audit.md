@@ -15,7 +15,7 @@ November 18 owner amendment: the bounded goals API additionally accepts
 SYNC_SYMBOLS as one configured exchange's current snapshot. It uses normal graph
 admission/claims/outbox, rejects historical/sector/symbol scope and does not restore
 generic trigger routes or standalone request audit. See the
-[Symbols goal contract](../reference/009-indicators-backfill.md#current-symbols-snapshot-goal---november-18).
+[Symbols goal contract](../references/009-indicators-backfill.md#current-symbols-snapshot-goal---november-18).
 
 November 15 owner amendment: the obsolete POST
 `/api/v1/jobs/definitions/{definitionId}/triggers` stub is removed (authenticated
@@ -46,7 +46,7 @@ Source: [historical V8](../../database/migrations/V8__create_manual_job_triggers
 ## Accepted Current-Phase Boundary
 
 Owner exception (2026-11-05): the new [Indicators-only sector/date backfill
-API](../reference/009-indicators-backfill.md) accepts durable BACKFILL graph
+API](../references/009-indicators-backfill.md) accepts durable BACKFILL graph
 requests behind existing operator authentication. This bounded request does not
 restore generic trigger/poll routes, metadata buttons, or standalone rejected
 request audit. The legacy audit route remains 410; the obsolete trigger POST has
@@ -69,7 +69,7 @@ been removed as recorded above. This debt remains deferred.
   table is later dropped. Preserve applied migration checksums and document rollout.
 
 Owner acceptance supersedes the earlier I3.d proposal to expand JobRun's request
-lifecycle as a prerequisite. [Plan 030](../plans/030-static-graph-dispatch-planner.md)
+lifecycle as a prerequisite. [Plan 030](../plans/DAG-dispatch-and-listings/README.md)
 owns the current implementation/rollout boundary. Preparation stays false until
 I4 admission safety is proved; this audit debt does not authorize activation.
 

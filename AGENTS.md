@@ -120,7 +120,7 @@ Read `node_modules/@nx/<plugin>/PLUGIN.md` when relevant and present.
 
 - Use [canonical protobuf](libs/contracts/proto). Keep generated files tool-owned,
   preserve field numbers, and reserve removed numbers and names. Review producers,
-  consumers, schemas/config, tests, and [Kafka contracts](docs/data/001-kafka-contracts.md)
+  consumers, schemas/config, tests, and [Kafka contracts](docs/contracts/001-kafka-contracts.md)
   together. Send logical dataset references in Kafka and build storage paths from
   [s3-paths.yaml](configs/shared/s3-paths.yaml).
 - Write and validate Parquet before committing work proofs and eligible READY.
@@ -128,7 +128,7 @@ Read `node_modules/@nx/<plugin>/PLUGIN.md` when relevant and present.
   authoritative metadata and exact `dataVersion` lineage. `dependsOnDatasets`
   governs readiness/currentness and `dependsOnJobs` provides traceability. Wait
   or defer dispatch for missing or stale inputs regardless of cron gaps.
-- Apply [PostgreSQL-only readiness](docs/reference/020-i10-postgres-only-cutover.md).
+- Apply [PostgreSQL-only readiness](docs/references/020-i10-postgres-only-cutover.md).
   Runtime factories reject legacy/shadow selection and a disabled PostgreSQL
   reader. Missing proof, API, or bytes must fail or wait. Keep retired JSON manifests
   out of active reads and publication. Use [ADR-008](docs/adr/008-postgres-output-readiness.md)
@@ -139,7 +139,7 @@ Read `node_modules/@nx/<plugin>/PLUGIN.md` when relevant and present.
   `atomicWorkId` with day, parameters, frozen upstream attempts, and approved
   versions. Partition identity, registration, and snapshot acceptance cannot
   establish READY. Whole-file snapshots are optional for enrollment and missing
-  exact-date EOD cannot establish no-trade. See the [identity handoff](docs/reference/007-p14-i10-work-identity.md)
+  exact-date EOD cannot establish no-trade. See the [identity handoff](docs/references/007-p14-i10-work-identity.md)
   for NULL-provenance baselines, unresolved gates, and deferred worker recovery
   and tracing.
 
@@ -166,10 +166,16 @@ Read `node_modules/@nx/<plugin>/PLUGIN.md` when relevant and present.
   retained operation. Keep migration lifecycle separate from increment status.
 
 - Follow the [plan standard](docs/governance/001-implementation-plan-standard.md).
-  For approved plan decisions and architecture, contract, workflow, or tooling
-  changes, use [manage-plans](.agents/skills/manage-plans/SKILL.md)
-  to synchronize the registry, numbered plan, root release notes, all affected
-  canonical docs, and agent guidance. Record reasons for reviewed areas needing no update.
+  Find priorities in the [roadmap](docs/ROADMAP.md) and resolve plan keys through the
+  [catalog](docs/plans/README.md). Keep unapproved ideas in the [backlog](docs/BACKLOG.md).
+- Edit scheduled metadata in the owning plan's `increments.md` and run
+  `nx run omni:roadmap` to regenerate the [registry](docs/plans/registry.md).
+  `nx run omni:roadmap-check` validates the generated view.
+- Use [manage-plans](.agents/skills/manage-plans/SKILL.md) to synchronize approved
+  changes across the owning plan, affected canonical docs and agent guidance.
+  Put applicable evidence with the plan. Use [ReleaseNotes.md](ReleaseNotes.md)
+  for delivered changes and operator actions. Record concrete reasons for
+  reviewed areas needing no update.
 - After docs edits, run graph change detection and complete the static audit in
   that skill. Resolve missing, inconclusive, or failed audits before claiming
   documentation sync or increment completion.

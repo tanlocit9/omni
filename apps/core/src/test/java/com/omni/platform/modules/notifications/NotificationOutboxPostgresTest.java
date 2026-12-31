@@ -140,6 +140,22 @@ class NotificationOutboxPostgresTest {
     }
 
     @Test
+    void retryWaitsForEligibilityAndFencesThePreviousOwner() {
+        service.enqueue(request("provider-backoff"), NOW);
+        Duration lease = Duration.ofMinutes(1);
+        var first = service.claimPending(NOW, "node-a", lease, 1).getFirst();
+        Instant retryAt = NOW.plusSeconds(45);
+        assertThat(service.scheduleRetry(first, retryAt, "telegram_http_429")).isTrue();
+        assertThat(service.claimPending(retryAt.minusSeconds(1), "node-b", lease, 1)).isEmpty();
+        var second = service.claimPending(retryAt, "node-b", lease, 1).getFirst();
+        assertThat(second.messageId()).isEqualTo(first.messageId());
+        assertThat(second.attempts()).isEqualTo(2);
+        assertThat(service.scheduleRetry(first, retryAt.plusSeconds(1), "stale")).isFalse();
+        assertThat(service.markDelivered(second, retryAt)).isTrue();
+        assertThat(service.claimPending(retryAt.plus(lease), "node-a", lease, 1)).isEmpty();
+    }
+
+    @Test
     void providerPermitIsDistributedAndReopensAtPersistedBoundary() {
         Duration interval = Duration.ofSeconds(2);
 

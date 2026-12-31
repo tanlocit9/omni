@@ -1,6 +1,7 @@
 package com.omni.platform.modules.notifications.templates;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Instant;
 import java.util.List;
@@ -21,6 +22,74 @@ import com.omni.platform.modules.notifications.events.SignalDigestItem;
 import com.omni.platform.modules.notifications.events.SignalDigestNotificationEvent;
 
 class NotificationTemplateTest {
+
+    @Test
+    void rejectsEmptyDigestsAndPreservesPageIdentityAndTimestamp() {
+        var template = new SignalNotificationTemplate();
+        var parent = UUID.randomUUID();
+        var empty =
+                new SignalDigestNotificationEvent(parent, "Test", "trend", "1d", 0, 0, null, null);
+        assertThatThrownBy(() -> template.pages(empty))
+                .isInstanceOf(IllegalArgumentException.class);
+        var time = Instant.parse("2026-12-31T00:00:00Z");
+        var items =
+                java.util.stream.IntStream.range(0, 21)
+                        .mapToObj(
+                                i ->
+                                        new SignalDigestItem(
+                                                "HOSE-" + i,
+                                                null,
+                                                "BUY",
+                                                null,
+                                                null,
+                                                "trend",
+                                                "1d",
+                                                null,
+                                                List.of()))
+                        .toList();
+        for (Object value : List.of(time, time.toString(), "invalid")) {
+            var event =
+                    new SignalDigestNotificationEvent(
+                            parent,
+                            "Test",
+                            "trend",
+                            "1d",
+                            21,
+                            21,
+                            items,
+                            Map.of("createdAt", value));
+            var pages = template.pages(event);
+            assertThat(pages)
+                    .hasSize(21)
+                    .extracting(page -> page.deduplicationKey())
+                    .doesNotHaveDuplicates();
+            var last = (SignalDigestContent) pages.getLast().structuredContent();
+            assertThat(last.pageNumber()).isEqualTo(21);
+            assertThat(last.createdAt()).isEqualTo("invalid".equals(value) ? null : time);
+        }
+    }
+
+    @Test
+    void missingSignalValuesRemainUnavailable() {
+        var event =
+                new SignalChangedNotificationEvent(
+                        UUID.randomUUID(),
+                        UUID.randomUUID(),
+                        "HOSE-AAA",
+                        null,
+                        "BUY",
+                        null,
+                        null,
+                        List.of(),
+                        " ",
+                        "trend",
+                        "1d",
+                        Instant.EPOCH,
+                        Map.of(),
+                        null);
+        var request = new SignalChangedNotificationTemplate().render(event);
+        assertThat(request.message()).contains("BASELINE -> BUY @ n/a", "score=n/a");
+    }
 
     @Test
     void operationalTemplateRendersOperationalRequestAndCopiesMetadata() {

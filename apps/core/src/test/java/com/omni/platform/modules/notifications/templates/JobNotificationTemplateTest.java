@@ -18,6 +18,19 @@ class JobNotificationTemplateTest {
     private final JobNotificationTemplate template = new JobNotificationTemplate();
 
     @Test
+    void fallsBackToStableIdentitiesWhenJobOrTitleIsMissing() {
+        var history = execution(" ", null);
+        var jobId = history.getJob().getId();
+        assertThat(template.standaloneSucceeded(history).title()).endsWith(jobId.toString());
+        history.getJob().setTitle(null);
+        assertThat(template.standaloneFailed(history).message()).isEqualTo("Job failed");
+        history.setJob(null);
+        var orphan = template.standaloneSucceeded(history);
+        assertThat(orphan.title()).endsWith(history.getId().toString());
+        assertThat(orphan.metadata()).doesNotContainKeys("jobDefinitionId", "source", "jobType");
+    }
+
+    @Test
     void standaloneSucceededBuildsInfoEvent() {
         JobExecutionHistory execution = execution("Sync symbols", null);
         execution.setRecordsSynced(12);

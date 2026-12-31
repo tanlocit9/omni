@@ -1,5 +1,6 @@
 package com.omni.platform.modules.notifications;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -34,6 +35,20 @@ import com.omni.platform.modules.notifications.services.TelegramTransport.Outcom
 import io.micrometer.core.instrument.Timer;
 
 class NotificationOutboxDispatcherTest {
+    @Test
+    void invalidOutboxLimitsCannotDisableLeaseAndRetryBounds() {
+        var defaults = new NotificationOutboxProperties(null, null, 0, null);
+        assertThat(defaults.resolvedFixedDelay()).isEqualTo(Duration.ofSeconds(5));
+        assertThat(defaults.resolvedMaxAttempts()).isEqualTo(8);
+        assertThat(defaults.resolvedClaim().resolvedBatchSize()).isEqualTo(10);
+        assertThat(defaults.resolvedRetry().resolvedMaxDelay()).isEqualTo(Duration.ofMinutes(15));
+        var invalid = new NotificationOutboxProperties.Claim(Duration.ZERO, -1);
+        assertThat(invalid.resolvedLeaseDuration()).isEqualTo(Duration.ofMinutes(2));
+        assertThat(invalid.resolvedBatchSize()).isEqualTo(10);
+        var retry = new NotificationOutboxProperties.Retry(Duration.ofSeconds(-1), Duration.ZERO);
+        assertThat(retry.resolvedInitialDelay()).isEqualTo(Duration.ofSeconds(5));
+        assertThat(retry.resolvedMaxDelay()).isEqualTo(Duration.ofMinutes(15));
+    }
 
     private static final Instant NOW = Instant.parse("2026-09-27T00:00:00Z");
     private static final Duration RATE_LIMIT = Duration.ofMillis(200);

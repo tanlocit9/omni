@@ -43,33 +43,37 @@ class HistoricalEodPreviewTest {
 
     @Test
     void selectsTheVenueForEachDayWithoutCatalogMembership() {
+        var from = LAST_HNX.minusDays(1);
+        var to = FIRST_HOSE.plusDays(1);
+        when(listings.resolve(security, from, REVISION)).thenReturn(listed("HNX", from));
         when(listings.resolve(security, LAST_HNX, REVISION)).thenReturn(listed("HNX", LAST_HNX));
         when(listings.resolve(security, SUSPENDED, REVISION))
                 .thenReturn(new ConfirmedNoTrade(evidence, REVISION));
         when(listings.resolve(security, FIRST_HOSE, REVISION))
                 .thenReturn(listed("HOSE", FIRST_HOSE));
+        when(listings.resolve(security, to, REVISION)).thenReturn(listed("HOSE", to));
 
-        var result =
-                preview.preview(definition, security, REVISION, LAST_HNX, FIRST_HOSE, ACCEPTED_AT);
+        var result = preview.preview(definition, security, REVISION, from, to, ACCEPTED_AT);
         assertThat(result.status()).isEqualTo(HistoricalEodPreview.Status.CANDIDATES);
-        assertThat(result.days()).hasSize(3);
+        assertThat(result.days()).hasSize(5);
+        assertThat(result.candidates())
+                .extracting(ExpandedJobMessage::businessDate)
+                .containsExactly(from, LAST_HNX, FIRST_HOSE, to);
+        assertThat(result.candidates())
+                .extracting(ExpandedJobMessage::atomicWorkId)
+                .doesNotContainNull()
+                .doesNotHaveDuplicates();
         assertThat(result.candidates())
                 .extracting(ExpandedJobMessage::workKey)
-                .containsExactly("HNX-ZXT", "HOSE-ZXT");
-        var hose = result.candidates().getLast();
+                .containsExactly("HNX-ZXT", "HNX-ZXT", "HOSE-ZXT", "HOSE-ZXT");
+        var hose = result.candidates().get(2);
         assertThat(hose.businessDate()).isEqualTo(FIRST_HOSE);
         assertThat(((SymbolJobMessage) hose.command()).fromOffset())
                 .isEqualTo(Instant.parse("2026-11-25T17:00:00Z"));
         assertThat(((SymbolJobMessage) hose.command()).toOffset())
                 .isEqualTo(Instant.parse("2026-11-26T16:59:59Z"));
         assertThat(
-                        preview.preview(
-                                        definition,
-                                        security,
-                                        REVISION,
-                                        LAST_HNX,
-                                        FIRST_HOSE,
-                                        ACCEPTED_AT)
+                        preview.preview(definition, security, REVISION, from, to, ACCEPTED_AT)
                                 .candidates())
                 .extracting(ExpandedJobMessage::atomicWorkId)
                 .containsExactlyElementsOf(

@@ -377,6 +377,72 @@ async def test_query_cache_checks_current_binding_and_scopes_hits_by_actor(tmp_p
 
 
 @pytest.mark.asyncio
+async def test_cache_rechecks_ready_and_bypasses_mutable_inputs(tmp_path):
+    from time import perf_counter
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock, Mock
+
+    import pandas as pd
+    from py_common.storage.parquet import ParquetCodec
+
+    from app.storage import DatasetResolver
+
+    payload = ParquetCodec.encode(pd.DataFrame({"code": ["VCB"]}))
+    storage = AsyncMock()
+    storage.read_bound_dataframe.side_effect = lambda *_: ParquetCodec.decode(payload)
+    manifest = SimpleNamespace(
+        **vars(_dataset(tmp_path, len(payload)).manifest),
+        canonicalPath="eod.parquet",
+        storageVersionId="v1",
+        workProofs=[],
+        workScope=None,
+    )
+    reader = AsyncMock()
+    reader.read.return_value = SimpleNamespace(resolve=lambda *_: manifest)
+    stat = Mock(return_value="v1")
+    resolver = DatasetResolver(
+        reader, QueryServiceSettings(query_storage_scheme="s3"), storage, stat
+    )
+    # Execute the bound frame in DuckDB without configuring an external endpoint.
+    settings = _settings(tmp_path)
+    manager = QueryManager(
+        resolver, DuckDBExecutor(settings), settings, CollectingAuditSink()
+    )
+
+    async def run(exchange="hose", expected=QueryState.SUCCEEDED):
+        ref = DatasetRef(dataset="eod", partition={"exchange": exchange})
+        request = QueryRequest(sql="SELECT code FROM eod", datasets=[ref])
+        start = perf_counter()
+        record = await manager.submit(request, "owner")
+        await _wait_for_state(manager, record.query_id, expected)
+        if expected == QueryState.SUCCEEDED:
+            assert manager.result(record.query_id)[1].rows == [{"code": "VCB"}]
+        return (perf_counter() - start) * 1000
+
+    await manager.start()
+    try:
+        cold = await run()
+        warm = [await run() for _ in range(5)]
+        print(f"Query fixture ms cold={cold:.2f} warm={warm}")
+        assert storage.read_bound_dataframe.await_count == 1
+        assert stat.call_count == 5
+        stat.assert_called_with("eod.parquet", "v1")
+        manifest.status = "PENDING"
+        await run(expected=QueryState.FAILED)
+        assert storage.read_bound_dataframe.await_count == 1
+        manifest.status = "READY"
+        await run("hnx")
+        assert storage.read_bound_dataframe.await_count == 2
+        manifest.storageVersionId = None
+        await run()
+        await run()
+        assert storage.read_bound_dataframe.await_count == 4
+        assert reader.read.await_count == 10
+    finally:
+        await manager.stop()
+
+
+@pytest.mark.asyncio
 async def test_query_lifecycle_rejects_pending_results_and_cancel_is_idempotent(
     tmp_path,
 ):

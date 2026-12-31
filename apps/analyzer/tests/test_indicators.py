@@ -324,6 +324,128 @@ async def test_indicator_day_replay_matches_causal_columns_of_full_history(cutof
     assert full["ichimoku_chikou"] == frame["ad_close"].iloc[cutoff + 26]
 
 
+@pytest.mark.parametrize(
+    "rows", [13, 14, 15, 19, 20, 25, 26, 33, 34, 49, 50, 51, 52, 77, 78]
+)
+def test_replay_warmup_on_unit_slope(rows):
+    row = calculate_supported_indicators(
+        _eod_frame(rows),
+        "ad_close",
+        _job_payload()["indicators"],
+        _indicator_settings().scheduler,
+    ).iloc[-1]
+    # Linear prices make the EMA spread constant and every daily gain positive.
+    # Ichimoku requires a 52-row input before the library returns any lines.
+    expected = {
+        "ma20": (20, rows - 9.5),
+        "ma50": (50, rows - 24.5),
+        # The pinned RMA seeds at index 13, skipping the initial null diff.
+        "rsi14": (14, 100),
+        "macd": (26, 7),
+        "macd_signal": (34, 7),
+        "macd_hist": (34, 0),
+        "ichimoku_tenkan": (52, rows - 4),
+        "ichimoku_kijun": (52, rows - 12.5),
+        "ichimoku_span_a": (52, rows - 26 - 8.25),
+        "ichimoku_span_b": (78, rows - 26 - 25.5),
+    }
+    for column, (first, value) in expected.items():
+        if rows < first:
+            assert pd.isna(row[column]), column
+        else:
+            assert row[column] == pytest.approx(value, abs=1e-12), column
+    assert pd.isna(row["ichimoku_chikou"])
+
+
+@pytest.mark.parametrize("same_symbol", [False, True])
+def test_pinned_parquet_replay_cohorts(same_symbol):
+    """Compare independent daily files and repeated rewrites on disposable bytes."""
+    from hashlib import sha256
+    from time import perf_counter
+
+    from py_common.storage.atomic_work import cutoff_frame, day_rows
+    from py_common.storage.parquet import ParquetCodec
+
+    scheduler = _indicator_settings().scheduler
+    indicators = _job_payload()["indicators"]
+    cutoffs = [13, 14, 19, 20, 25, 26, 33, 34, 49, 50, 51, 52, 77, 78, 91, 120]
+    inputs = {}
+    outputs = {}
+    times = []
+    compute = []
+    read_bytes = written_bytes = written_rows = read_rows = 0
+    sessions = pd.bdate_range("2026-01-01", periods=120)
+    for index in range(1 if same_symbol else len(cutoffs)):
+        data = _eod_frame(120)
+        data["date"] = sessions
+        for column in ["ad_open", "ad_high", "ad_low", "ad_close"]:
+            data[column] += (data.index % 7) * 3 + index
+        inputs[index] = ParquetCodec.encode(data)
+    versions = {
+        key: "sha256:" + sha256(payload).hexdigest() for key, payload in inputs.items()
+    }
+    for index, cutoff in enumerate(cutoffs):
+        key = 0 if same_symbol else index
+        start = perf_counter()
+        frame = ParquetCodec.decode(inputs[key])
+        read_rows += len(frame)
+        read_bytes += len(inputs[key])
+        day = sessions[cutoff - 1 if same_symbol else -1].date()
+        prefix = cutoff_frame(frame, day, require_day=True)
+        before = perf_counter()
+        result = calculate_supported_indicators(
+            prefix, "ad_close", indicators, scheduler
+        )
+        compute.append((perf_counter() - before) * 1000)
+        row = day_rows(result, day)
+        row["eod_data_version"] = versions[key]
+        if key in outputs:
+            read_bytes += len(outputs[key])
+            history = ParquetCodec.decode(outputs[key])
+            read_rows += len(history)
+            row = pd.concat([history, row], ignore_index=True)
+        outputs[key] = ParquetCodec.encode(row)
+        written_bytes += len(outputs[key])
+        written_rows += len(row)
+        times.append((perf_counter() - start) * 1000)
+    print(
+        f"Replay {same_symbol=} {read_bytes=} {written_bytes=}",
+        f"{read_rows=} {written_rows=}",
+        "elapsed/compute p50,p95 ms",
+        [pd.Series(v).quantile([0.5, 0.95]).tolist() for v in (times, compute)],
+    )
+    if not same_symbol:
+        assert len(outputs) == len(cutoffs)
+        assert written_rows == len(cutoffs)
+        return
+
+    # Offline prototype only. Full history reveals future Chikou and exposes
+    # Ichimoku before the minimum input length of the point-in-time library.
+    full = calculate_supported_indicators(
+        ParquetCodec.decode(inputs[0]), "ad_close", indicators, scheduler
+    )
+    grouped = full.iloc[[n - 1 for n in cutoffs]].reset_index(drop=True)
+    grouped["eod_data_version"] = versions[0]
+    grouped["ichimoku_chikou"] = float("nan")
+    cloud = [c for c in grouped if c.startswith("ichimoku_") and not c.endswith("_at")]
+    grouped.loc[[n < 52 for n in cutoffs], cloud] = float("nan")
+    encoded = ParquetCodec.encode(grouped)
+    print(f"Grouped read={len(inputs[0])} written={len(encoded)} rows={len(grouped)}")
+    assert len(encoded) < written_bytes
+    baseline = ParquetCodec.decode(outputs[0])
+    candidate = ParquetCodec.decode(encoded)
+    assert candidate["date"].tolist() == baseline["date"].tolist()
+    assert candidate["eod_data_version"].equals(baseline["eod_data_version"])
+    for column in candidate.columns:
+        if column not in {"date", "eod_data_version"} and not column.endswith("_at"):
+            pd.testing.assert_series_equal(
+                candidate[column].astype(float),
+                baseline[column].astype(float),
+                rtol=1e-12,
+                atol=1e-12,
+            )
+
+
 @pytest.mark.anyio
 async def test_indicator_replay_rejects_missing_exact_business_date():
     handler, storage, _ = _indicator_handler()

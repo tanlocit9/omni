@@ -105,6 +105,60 @@ class ListingObservationMapperTest {
         assertThat(inactive.facts()).isEmpty();
     }
 
+    @Test
+    void exchangeNoticeReplaysOnlyExplicitDatesAndDeduplicatesInterruptions() {
+        String fields =
+                """
+                "fromExchange":"HNX","toExchange":"HOSE",
+                "lastSessionOn":"2026-11-23","firstSessionOn":"2026-11-27",
+                "noTradeDates":[%s]
+                """;
+        String dates = "\"2026-11-26\",\"2026-11-24\",\"2026-11-24\"";
+        String normalized = "\"2026-11-24\",\"2026-11-26\"";
+        var event =
+                mapper.toEvent(
+                        json.readValue(
+                                record("EXCHANGE_NOTICE", fields.formatted(dates)),
+                                Observation.class));
+        var replay =
+                mapper.toEvent(
+                        json.readValue(
+                                record("EXCHANGE_NOTICE", fields.formatted(normalized)),
+                                Observation.class));
+
+        assertThat(replay).isEqualTo(event);
+        var facts = event.facts();
+        assertThat(facts).hasSize(4);
+        assertThat(facts.get(0).exchange()).isEqualTo("HNX");
+        assertThat(facts.get(1).exchange()).isEqualTo("HOSE");
+        assertThat(facts.get(0).listingId()).isNotNull().isNotEqualTo(facts.get(1).listingId());
+        assertThat(facts.get(1).listingId()).isNotNull();
+        assertThat(facts.get(2).listingId()).isNull();
+        assertThat(facts.get(3).listingId()).isNull();
+        assertThat(facts)
+                .extracting(fact -> fact.startsOn().getDayOfMonth())
+                .containsExactly(23, 27, 24, 26);
+        assertThat(facts)
+                .allSatisfy(
+                        fact ->
+                                assertThat(fact.endsBefore())
+                                        .isEqualTo(fact.startsOn().plusDays(1)));
+    }
+
+    @Test
+    void ambiguousVenueIdentityRejectsAnActiveDirectoryObservation() {
+        UUID security = UUID.randomUUID();
+        when(jdbc.queryForList(anyString(), eq(UUID.class), eq("VN000000KFX1")))
+                .thenReturn(List.of(security));
+        when(jdbc.queryForList(anyString(), eq(UUID.class), eq(security), eq("HOSE"), eq("KFX")))
+                .thenReturn(List.of(UUID.randomUUID(), UUID.randomUUID()));
+        String fields = "\"exchange\":\"HOSE\",\"observedOn\":\"2026-11-27\",\"status\":\"ACTIVE\"";
+        var observation = json.readValue(record("DIRECTORY", fields), Observation.class);
+        assertThatThrownBy(() -> mapper.toEvent(observation))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Conflicting listing identity");
+    }
+
     private static String record(String kind, String fields) {
         return "{\"kind\":\""
                 + kind

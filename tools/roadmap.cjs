@@ -1,8 +1,10 @@
+const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 
 const catalogPath = 'docs/plans/README.md';
 const registryPath = 'docs/plans/registry.md';
+const cutoverSnapshotPath = 'docs/archive/reviews/legacy-increment-registry.md';
 const catalogColumns = ['key', 'plan', 'owner', 'lifecycle'];
 const incrementColumns = [
   'id',
@@ -415,7 +417,62 @@ function renderRegistry(root) {
   ].join('\n');
 }
 
-function run(root, check) {
+function registryIds(markdown, source) {
+  const matches = markdownTables(markdown, registryColumns, source).filter(
+    (table) => sameColumns(table.columns, registryColumns)
+  );
+  if (matches.length !== 1 || !matches[0].rows.length) {
+    throw new Error(`${source}: expected one nonempty registry table`);
+  }
+  return matches[0].rows.map(({ row, line }) => {
+    const location = `${source}:${line}`;
+    const { id } = checkedRow(row, registryColumns, location);
+    identity(id, location);
+    return id;
+  });
+}
+
+function checkRegistryRetention(root, baseline, current) {
+  if (!/^(?!0{40}$)[0-9a-f]{40}$/.test(baseline)) {
+    throw new Error('--retain-from requires a full nonzero Git commit SHA');
+  }
+  const git = (...args) =>
+    execFileSync('git', args, {
+      cwd: root,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+  let previous;
+  let source;
+  try {
+    git('cat-file', '-e', `${baseline}^{commit}`);
+    if (git('ls-tree', '--name-only', baseline, '--', registryPath).trim()) {
+      source = `${baseline}:${registryPath}`;
+      previous = git('show', source);
+    } else {
+      // The first rollout compares against the frozen pre-cutover table.
+      source = cutoverSnapshotPath;
+      previous = fs.readFileSync(path.join(root, cutoverSnapshotPath), 'utf8');
+    }
+  } catch (error) {
+    throw new Error(
+      `Cannot read registry baseline ${source ?? baseline}: ${error.message}`
+    );
+  }
+  const currentIds = new Set(registryIds(current, registryPath));
+  const missing = registryIds(previous, source).filter(
+    (id) => !currentIds.has(id)
+  );
+  if (missing.length) {
+    throw new Error(
+      `Dropped registered increments: ${missing.join(
+        ', '
+      )}. Preserve their IDs and record superseded work in the owning plans.`
+    );
+  }
+}
+
+function run(root, check, baseline) {
   const expected = renderRegistry(root);
   const output = path.join(root, registryPath);
   const current = fs.existsSync(output)
@@ -426,16 +483,21 @@ function run(root, check) {
       `${registryPath} is missing or stale. Run nx run omni:roadmap.`
     );
   }
+  if (baseline !== undefined) checkRegistryRetention(root, baseline, expected);
   if (!check && current !== expected) fs.writeFileSync(output, expected);
 }
 
 if (require.main === module) {
   try {
     const args = process.argv.slice(2);
-    if (args.length && (args.length !== 1 || args[0] !== '--check')) {
-      throw new Error('Usage: node tools/roadmap.cjs [--check]');
+    const check = args[0] === '--check';
+    const retain = check && args.length === 3 && args[1] === '--retain-from';
+    if (args.length && !(check && args.length === 1) && !retain) {
+      throw new Error(
+        'Usage: node tools/roadmap.cjs [--check [--retain-from <commit>]]'
+      );
     }
-    run(path.resolve(__dirname, '..'), args[0] === '--check');
+    run(path.resolve(__dirname, '..'), check, retain ? args[2] : undefined);
     console.log(
       `${registryPath} ${args.length ? 'is current' : 'is generated'}.`
     );

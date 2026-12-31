@@ -13,8 +13,8 @@ explicit timeouts, including the job inside the reusable Python workflow.
 
 The affected job runs `omni:roadmap-test --configuration=coverage`,
 `omni:roadmap-check` and `omni:docs-links-check` before project selection.
-These checks exercise registry generation and validation, reject stale output
-and check local Markdown paths and anchors. Use `nx run omni:roadmap` to
+These checks exercise registry generation and validation, reject stale output or dropped IDs relative to the immutable CI base and check
+local Markdown paths and anchors. Use `nx run omni:roadmap` to
 regenerate after changing an owning plan.
 
 ## Python runner compatibility - 2026-11-14

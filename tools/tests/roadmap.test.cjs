@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { spawnSync } = require('node:child_process');
+const { execFileSync, spawnSync } = require('node:child_process');
 const test = require('node:test');
 const { renderRegistry, run } = require('../roadmap.cjs');
 
@@ -58,6 +58,44 @@ function record(id, options = {}) {
     sha = 'null',
   } = options;
   return `| ${id} | ${title} | ${status} | ${priority} | ${depends} | ${modules} | ${mode} | ${decision} | ${pr} | ${sha} |`;
+}
+
+function roadmapCommand({ root, write }) {
+  const script = 'tools/roadmap.cjs';
+  write(
+    script,
+    fs.readFileSync(path.join(__dirname, '../roadmap.cjs'), 'utf8')
+  );
+  return (...args) =>
+    spawnSync(process.execPath, [script, ...args], {
+      cwd: root,
+      encoding: 'utf8',
+    });
+}
+
+function commitBaseline(root) {
+  const git = (...args) =>
+    execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
+  git('init', '--quiet');
+  git('-c', 'core.autocrlf=false', 'add', '--', 'docs');
+  git(
+    '-c',
+    'user.name=Roadmap Fixture',
+    '-c',
+    'user.email=roadmap-fixture@example.invalid',
+    '-c',
+    'core.hooksPath=.git/no-hooks',
+    'commit',
+    '--quiet',
+    '--no-gpg-sign',
+    '-m',
+    'Record fixture baseline'
+  );
+  return git('rev-parse', 'HEAD');
+}
+
+function assertExit(result, expected) {
+  assert.equal(result.status, expected, result.error?.message || result.stderr);
 }
 
 test('deterministic registry derives reverse dependencies, progress and graph from scheduled records', (t) => {
@@ -280,17 +318,9 @@ test('check is read-only and generation validates the input before replacing out
 });
 
 test('CLI writes and checks fixtures with exiting failures for stale output and invalid arguments', (t) => {
-  const { root, write, setIncrements } = fixture(t);
-  const script = 'tools/roadmap.cjs';
-  write(
-    script,
-    fs.readFileSync(path.join(__dirname, '../roadmap.cjs'), 'utf8')
-  );
-  const command = (...args) =>
-    spawnSync(process.execPath, [script, ...args], {
-      cwd: root,
-      encoding: 'utf8',
-    });
+  const repo = fixture(t);
+  const { setIncrements } = repo;
+  const command = roadmapCommand(repo);
   assert.match(command('--invalid').stderr, /Usage:/);
   assert.equal(command().status, 0);
   assert.equal(command('--check').status, 0);
@@ -298,4 +328,89 @@ test('CLI writes and checks fixtures with exiting failures for stale output and 
   const stale = command('--check');
   assert.equal(stale.status, 1);
   assert.match(stale.stderr, /stale/);
+});
+
+test('checks committed IDs after regeneration and allows additions or supersession', (t) => {
+  const repo = fixture(t);
+  const command = roadmapCommand(repo);
+  repo.setIncrements(`${incrementHeader}\n${record('MSI-51')}\n`);
+  assertExit(command(), 0);
+  const base = commitBaseline(repo.root);
+
+  repo.setIncrements(
+    [
+      incrementHeader,
+      record('MSI-51', { status: 'superseded' }),
+      record('MSI-52'),
+    ].join('\n')
+  );
+  const stale = command('--check', '--retain-from', base);
+  assertExit(stale, 1);
+  assert.match(stale.stderr, /stale/i);
+  assertExit(command(), 0);
+  assert.doesNotThrow(() => run(repo.root, true, base));
+
+  repo.setIncrements(`${incrementHeader}\n${record('MSI-52')}\n`);
+  assertExit(command(), 0);
+  assertExit(command('--check'), 0);
+  const deletion = command('--check', '--retain-from', base);
+  assertExit(deletion, 1);
+  assert.match(deletion.stderr, /MSI-51/);
+});
+
+test('first cutover retains IDs from the historical table and requires a usable archive', (t) => {
+  const repo = fixture(t);
+  const command = roadmapCommand(repo);
+  const base = commitBaseline(repo.root);
+  const archive = 'docs/archive/reviews/legacy-increment-registry.md';
+  repo.setIncrements(
+    [incrementHeader, record('P1-I0'), record('MSI-52')].join('\n')
+  );
+  assertExit(command(), 0);
+  assert.throws(
+    () => run(repo.root, true, base),
+    /Cannot read registry baseline.*legacy-increment-registry\.md/
+  );
+  repo.write(archive, '# Historical registry\n\nThe table is missing.\n');
+  assert.throws(
+    () => run(repo.root, true, base),
+    /expected one nonempty registry table/
+  );
+
+  const historicalTable = [
+    '| id | title | status | priority | depends_on | blocks | owned_modules | execution_mode | requires_owner_decision | pr | last_verified_commit |',
+    '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
+    '| P1-I0 | Fixture | completed | high | [] | [] | [docs] | autonomous | false | null | null |',
+  ].join('\n');
+  repo.write(archive, `# Historical registry\n\n${historicalTable}\n`);
+  assertExit(command('--check', '--retain-from', base), 0);
+
+  repo.setIncrements(`${incrementHeader}\n${record('MSI-52')}\n`);
+  assertExit(command(), 0);
+  const deletion = command('--check', '--retain-from', base);
+  assertExit(deletion, 1);
+  assert.match(deletion.stderr, /P1-I0/);
+  assert.throws(
+    () => run(repo.root, true, base),
+    /Dropped registered increments: P1-I0/
+  );
+});
+
+test('retention check rejects a ref, the zero object ID and an unknown commit', (t) => {
+  const repo = fixture(t);
+  const command = roadmapCommand(repo);
+  repo.setIncrements(`${incrementHeader}\n${record('MSI-51')}\n`);
+  assertExit(command(), 0);
+  const base = commitBaseline(repo.root);
+  assertExit(command('--check', '--retain-from', base), 0);
+  for (const invalid of ['HEAD', '0'.repeat(40)]) {
+    assert.throws(
+      () => run(repo.root, true, invalid),
+      /requires a full nonzero Git commit SHA/
+    );
+  }
+  assert.throws(
+    () => run(repo.root, true, 'f'.repeat(40)),
+    /Cannot read registry baseline/
+  );
 });

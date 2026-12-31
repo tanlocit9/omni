@@ -44,7 +44,10 @@ global view is derived from `depends_on`.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 
 Run `nx run omni:roadmap` after edits, then `nx run omni:roadmap-check`.
-Use `null` for absent Git evidence. Keep proposal tables outside the scheduled
+CI also passes `--retain-from <base commit SHA>` to the check so that
+regenerating the view cannot hide a removed or renamed ID. During first
+adoption the check uses the frozen pre-cutover registry table. Keep a
+superseded row with its original ID. Use `null` for absent Git evidence. Keep proposal tables outside the scheduled
 metadata and record acceptance and evidence next to the owning plan.
 
 Apply the [delivery identifier convention](001-implementation-plan-standard.md#delivery-identifiers-and-historical-plans).

@@ -100,8 +100,10 @@ jobs:
           npx nx run omni:roadmap-test --configuration=coverage
 
       - name: Validate generated roadmap registry and Markdown links
+        env:
+          ROADMAP_BASE: ${{ steps.baseline.outputs.sha }}
         run: |
-          npx nx run omni:roadmap-check
+          npx nx run omni:roadmap-check --args="--retain-from $ROADMAP_BASE"
           npx nx run omni:docs-links-check
 
       - name: Validate Nx project graph

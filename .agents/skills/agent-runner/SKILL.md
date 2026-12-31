@@ -1,6 +1,6 @@
 ---
 name: agent-runner
-description: Estimate and split work from a short prompt, or run scoped text jobs through a model gateway. Use for pre-run estimates, requested parallel model runs, and read-only Omni reviews.
+description: Estimate work on request or run approved bounded text jobs through a model gateway. Use for task decomposition, model routing and requested parallel execution. Specialist skills own review decisions.
 ---
 
 # Agent Runner
@@ -8,10 +8,11 @@ description: Estimate and split work from a short prompt, or run scoped text job
 Estimate work locally and run bounded text jobs through a model gateway.
 Codex owns repository edits, local verification, integration, and the final answer.
 
+Reuse scope, path evidence and acceptance criteria supplied by the primary workflow. A skill label does not invoke a workflow. Send only approved excerpts. The primary workflow validates the result and issues one report.
+
 ## Estimate the work
 
-When the user asks for an estimate or gives a short task without asking to run
-it, turn the request into a local work estimate. Inspect the relevant files or
+When the user requests an estimate, prepare it locally. Inspect the relevant files or
 docs when available and keep the estimate proportional to the request.
 
 - State the deliverable and how to tell when it is done.
@@ -45,7 +46,7 @@ useful. Jobs default to the model in `.env`; optionally specify an approved mode
 [
   {
     "role": "contract",
-    "prompt": "Check the supplied excerpts for API compatibility.",
+    "prompt": "Check current API consumers and flag persisted data impact.",
     "systemPrompt": "Report concrete findings with evidence and uncertainties."
   },
   {

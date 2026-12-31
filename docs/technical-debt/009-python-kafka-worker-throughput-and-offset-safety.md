@@ -4,44 +4,44 @@ December 6 baseline: `1358256` adds single-instance overlap between Symbols
 and the price consumer. EOD and Intraday EOD stay serial within the price loop.
 Both consumers use the same existing group with partition-specific manual
 commit. TD-009 remains open for broader rebalance, load and write-safety
-verification. See [Plan 027](../plans/027-concurrent-workers-and-writer-batching.md#december-6-ingestor-concurrency-baseline).
+verification. See [WRK](../plans/WRK-worker-throughput/design.md#december-6-ingestor-concurrency-baseline).
 
-The [Analyzer Indicator runtime pilot](../plans/027-concurrent-workers-and-writer-batching.md#indicator-runtime-pilot)
+The [Analyzer Indicator runtime pilot](../plans/WRK-worker-throughput/design.md#indicator-runtime-pilot)
 adds bounded concurrency for independent versioned files on one Analyzer
 instance. The default is serial. TD-009 remains open for representative load,
 broker disruption and rollout verification.
 
-Current local acceptance (2026-11-01): **P14-I8 and P14-I9 completed**.
+Current local acceptance (2026-11-01): **DAG-08 and DAG-09 completed**.
 See [source-bound checks, coverage and rollout rehearsal](../../database/diagnostics/p14/v2/i8-i9-closure-20261101.md).
-I10 remains planned/pending; no default activation, retained-environment deployment,
-PostgreSQL readiness or P12 writer is implemented by this closure. Earlier dated
+DAG-10 remains planned/pending; no default activation, retained-environment deployment,
+PostgreSQL readiness or WRK writer is implemented by this closure. Earlier dated
 handoffs below record their historical status and do not override this result.
 
-Historical P14 source delivery (2026-10-30): **I8/I9 verification_pending**.
-I9.a/b/c adds opt-in JobType graph preparation, independent atomic JobRuns with
+Historical DAG source delivery (2026-10-30): **DAG-08/DAG-09 verification_pending**.
+DAG-09.a/b/c adds opt-in JobType graph preparation, independent atomic JobRuns with
 shared in-flight attempts and exact dependency barriers, plus reversible scheduled
 preset consolidation in the existing definitions catalog. V17/V18 are forward-only;
-existing V1 paths and I8 wire/worker semantics remain. New read-only authenticated
+existing V1 paths and DAG-08 wire/worker semantics remain. New read-only authenticated
 work diagnostics are additive; writer and broader output/version exclusion remain
 deferred. Prior indicator approval/byte-binding evidence remains historical.
 No verification ran for this continuation; defaults remain unactivated. See
-[full contract, impact and review handoff](../plans/030-static-graph-dispatch-planner.md#i9-full-source-delivery-and-review-handoff--2026-10-30).
+[full contract, impact and review handoff](../plans/DAG-dispatch-and-listings/design.md#dag-09-full-source-delivery-and-review-handoff--2026-10-30).
 
-Historical P14 scheduling reconciliation (2026-10-29): I8 and I9 are now explicitly
-registered pending after completed I7, with I9.a/b/c internal checkpoints.
+Historical DAG scheduling reconciliation (2026-10-29): DAG-08 and DAG-09 are now explicitly
+registered pending after completed DAG-07, with DAG-09.a/b/c internal checkpoints.
 Reuse atomic work/execution envelope, accepted parameter snapshots, validation
 and storage/status helpers. Result + work identity reaches writer through a
 future durable operation intent; output writeKey and deterministic intentId stay
 separate. Writer does not resolve graph or expand; actual handoff/offset loops
-remain deferred P12 work. This is no implementation or readiness/version-safety PASS.
-See [current handoff](../plans/030-static-graph-dispatch-planner.md#current-i8i9-handoff--2026-10-29).
+remain deferred WRK work. This is no implementation or readiness/version-safety PASS.
+See [current handoff](../plans/DAG-dispatch-and-listings/design.md#current-dag-08dag-09-handoff--2026-10-29).
 
-## I9 checkpoint and result-handoff alignment — 2026-10-28
+## DAG-09 checkpoint and result-handoff alignment — 2026-10-28
 
-P14-I9 is split into sequential internal checkpoints: I9.a graph-driven expansion,
-I9.b shared ancestor work, I9.c definition consolidation with history/offset/
+DAG-09 is split into sequential internal checkpoints: DAG-09.a graph-driven expansion,
+DAG-09.b shared ancestor work, DAG-09.c definition consolidation with history/offset/
 migration/diagnostics/rollback evidence. These are not new registry IDs and do not
-change I9 status or activate P12.
+change DAG-09 status or activate WRK.
 
 Future consumers send computed result plus unchanged atomic work identity to the
 writer: JobType, typed workKey, businessDate, canonical effective parameters and
@@ -58,15 +58,15 @@ All required outputs must be durable before individual terminal SUCCESS.
 Current terminal-status commit loop is not the future durable-intent handoff loop.
 Preserve source-after-intent and writer-after-output/status commit boundaries.
 No implementation, new test/coverage PASS, version-binding solution or default
-activation is claimed. See [I9 checkpoints and handoff](../plans/030-static-graph-dispatch-planner.md#i9-checkpoints-and-writer-result-handoff--2026-10-28).
+activation is claimed. See [DAG-09 checkpoints and handoff](../plans/DAG-dispatch-and-listings/design.md#dag-09-checkpoints-and-writer-result-handoff--2026-10-28).
 
-## P14 expansion reuse boundary — 2026-10-28
+## DAG expansion reuse boundary — 2026-10-28
 
-I8 common atomic expansion precedes I9 graph-driven ancestors/shared work and
+DAG-08 common atomic expansion precedes DAG-09 graph-driven ancestors/shared work and
 definition consolidation. Definitions remain configuration; full cron/definition
-removal is outside scope. I8/I9 pending and P12/writer deferred.
+removal is outside scope. DAG-08/DAG-09 pending and WRK/writer deferred.
 
-Reuse I8 execution/work envelope, businessDate, resolved parameter snapshots,
+Reuse DAG-08 execution/work envelope, businessDate, resolved parameter snapshots,
 validation/canonicalization fixtures and logical output references. Reuse current
 py-common storage/path builders, JobStatusPublisher and Kafka lifecycle.
 Java SafeWriteIntent supplies mechanics semantics, not a Python writer service.
@@ -85,7 +85,7 @@ intentId remains immutable execution/operation/logical row-output/schema-model
 identity; exact envelope/hash still to freeze. No writer or concurrency activation.
 Version binding remains unresolved separately; signal batching and ancestor dedup
 do not solve EOD/indicator approved-version or metadata/bytes races.
-See [Plan 030 reuse matrix](../plans/030-static-graph-dispatch-planner.md#writer-reuse-and-separation).
+See [DAG reuse matrix](../plans/DAG-dispatch-and-listings/design.md#writer-reuse-and-separation).
 
 ## Supervised recovery update — 2026-10-26
 
@@ -99,9 +99,9 @@ consumers; it checks lifecycle rather than broker responsiveness or forward prog
 The four-case real broker suite now verifies automatic recovery and HTTP 503 during
 outage rather than requiring explicit restart. Unit tests cover client recreation,
 startup/shutdown cleanup and healthy/failed consumers. See the
-[current matrix and limits](../deployment/004-job-run-admission-rollout.md#worker-recovery-and-terminal-entries--2026-10-26).
+[current matrix and limits](../operations/004-job-run-admission-rollout.md#worker-recovery-and-terminal-entries--2026-10-26).
 TD-009 remains open for capacity/concurrency, operational deployment and remaining
-failure/load scenarios; this does not activate P12. The observations below are
+failure/load scenarios; this does not activate WRK. The observations below are
 historical evidence of the repaired lifecycle defect.
 
 ## Recovery observation — 2026-10-26
@@ -112,7 +112,7 @@ worker restart. The command offset remains uncommitted on publication timeout;
 restart processes it and commits after acknowledged SUCCESS. The shared worker
 HTTP wrapper still returns 200 when its background task has failed. This is a
 reproduced readiness defect; no supervisor or automatic recovery was added.
-See the [executed matrix and scope limits](../deployment/004-job-run-admission-rollout.md#disposable-cross-service-integration--2026-10-26).
+See the [executed matrix and scope limits](../operations/004-job-run-admission-rollout.md#disposable-cross-service-integration--2026-10-26).
 The earlier three-case evidence below remains historical; throughput/concurrency,
 rebalance handling and operational recovery are still open.
 
@@ -143,10 +143,10 @@ coverage: factory 86.67%/100%, shared consume loop 100%/100%, shared service
 100%/87.5%, Ingestor consumer 95.92%/100%. The ignored
 `.agent/check-results/P14-offset-safety/coverage-matrix.json` binds sources and
 executed tests to reports. No retained offset reset, replay, deployment, provider,
-concurrency increase or automatic P12 increment promotion is claimed.
+concurrency increase or automatic WRK increment promotion is claimed.
 
-See the [canonical offset contract](../data/001-kafka-contracts.md#python-command-offset-ownership)
-and [JobRun rollout readiness](../deployment/004-job-run-admission-rollout.md#offset-safety-follow-up--2026-10-25).
+See the [canonical offset contract](../contracts/001-kafka-contracts.md#python-command-offset-ownership)
+and [JobRun rollout readiness](../operations/004-job-run-admission-rollout.md#offset-safety-follow-up--2026-10-25).
 The following October 7 assessment and September measurements are historical;
 current source assessment below incorporates this narrow fix.
 
@@ -164,7 +164,7 @@ Refs: [libs/py-common/py_common/kafka/factory.py](../../libs/py-common/py_common
 
 Priority and review status: [technical-debt index](README.md). [Mermaid priority source](priority-order.md). This review adds no runtime verification or completion claim; preserved material below is historical unless reconciled here.
 
-Status: Scheduled as pending P12-I1 through P12-I4; P12-I1 begins only after P11-I5 and the completed P13-I1 truthful-stage measurement gate; not an active MVP prerequisite
+Status: Scheduled as pending WRK-01 through WRK-04; WRK-01 begins only after LOG-05 and the completed OPS-01 truthful-stage measurement gate; not an active MVP prerequisite
 
 ## Goal
 
@@ -172,7 +172,7 @@ Harden the Python Kafka worker execution boundary so large fan-out daily/EOD job
 
 ## Outcome
 
-After the pending Phase 12 implementation, Ingestor and Analyzer workers use bounded concurrency appropriate to each workload and explicit offset commits tied either to successful output plus terminal-status publication or to an acknowledged durable write-intent handoff to the independent Python writer. Operators can distinguish scheduler dispatch completion, downstream consumer backlog, active processing, terminal-status publication, and permanently stranded executions without rewriting execution history manually.
+After the pending WRK implementation, Ingestor and Analyzer workers use bounded concurrency appropriate to each workload and explicit offset commits tied either to successful output plus terminal-status publication or to an acknowledged durable write-intent handoff to the independent Python writer. Operators can distinguish scheduler dispatch completion, downstream consumer backlog, active processing, terminal-status publication, and permanently stranded executions without rewriting execution history manually.
 
 ## Observed Evidence
 
@@ -278,7 +278,7 @@ A future owner-approved increment should:
 - Do not add provider concurrency intended to evade rate limits.
 - Do not permit multiple workers to write the same dataset partition concurrently.
 - Do not change analytical calculations, signal semantics, or dataset readiness rules.
-- Do not make this debt a prerequisite for P8-I1, P8-I2, P8-I4, P8-I5, P9-I1, or P9-I4 without a separate owner decision.
+- Do not make this debt a prerequisite for NOTIF-01, NOTIF-02, NOTIF-04, NOTIF-05, INTRA-01, or INTRA-04 without a separate owner decision.
 
 ## Dataset Outputs
 
@@ -339,40 +339,40 @@ No new algorithm is unlocked. The work makes existing daily/EOD ingestion, indic
 
 ## Recommended Actions
 
-1. For capacity expansion, complete P13-I1 first so dispatch, worker wait, processing, status publication, and
+1. For capacity expansion, complete OPS-01 first so dispatch, worker wait, processing, status publication, and
    Platform application have truthful evidence and a representative baseline; do not
    use child creation-time `RUNNING` rows as active-processing measurements.
-2. Reactivate the capacity scope only through a bounded increment; its retained Phase 12 dependencies are proposal context, not an active schedule. The sequential offset slice now has the October 25 local evidence above. Preserve
+2. Reactivate the capacity scope only through a bounded increment; its retained WRK dependencies are proposal context, not an active schedule. The sequential offset slice now has the October 25 local evidence above. Preserve
    its partition-specific commit/restart/shutdown guarantees; concurrency additionally
    requires contiguous-prefix ownership and live rebalance/revoke evidence.
-3. Treat the recorded production cohort as directional history only; extend the P13-I1
+3. Treat the recorded production cohort as directional history only; extend the OPS-01
    baseline with a fresh, complete, comparable offset/capacity cohort by topic, group,
    partition, job type, and stage.
 4. Pilot bounded concurrency only on independent logical outputs and retain a default
    of one until provider/storage budgets are measured.
 5. Preserve single-writer ownership for shared signal history until the independent
    writer cutover is complete and verified.
-6. Keep P12-I3 focused on partition-scoped bounded status application, typed malformed-
+6. Keep WRK-03 focused on partition-scoped bounded status application, typed malformed-
    record failure, affected-partition pause, and authenticated audited recovery; do not
-   make durable DLT infrastructure a Phase 12 gate.
-7. Require deterministic write-intent idempotency separate from Phase 11 diagnostic
+   make durable DLT infrastructure a WRK gate.
+7. Require deterministic write-intent idempotency separate from LOG diagnostic
    `correlationId` and `requestId`.
-8. Keep every Phase 12 capability labelled planned until approved tests, load evidence,
+8. Keep every WRK capability labelled planned until approved tests, load evidence,
    exact-head CI, and synchronized contract/flow documentation are recorded.
 
 ## Owner-Selected Standalone Writer Direction (2026-09-25)
 
-The current deployment uses one Ingestor instance and one Analyzer instance. Phase 12 plans one additional independent Python dataset-writer service instance built on `py-common`. Ingestor/Analyzer may process independent commands concurrently within each instance. For selected shared outputs, Analyzer publishes durable Kafka write intents; the writer groups compatible operations by the resolved logical `writeKey` and batches a bounded number or bounded wait time into one read/merge/write operation. Its two purposes are to avoid competing writes to one MinIO object and to let upstream workers progress concurrently. A child reaches terminal `SUCCESS` only after its output is durably written and its status is published.
+The current deployment uses one Ingestor instance and one Analyzer instance. WRK plans one additional independent Python dataset-writer service instance built on `py-common`. Ingestor/Analyzer may process independent commands concurrently within each instance. For selected shared outputs, Analyzer publishes durable Kafka write intents; the writer groups compatible operations by the resolved logical `writeKey` and batches a bounded number or bounded wait time into one read/merge/write operation. Its two purposes are to avoid competing writes to one MinIO object and to let upstream workers progress concurrently. A child reaches terminal `SUCCESS` only after its output is durably written and its status is published.
 
 Only outputs with compatible batch semantics use this path. Independent per-symbol objects may be written concurrently without waiting for a shared batch. A batch can contain children from different parents; `parentExecutionId` is for aggregation, not writer exclusion or batch identity. Do not infer one scheduler outbox row for every execution created downstream of a command (for example, per-symbol projection executions created while consuming a sync-symbols batch). Compare dispatch-created children and downstream-created executions separately.
 
 Resolve stable `writeMode` (`BATCH` or `SINGLE`) and the `writeKey` derivation by job type in code, alongside the planned dependency policy but without conflating dependency readiness with writer ownership. Keep mutable job parameters in `configJson`; snapshot the resolved routing fields in commands so delayed records retain their intended handling. A writer validates the operation and output identity; equal keys alone do not make two operations batch-compatible. The existing signal transition and notification semantics must remain correct under batching; defer a change to `signalChanged` only with an explicit consumer/notification decision, never silently substitute `false`.
 
-The standalone writer uses a bounded in-memory per-key batch only as working state; a dedicated Kafka write-intent topic is the durable cross-service handoff. No Redis or additional persistent buffer is needed while writer replicas remain at one. A source command offset can advance after acknowledged durable intent publication (or authoritative failure status). The writer intent offset advances only after output and terminal status are published, with contiguous-prefix commits per partition. Retries must be idempotent, and shutdown/rebalance must not commit unfinished work. See [Plan 027](../plans/027-concurrent-workers-and-writer-batching.md) for the two offset boundaries and staged rollout.
+The standalone writer uses a bounded in-memory per-key batch only as working state; a dedicated Kafka write-intent topic is the durable cross-service handoff. No Redis or additional persistent buffer is needed while writer replicas remain at one. A source command offset can advance after acknowledged durable intent publication (or authoritative failure status). The writer intent offset advances only after output and terminal status are published, with contiguous-prefix commits per partition. Retries must be idempotent, and shutdown/rebalance must not commit unfinished work. See [WRK](../plans/WRK-worker-throughput/README.md) for the two offset boundaries and staged rollout.
 
-The Platform status consumer also needs bounded bulk application before writer rollout. Its current single-record `JobStatusConsumer` calls `JobService.applyStatus` per child; each call saves one row and scans children while locking the parent for aggregation. P12-I3 will retain individual child status messages, split polls into ordered partition sub-batches, apply each sub-batch in one database transaction, group changed rows by persisted parent, and aggregate a parent once per sub-batch. Preserve standalone statuses, duplicate-terminal idempotency, one terminal transition and notification, and acknowledgment only for each partition's contiguous committed prefix. A typed malformed or contract-invalid record rolls back and pauses only its partition; unrelated partitions continue. Recovery either corrects compatibility/data and retries or records an authenticated, audited decision before discarding exactly the reviewed failing offset. Durable DLT envelopes, payload retention, generalized replay authorization, and cross-service retry policy are deferred to the separate poison-record technical debt.
+The Platform status consumer also needs bounded bulk application before writer rollout. Its current single-record `JobStatusConsumer` calls `JobService.applyStatus` per child; each call saves one row and scans children while locking the parent for aggregation. WRK-03 will retain individual child status messages, split polls into ordered partition sub-batches, apply each sub-batch in one database transaction, group changed rows by persisted parent, and aggregate a parent once per sub-batch. Preserve standalone statuses, duplicate-terminal idempotency, one terminal transition and notification, and acknowledgment only for each partition's contiguous committed prefix. A typed malformed or contract-invalid record rolls back and pauses only its partition; unrelated partitions continue. Recovery either corrects compatibility/data and retries or records an authenticated, audited decision before discarding exactly the reviewed failing offset. Durable DLT envelopes, payload retention, generalized replay authorization, and cross-service retry policy are deferred to the separate poison-record technical debt.
 
-This is an approved, pending Phase 12 design, not implemented behavior or a capacity result. See [High Availability Notes](../deployment/003-high-availability-notes.md) for the deferred multi-instance boundary.
+This is an approved, pending WRK design, not implemented behavior or a capacity result. See [High Availability Notes](../operations/003-high-availability-notes.md) for the deferred multi-instance boundary.
 
 ## Proposed Investigation and Delivery Sequence
 
@@ -427,15 +427,15 @@ This debt record adds no current implementation workflow, architecture decision,
 
 ## Related Work
 
-- [Job Execution Flow](../flows/001-job-execution.md)
-- [Kafka Contracts](../data/001-kafka-contracts.md)
+- [Job Execution Flow](../architecture/flows/001-job-execution.md)
+- [Kafka Contracts](../contracts/001-kafka-contracts.md)
 - [Scheduler Claim and Outbox Boundary](../adr/007-scheduler-claim-and-outbox-boundary.md)
 - [Async Dependency Evaluation](007-async-dependency-evaluation.md)
 - [Post-MVP Roadmap Work](004-post-mvp-roadmap-work.md)
-- [High Availability Notes](../deployment/003-high-availability-notes.md)
-- [Plan 027 — Concurrent Workers and Writer Batching](../plans/027-concurrent-workers-and-writer-batching.md)
-- [Phase 12](../plans/027-concurrent-workers-and-writer-batching.md)
+- [High Availability Notes](../operations/003-high-availability-notes.md)
+- [WRK — Concurrent Workers and Writer Batching](../plans/WRK-worker-throughput/README.md)
+- [WRK](../plans/WRK-worker-throughput/README.md)
 
 ## Reactivation
 
-Historical P12-I1 through P12-I4 design is now deferred under TD-011. Dependency completion does not authorize implementation: explicit owner reactivation of a bounded slice is required. The retained full sequence depends on P11-I5 and P13-I1; a confirmed offset/data-loss correctness fix can be separately promoted without full logging or capacity rollout. Multi-instance writer deployment requires the separate High Availability promotion gate.
+Historical WRK-01 through WRK-04 design is now deferred under TD-011. Dependency completion does not authorize implementation: explicit owner reactivation of a bounded slice is required. The retained full sequence depends on LOG-05 and OPS-01; a confirmed offset/data-loss correctness fix can be separately promoted without full logging or capacity rollout. Multi-instance writer deployment requires the separate High Availability promotion gate.

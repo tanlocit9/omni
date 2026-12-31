@@ -10,44 +10,44 @@
 | Static evidence | Design backlog remains; source presence and historical evidence are not current scheduling authority. |
 | Activation      | Approved deployment, repeated setup friction, or concrete user demand; promote one bounded slice.     |
 
-Refs: [docs/plans/028-reusable-date-range-backfill.md](../../docs/plans/028-reusable-date-range-backfill.md), [docs/plans/025-polycheck-adoption.md](../../docs/plans/025-polycheck-adoption.md).
+Refs: [Reusable Backfill UX (BFL)](../plans/BFL-backfill-ux/README.md), [Polycheck evaluation (POLY)](../plans/POLY-polycheck/README.md).
 
 Priority and review status: [technical-debt index](README.md). [Mermaid priority source](priority-order.md). This review adds no runtime verification or completion claim; preserved material below is historical unless reconciled here.
 
 ## Decision
 
-On 2026-09-05, the owner narrowed the active MVP to the existing daily/EOD pipeline, usable Telegram operational and signal notifications, and basic operator controls. On 2026-09-14, the owner reactivated bounded VCI health visibility as P9-I5 and Notification Outbox durable delivery as P8-I5. On 2026-09-19, the owner superseded P9-I5 back into technical debt and removed it as a prerequisite for P8-I5. On 2026-10-06, the owner promoted a bounded operator-trust slice into Phase 13: truthful Job Operations stages and daily throughput, manual read-only EOD Data Health, and a small fixed Market Review after those trust surfaces.
+On 2026-09-05, the owner narrowed the active MVP to the existing daily/EOD pipeline, usable Telegram operational and signal notifications, and basic operator controls. On 2026-09-14, the owner reactivated bounded VCI health visibility as INTRA-05 and Notification Outbox durable delivery as NOTIF-05. On 2026-09-19, the owner superseded INTRA-05 back into technical debt and removed it as a prerequisite for NOTIF-05. On 2026-10-06, the owner promoted a bounded operator-trust slice into OPS: truthful Job Operations stages and daily throughput, manual read-only EOD Data Health, and a small fixed Market Review after those trust surfaces.
 
-Work that primarily adds migration machinery, advanced metadata, deployment hardening, Console/query polish, out-of-scope notification operations, intraday features beyond active increments, or realtime processing remains deferred. It must not be selected by roadmap automation until the owner explicitly promotes it into the canonical increment registry.
+Work that primarily adds migration machinery, advanced metadata, deployment hardening, Console/query polish, out-of-scope notification operations, intraday features, or realtime processing remains deferred. It must not be selected by roadmap automation until the owner explicitly promotes it into the canonical increment registry.
 
 This is prioritization debt, not a claim that the work has no long-term value. Existing implementations and verification evidence remain valid historical evidence even when their roadmap increment is superseded for MVP scheduling.
 
 ## Deferred Increments
 
-| Area                            | Deferred increments        | Reason for deferral                                                                                                                                                                                                                                                                                                                   |
-| ------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Proto3 migration                | P2-I2, P2-I3               | Generated adapters, cross-language migration, dual-read operation, and cutover do not add immediate MVP user value while the current daily/EOD boundary remains usable.                                                                                                                                                               |
-| Advanced manifests and metadata | P3-I1, P3-I2, P3-I3, P3-I5 | Generalized manifest infrastructure, migration, and reconciliation are post-MVP platform hardening. P3-I4 remains completed because its date-contract correction already protects the active EOD pipeline.                                                                                                                            |
-| Portable deployment hardening   | P5-I1, P5-I2, P5-I3        | Superseded increments. P5-I4 covers Track B. Track C, backup rehearsal and immutable publication remain deferred.                                                                                                                                                                                                                     |
-| Console and query polish        | P6-I1, P6-I2, P6-I3, P6-I4 | Arbitrary SQL expansion, Saved Queries, broad Explorer polish, customizable layouts, and broad market-dashboard growth remain deferred. The bounded Phase 13 Job Operations, manual EOD Data Health, and small fixed Market Review slice is no longer debt. Existing source is retained for reuse without reactivating P6 scheduling. |
-| Notification follow-ups         | Outside P8-I5              | P8-I5 now owns durable enqueue, distributed idempotency, bounded retries/backoff/jitter, `Retry-After`, `DEAD`, pagination, metrics, and operator status visibility. Audited manual replay of `DEAD`, broader notification-provider expansion, and optional operational tooling beyond status/count visibility remain deferred.       |
-| Intraday EOD follow-ups         | P9-I2, P9-I3, P9-I5        | P9-I1 is reactivated and remains `verification_pending`; later bars/features and VCI health visibility remain deferred or superseded. P9-I5 requires explicit owner reactivation before scheduling.                                                                                                                                   |
-| Realtime per tick               | Deferred again 2026-10-07  | On 2026-10-07 the owner moved realtime back to owner-gated debt. Existing evidence/blocked states are preserved; TD-011 owns current deferral.                                                                                                                                                                                        |
+| Area                            | Deferred increments                    | Reason for deferral                                                                                                                                                                                                                                                                                                                 |
+| ------------------------------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Proto3 migration                | PROTO-02, PROTO-03                     | Generated adapters, cross-language migration, dual-read operation, and cutover do not add immediate MVP user value while the current daily/EOD boundary remains usable.                                                                                                                                                             |
+| Advanced manifests and metadata | DATA-01, DATA-02, DATA-03, DATA-05     | Generalized manifest infrastructure, migration, and reconciliation are post-MVP platform hardening. DATA-04 remains completed because its date-contract correction already protects the active EOD pipeline.                                                                                                                        |
+| Portable deployment hardening   | DEP-01, DEP-02, DEP-03                 | Superseded increments. DEP-04 covers Track B. Track C, backup rehearsal and immutable publication remain deferred.                                                                                                                                                                                                                  |
+| Console and query polish        | QUERY-01, QUERY-02, QUERY-03, QUERY-04 | Arbitrary SQL expansion, Saved Queries, broad Explorer polish, customizable layouts, and broad market-dashboard growth remain deferred. The bounded OPS Job Operations, manual EOD Data Health, and small fixed Market Review slice is no longer debt. Existing source is retained for reuse without reactivating QUERY scheduling. |
+| Notification follow-ups         | Outside NOTIF-05                       | NOTIF-05 now owns durable enqueue, distributed idempotency, bounded retries/backoff/jitter, `Retry-After`, `DEAD`, pagination, metrics, and operator status visibility. Audited manual replay of `DEAD`, broader notification-provider expansion, and optional operational tooling beyond status/count visibility remain deferred.  |
+| Intraday EOD follow-ups         | INTRA-01 through INTRA-05              | Defer the entire plan. Preserve open evidence for INTRA-01 and INTRA-04 and supersession of INTRA-02, INTRA-03 and INTRA-05.                                                                                                                                                                                                        |
+| Realtime per tick               | Deferred again 2026-10-07              | On 2026-10-07 the owner moved realtime back to owner-gated debt. Existing evidence/blocked states are preserved; TD-011 owns current deferral.                                                                                                                                                                                      |
 
 ## Deferred Supporting Plans
 
 The following consolidated supporting plans are retained as design or historical records, but they are technical debt for current scheduling and must not create MVP prerequisites:
 
-| Plan                                                                                                                                 | Classification                                | MVP rule                                                                                                                                                       |
-| ------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`docs/plans/006-job-dependency-guard-progress.md`](../plans/006-job-dependency-guard-progress.md)                                   | Historical Phase 4 progress                   | Remaining tracking, cache, dashboard, alerting, and retry-polish checklist items are deferred; completed Phase 4 behavior remains part of the safety baseline. |
-| [`docs/plans/007-portable-docker-deployment.md`](../plans/007-portable-docker-deployment.md)                                         | Deployment hardening debt                     | Do not require cloud profiles, backup rehearsal, restore proof, or immutable image publication without an approved deployment target.                          |
-| [`docs/plans/008-omni-metadata-console-dashboard-execution-plan.md`](../plans/008-omni-metadata-console-dashboard-execution-plan.md) | Historical Console/query detail               | Explorer, Viewer, and Query foundations may be reused; Plan 029 owns the active operator-trust slice and landing order. Remaining expansion stays deferred.    |
-| [`docs/plans/009-dataset-component-market-dashboard.md`](../plans/009-dataset-component-market-dashboard.md)                         | Historical dashboard detail                   | Existing fixed widgets may be reused only for Phase 13's small third-position Market Review. Broader market-first dashboard scope remains debt.                |
-| [Plan 013](../plans/013-intraday-eod.md)                                                                                             | Active bounded P9-I1; later features deferred | Normalized-trade source/evidence remains active; bars/features/sectors require separate reactivation.                                                          |
-| [Plan 014](../plans/014-realtime-per-tick.md)                                                                                        | Deferred owner-gated Phase 10 design          | Historical verification_pending/blocked evidence retained; fresh owner reactivation required under TD-011.                                                     |
-| [`docs/plans/015-cross-service-observability-correlation.md`](../plans/015-cross-service-observability-correlation.md)               | Superseded historical design                  | On 2026-09-17 the owner replaced it with Plan 024 and scheduled Phase 11 after P4-I3 and P8-I5; do not reactivate or schedule Plan 015.                        |
-| [`docs/plans/016-shared-api-contract-and-unified-openapi.md`](../plans/016-shared-api-contract-and-unified-openapi.md)               | Developer-platform debt                       | Generated clients, unified Swagger, and contract-diff CI are not prerequisites while current HTTP contracts remain usable.                                     |
+| Plan                                                                                                                       | Classification                   | MVP rule                                                                                                                                                     |
+| -------------------------------------------------------------------------------------------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [`docs/archive/plans/GPR-dependency-guard-progress/README.md`](../archive/plans/GPR-dependency-guard-progress/README.md)   | Historical GUARD progress        | Remaining tracking, cache, dashboard, alerting, and retry-polish checklist items are deferred; completed GUARD behavior remains part of the safety baseline. |
+| [`docs/plans/DEP-portable-deployment/README.md`](../plans/DEP-portable-deployment/README.md)                               | Deployment hardening debt        | Do not require cloud profiles, backup rehearsal, restore proof, or immutable image publication without an approved deployment target.                        |
+| [`docs/plans/QUERY-console-and-query/README.md`](../plans/QUERY-console-and-query/README.md)                               | Historical Console/query detail  | Explorer, Viewer, and Query foundations may be reused; OPS owns the active operator-trust slice and landing order. Remaining expansion stays deferred.       |
+| [`docs/archive/plans/DASH-market-dashboard/README.md`](../archive/plans/DASH-market-dashboard/README.md)                   | Historical dashboard detail      | Existing fixed widgets may be reused only for OPS's small third-position Market Review. Broader market-first dashboard scope remains debt.                   |
+| [INTRA](../plans/INTRA-intraday/README.md)                                                                                 | Deferred                         | Owner reactivation required for all new work.                                                                                                                |
+| [TICK](../plans/TICK-realtime/README.md)                                                                                   | Deferred owner-gated TICK design | Historical verification_pending/blocked evidence retained; fresh owner reactivation required under TD-011.                                                   |
+| [`docs/archive/plans/CORR-observability-correlation/README.md`](../archive/plans/CORR-observability-correlation/README.md) | Superseded historical design     | On 2026-09-17 the owner replaced it with LOG and scheduled LOG after GUARD-03 and NOTIF-05; do not reactivate or schedule CORR.                              |
+| [`docs/plans/API-shared-openapi/README.md`](../plans/API-shared-openapi/README.md)                                         | Developer-platform debt          | Generated clients, unified Swagger, and contract-diff CI are not prerequisites while current HTTP contracts remain usable.                                   |
 
 Compatibility and already-implemented historical documents remain references rather than executable work. A concrete correctness, security, data-loss, or unsafe-operation defect found inside a deferred area is still MVP work under the existing safety baseline.
 
@@ -57,20 +57,19 @@ The active MVP keeps:
 
 - the existing daily/EOD ingestion and analysis pipeline;
 - correctness work already protecting scheduler, execution identity, date contracts, and canonical sector processing;
-- Phase 7 basic job catalog, safe trigger, and execution visibility;
-- P8-I1 operational/generic Telegram formats;
-- P8-I2 immediate/digest signal formats;
-- P8-I5 Notification Outbox and Durable Delivery after P8-I1 and P8-I2 complete.
+- QUERY basic job catalog, safe trigger, and execution visibility;
+- NOTIF-01 operational/generic Telegram formats;
+- NOTIF-02 immediate/digest signal formats;
+- NOTIF-05 Notification Outbox and Durable Delivery after NOTIF-01 and NOTIF-02 complete.
 
-Completed increments remain completed. P1-I3, P8-I1, and P8-I2 may finish evidence reconciliation because their implementations directly support the retained MVP. P8-I3 remains a superseded historical increment; it does not own the active P8-I5 scope. Deferred increments must not block those MVP evidence gates solely because of historical dependency links.
+Completed increments remain completed. CORE-06, NOTIF-01, and NOTIF-02 may finish evidence reconciliation because their implementations directly support the retained MVP. NOTIF-03 remains a superseded historical increment; it does not own the active NOTIF-05 scope. Deferred increments must not block those MVP evidence gates solely because of historical dependency links.
 
 ## Current Source and Roadmap Assessment
 
 - **Current:** superseded and deferred increments remain ineligible for automation
   without owner reactivation.
-- **Current:** P3-I5 and P9-I5 remain deferred/superseded despite retained source.
-- **Corrected:** P9-I1 is reactivated and `verification_pending`; it is not part of the
-  deferred intraday group.
+- **Current:** DATA-05 and INTRA-05 remain deferred/superseded despite retained source.
+- **Current:** The 2026-12-31 owner pause includes INTRA-01 and INTRA-04.
 - **Current:** active MVP safety defects involving correctness, data loss, credentials,
   or unsafe operation must not be hidden as post-MVP polish.
 - **Partially stale:** some historical supporting-plan references may no longer own
@@ -82,8 +81,7 @@ Completed increments remain completed. P1-I3, P8-I1, and P8-I2 may finish eviden
 
 1. Use the canonical increment registry and phase files for every current status,
    dependency, and next-action decision; keep this document as a classification record.
-2. Keep P9-I1 outside deferred work while it remains reactivated; retain only P9-I2,
-   P9-I3, and P9-I5 in the intraday follow-up debt group.
+2. Keep Intraday outside automated selection until explicit owner reactivation.
 3. Replace or remove stale supporting-plan links when the named file no longer exists,
    linking the current canonical owner instead of recreating historical documents.
 4. Split large reactivated proposals into focused technical-debt records before
@@ -103,7 +101,7 @@ Reassess deferred work when one of these becomes true:
 - current JSON contracts cause compatibility or ownership failures;
 - multiple replicas make process-local notification admission materially incorrect;
 - a concrete deployment target requires image, storage, backup, or recovery guarantees;
-- operators need dataset exploration, arbitrary read-only SQL, customizable dashboards, or workflows beyond the bounded Phase 13 trust surfaces;
+- operators need dataset exploration, arbitrary read-only SQL, customizable dashboards, or workflows beyond the bounded OPS trust surfaces;
 - provider-backed realtime data becomes an approved product requirement and provider access is available;
 - observed production failures show that a deferred control is required for safe operation.
 
@@ -111,13 +109,13 @@ Reactivation requires an owner decision, refreshed dependencies and acceptance c
 
 ## Deferred VCI Health, Capacity, and Provider Expansion
 
-P9-I5 VCI health metrics and basic visibility is superseded technical debt. A future owner reactivation may measure latency, throughput, backlog, failures, HTTP 429 frequency, availability, and data coverage through a refreshed canonical increment. No capacity conclusion or implementation schedule is created here, and this work does not block P8-I5.
+INTRA-05 VCI health metrics and basic visibility is superseded technical debt. A future owner reactivation may measure latency, throughput, backlog, failures, HTTP 429 frequency, availability, and data coverage through a refreshed canonical increment. No capacity conclusion or implementation schedule is created here, and this work does not block NOTIF-05.
 
-Multi-provider ingestion, provider rotation/fallback, IP rotation, source mixing, and concurrency intended to evade upstream limits remain deferred. Any future provider increment must receive owner approval, preserve provider lineage, avoid silently mixing sources in one logical partition, and remain separate from blocked P10-I0/P10-I3 realtime design.
+Multi-provider ingestion, provider rotation/fallback, IP rotation, source mixing, and concurrency intended to evade upstream limits remain deferred. Any future provider increment must receive owner approval, preserve provider lineage, avoid silently mixing sources in one logical partition, and remain separate from blocked TICK-01/TICK-04 realtime design.
 
 ## Configurable Signal Combination Platform
 
-The MVP deliberately implements only the fixed, equal-vote `CONFIRMED_TREND_EQUALS` strategy described in [`docs/plans/012-confirmed-trend-equals-mvp.md`](../plans/012-confirmed-trend-equals-mvp.md). The following generalized combination platform is post-MVP technical debt.
+The MVP deliberately implements only the fixed, equal-vote `CONFIRMED_TREND_EQUALS` strategy described in [`docs/plans/NOTIF-notifications/references/confirmed-trend-equals-mvp.md`](../plans/NOTIF-notifications/references/confirmed-trend-equals-mvp.md). The following generalized combination platform is post-MVP technical debt.
 
 ### Intended Capability
 
@@ -233,7 +231,7 @@ Deployment debt is split into three independent tracks. Completing one track doe
 | Full Docker stack      | Every Omni service runs in containers on one local/home-lab host            | Medium                  | A portable full-stack handoff or repeatable home-lab runtime is required                                    |
 | Infrastructure / cloud | Immutable images and externalized state deployed to a persistent host       | Deferred owner decision | A target provider, cost ceiling, exposure model, and recovery expectation are approved                      |
 
-The Plan 024 Fluent Bit + VictoriaLogs debugging profile may add its two optional containers without completing the full Docker or infrastructure tracks. It must remain private/local and must not be represented as production deployment evidence.
+The LOG Fluent Bit + VictoriaLogs debugging profile may add its two optional containers without completing the full Docker or infrastructure tracks. It must remain private/local and must not be represented as production deployment evidence.
 
 ### Track A — Local Developer Setup
 
@@ -249,7 +247,7 @@ flowchart LR
 
 #### Bootstrap CLI requirement
 
-Detailed Omni adoption is owned by [Plan 025 — Polycheck Adoption for Omni](../plans/025-polycheck-adoption.md).
+Detailed Omni adoption is owned by [POLY — Polycheck Adoption for Omni](../plans/POLY-polycheck/README.md).
 
 Use Polycheck as the generic repository-readiness CLI, Nx as the first workspace adapter, and [mise](https://mise.jdx.dev/) as the version/bootstrap engine instead of implementing another language-version manager. Commit Omni requirements in `polycheck.toml`, keep runtime pins in `mise.toml`, and keep Nx as the application task orchestrator after prerequisites are available.
 
@@ -366,11 +364,11 @@ This track does not require production images, a registry, R2, Cloudflare, backu
 The owner selected Track B on 2026-12-01 and selected the existing `omni`
 project for the application containers and monitoring on 2026-12-02.
 The Compose implementation and operation instructions are in
-[P5-I4](../plans/007-portable-docker-deployment.md#track-b-single-host-docker).
+[DEP-04](../plans/DEP-portable-deployment/design.md#track-b-single-host-docker).
 The isolated business run is a separate acceptance gate: healthy routes and
 host integration tests do not prove that Platform publishes to the Compose
 broker, workers commit exact READY outputs, or Console queries those outputs.
-See [Plan 007 local evidence](../plans/007-portable-docker-deployment.md#track-b-single-host-docker)
+See [DEP local evidence](../plans/DEP-portable-deployment/design.md#track-b-single-host-docker)
 for the broker configuration fix and verification status.
 The gaps and deferred items below describe the original development-stack
 baseline. The portable entrypoint is assessed against the acceptance criteria
@@ -501,15 +499,15 @@ Rules:
 1. Track B must not use successful host-local execution as container verification.
 2. Track C must not use successful local Compose startup as cloud security or recovery evidence.
 3. Track A may be promoted independently without selecting a cloud provider.
-4. Plan 024 MVP may add its local observability profile independently, provided it does not broaden into Track B/C work.
+4. LOG MVP may add its local observability profile independently, provided it does not broaden into Track B/C work.
 5. Every promoted track requires a canonical roadmap increment, owner, acceptance evidence, and explicit non-goals.
-6. Existing `docs/plans/007-portable-docker-deployment.md` and `docs/deployment/002-cloudflare-low-cost-deployment.md` remain supporting design sources; this technical-debt record owns deferral and reactivation status.
+6. Existing `docs/plans/DEP-portable-deployment/README.md` and `docs/operations/002-cloudflare-low-cost-deployment.md` remain supporting design sources; this technical-debt record owns deferral and reactivation status.
 
 ## Deferred Production Logging Hardening
 
-Plan 024 now owns a bounded debugging MVP: identify which sync failed, when and where it failed, why it failed, whether it is retryable, and reconstruct its Java/Kafka/Python flow by `correlationId`.
+LOG now owns a bounded debugging MVP: identify which sync failed, when and where it failed, why it failed, whether it is retryable, and reconstruct its Java/Kafka/Python flow by `correlationId`.
 
-The following production-hardening work is explicitly deferred and must not block Plan 024 MVP completion:
+The following production-hardening work is explicitly deferred and must not block LOG MVP completion:
 
 - Kubernetes/Helm deployment and cluster lifecycle;
 - VictoriaLogs HA, replication, or `VLCluster`;
@@ -535,4 +533,4 @@ Before reactivation, add coverage for canonical identity, weight normalization, 
 
 ## Current follow-up deferral — 2026-10-07
 
-P10 realtime, P11 cross-service logging rollout, and P12 throughput expansion are now owner-gated debt under [TD-011](011-deferred-observability-capacity-and-realtime.md). Earlier reactivation statements above are historical. The active Phase 13 bounded trust slice remains active; raw SQL/custom dashboards, extra providers, HA, tooling and backfill stay deferred. Current priorities: [index](README.md), [Mermaid source](priority-order.md).
+TICK realtime, LOG cross-service logging rollout, and WRK throughput expansion are now owner-gated debt under [TD-011](011-deferred-observability-capacity-and-realtime.md). Earlier reactivation statements above are historical. The active OPS bounded trust slice remains active; raw SQL/custom dashboards, extra providers, HA, tooling and backfill stay deferred. Current priorities: [index](README.md), [Mermaid source](priority-order.md).

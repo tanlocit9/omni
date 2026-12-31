@@ -104,4 +104,4 @@ From workspace root: `nx run platform:test --args="--tests=*JobRunDispatchBenchm
 
 Hashes bind exact local checkout bytes, including line endings. Additional measured production sources are bound to this isolated checkout; all production owners have the fresh executed coverage matrix. No historical coverage is reused.
 
-No pg_stat_statements is presumed. Real network/provider/worker timings remain unavailable; P13-I1 owns actual processing evidence. No runtime instrumentation, schema/index/role/extension, configuration/preparation, retained data, worker throughput or UI change is introduced. Existing Java components still require attributable coverage and the SQL feature/test matrix.
+No pg_stat_statements is presumed. Real network/provider/worker timings remain unavailable; OPS-01 owns actual processing evidence. No runtime instrumentation, schema/index/role/extension, configuration/preparation, retained data, worker throughput or UI change is introduced. Existing Java components still require attributable coverage and the SQL feature/test matrix.

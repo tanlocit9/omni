@@ -1,4 +1,4 @@
-# P3-I5 Metadata Reconciliation Technical Debt
+# DATA-05 Metadata Reconciliation Technical Debt
 
 ## Temporary warning policy — 2026-10-26
 
@@ -15,7 +15,7 @@ validation before replacing discovery; no corrupt/empty publication is enabled.
 Dataset EXISTS/READY and exact approved-version checks remain enforced separately.
 No new top-level PARTIAL_SUCCESS status, enum or migration is introduced. Historical
 ignored messages remain unchanged. The subsequent
-[worker/entry follow-up](../deployment/004-job-run-admission-rollout.md#worker-recovery-and-terminal-entries--2026-10-26)
+[worker/entry follow-up](../operations/004-job-run-admission-rollout.md#worker-recovery-and-terminal-entries--2026-10-26)
 also makes Ingestor symbol warnings complete SUCCESS with persisted diagnostics.
 
 Verification uses the shared Python/Java warning payload, parameterized
@@ -51,7 +51,7 @@ the recorded error, counters and save. Focused JobService/planner regressions
 cover existing status and barrier behavior. This is not PostgreSQL persistence,
 broker delivery, deployment or complete JobRun E2E verification.
 
-The [subsequent disposable cross-service scenario](../deployment/004-job-run-admission-rollout.md#disposable-cross-service-integration--2026-10-26)
+The [subsequent disposable cross-service scenario](../operations/004-job-run-admission-rollout.md#disposable-cross-service-integration--2026-10-26)
 executes healthy and corrupt-Parquet scans through actual Kafka/MinIO and
 PostgreSQL, including FAILED persistence and preservation of previous discovery.
 This adds bounded real integration evidence to the mocked contract checks; it
@@ -59,7 +59,7 @@ does not cover expected auxiliary-object classification or every partial-result
 branch across services.
 
 The status mismatch slice is locally resolved. TD-001 remains open for expected
-object classification and remaining integration scope; P3-I5 remains superseded. Historical
+object classification and remaining integration scope; DATA-05 remains superseded. Historical
 messages already ignored by Platform are not replayed or rewritten by this fix.
 
 ## Review — 2026-10-07 (historical)
@@ -78,18 +78,18 @@ Priority and review status: [technical-debt index](README.md). [Mermaid priority
 
 ## Summary
 
-P3-I5 automatic metadata reconciliation has source present but is canonically
+DATA-05 automatic metadata reconciliation has source present but is canonically
 `superseded`, not `verification_pending`. The scheduler definition, Platform producer,
 Analyzer Kafka consumer, and deterministic global metadata reconstruction path exist.
 The remaining gaps are expected-object classification, whole-chain status evidence,
 manual-trigger configuration documentation, integration evidence, and removal of
 claims tied to the superseded per-partition READY-pointer design.
 
-This debt does not block P1-I4 verification. P3-I5 declares no downstream increments
-in its `blocks` field, and P1-I4 does not depend on P3-I5. P1-I4 verification may
-therefore proceed independently while P3-I5 remains `superseded`.
+This debt does not block CORE-07 verification. DATA-05 declares no downstream increments
+in its `blocks` field, and CORE-07 does not depend on DATA-05. CORE-07 verification may
+therefore proceed independently while DATA-05 remains `superseded`.
 
-This classification does not mark P3-I5 complete and does not waive any roadmap
+This classification does not mark DATA-05 complete and does not waive any roadmap
 completion gate.
 
 ## Current Implementation
@@ -100,7 +100,7 @@ completion gate.
 - Analyzer consumes `topic-sync-metadata` and invokes `MetadataSynchronizer`.
 - The synchronizer discovers canonical EOD Parquet objects, calculates checksums and
   deterministic `dataVersion` values from persisted bytes, rebuilds the canonical global discovery document. Immutable publication used by other datasets is a separate boundary.
-- The same definition can use Phase 7 manual triggering when deployment explicitly
+- The same definition can use QUERY manual triggering when deployment explicitly
   allow-lists `SYNC_METADATA:ANALYZER`.
 
 ## Technical Debt
@@ -148,7 +148,7 @@ Required follow-up:
    dependency barrier, notification or API behavior. This review changes no status
    contract or persisted status values.
 
-### Phase 7 Manual Trigger Configuration
+### QUERY Manual Trigger Configuration
 
 Manual triggering is secure by default and disabled when the allow-list is empty.
 Deployment examples do not currently demonstrate the stable allow-list key for this
@@ -221,17 +221,17 @@ Required follow-up:
 
 ## Non-Blocking Decision
 
-This technical debt is isolated from P1-I4 verification:
+This technical debt is isolated from CORE-07 verification:
 
-- P3-I5 depends on P3-I1 and P7-I2 and declares `blocks: []`.
-- P1-I4 depends on P1-I2 and blocks P2-I2, P4-I1, and P8-I1.
-- The increments share runtime modules but no P1-I4 verification criterion requires
-  P3-I5 completion.
-- P1-I4 verification must use its existing committed implementation and must not
-  absorb P3-I5 code or documentation changes into its completion evidence.
+- DATA-05 depends on DATA-01 and QUERY-06 and declares `blocks: []`.
+- CORE-07 depends on CORE-05 and blocks PROTO-02, GUARD-01, and NOTIF-01.
+- The increments share runtime modules but no CORE-07 verification criterion requires
+  DATA-05 completion.
+- CORE-07 verification must use its existing committed implementation and must not
+  absorb DATA-05 code or documentation changes into its completion evidence.
 
-If P1-I4 verification reveals a shared status-contract regression caused by P3-I5,
-record that result explicitly rather than expanding P1-I4 scope.
+If CORE-07 verification reveals a shared status-contract regression caused by DATA-05,
+record that result explicitly rather than expanding CORE-07 scope.
 
 ## Current Source Assessment
 
@@ -240,7 +240,7 @@ record that result explicitly rather than expanding P1-I4 scope.
 - **Current:** noncanonical objects are counted as skipped and can affect run outcome.
 - **Current:** deployment examples do not show the exact
   `SYNC_METADATA:ANALYZER` allow-list value.
-- **Stale:** P3-I5 is no longer `verification_pending`; the canonical registry marks it
+- **Stale:** DATA-05 is no longer `verification_pending`; the canonical registry marks it
   `superseded`.
 - **Stale:** per-partition READY-pointer reconciliation and parameterless-only trigger
   claims do not match the current global metadata and typed-target implementation.
@@ -268,7 +268,7 @@ This debt is resolved only when:
 3. Global metadata publication failures preserve the previous complete discovery
    document.
 4. Expected internal objects do not degrade otherwise healthy recurring runs.
-5. The Phase 7 allow-list key, typed targets, and opt-in deployment behavior are
+5. The QUERY allow-list key, typed targets, and opt-in deployment behavior are
    documented and tested.
 6. Superseded Dataset Explorer and per-partition reconciliation claims are removed
    from active requirements.

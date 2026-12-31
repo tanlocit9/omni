@@ -5,12 +5,12 @@
 | Field                      | Assessment                                                                                                                                                                                       |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Type                       | Superseded implementation/evidence residue                                                                                                                                                       |
-| Status                     | CLOSED — 2026-10-24 / transferred invariants verified by P14-I4                                                                                                                                  |
-| Former roadmap owner       | P4-I3 — Dependency-aware outbox dispatch and terminal blocking                                                                                                                                   |
-| Replacement delivery owner | P14-I4 — Dispatcher integration with preserved claim and fencing                                                                                                                                 |
-| Reason                     | Static Graph & DispatchPlanner now changes candidate selection and dispatcher integration. Completing the old dispatcher increment first would verify a path that P14-I4 will materially revise. |
+| Status                     | CLOSED — 2026-10-24 / transferred invariants verified by DAG-04                                                                                                                                  |
+| Former roadmap owner       | GUARD-03 — Dependency-aware outbox dispatch and terminal blocking                                                                                                                                |
+| Replacement delivery owner | DAG-04 — Dispatcher integration with preserved claim and fencing                                                                                                                                 |
+| Reason                     | Static Graph & DispatchPlanner now changes candidate selection and dispatcher integration. Completing the old dispatcher increment first would verify a path that DAG-04 will materially revise. |
 
-P4-I3 source and historical evidence remain valid baseline information, but P4-I3 is no longer an active completion prerequisite. Its unclosed verification package is deferred here rather than reported as completed.
+GUARD-03 source and historical evidence remain valid baseline information, but GUARD-03 is no longer an active completion prerequisite. Its unclosed verification package is deferred here rather than reported as completed.
 
 ## Preserved Source Baseline
 
@@ -25,9 +25,9 @@ Current source provides:
 - focused unit and PostgreSQL integration tests exist for parts of this behavior;
 - V11 adds dependency reason and BLOCKED visibility while retaining existing rows.
 
-Source presence alone did not prove completion. The final P14-I4 executed matrix below closes the transferred package; historical P4-I3 is still superseded.
+Source presence alone did not prove completion. The final DAG-04 executed matrix below closes the transferred package; historical GUARD-03 is still superseded.
 
-## Evidence Not Closed Under P4-I3
+## Evidence Not Closed Under GUARD-03
 
 The former increment did not record a complete package for:
 
@@ -40,9 +40,9 @@ The former increment did not record a complete package for:
 
 These gaps must not be copied forward as a passing result.
 
-## Transfer to P14-I4 (now verified)
+## Transfer to DAG-04 (now verified)
 
-P14-I4 has locally proved the final post-planner dispatcher behavior. The following are mandatory acceptance invariants, not optional technical debt:
+DAG-04 has locally proved the final post-planner dispatcher behavior. The following are mandatory acceptance invariants, not optional technical debt:
 
 1. every planner-selected candidate is evaluated through `DependencyRegistry`;
 2. planner/topology state never substitutes for manifest readiness or exact `dataVersion` approval;
@@ -53,9 +53,9 @@ P14-I4 has locally proved the final post-planner dispatcher behavior. The follow
 7. publish retry preserves message/execution identity and requires the exact claim token/owner;
 8. legacy PENDING/PUBLISHED/BLOCKED rows remain compatible through rollout and rollback;
 9. the fallback path restores bounded FIFO selection without bypassing the guard or deleting state;
-10. migration, concurrency, compatibility, impact, coverage, and applicable runtime evidence are recorded against the final P14-I4 implementation.
+10. migration, concurrency, compatibility, impact, coverage, and applicable runtime evidence are recorded against the final DAG-04 implementation.
 
-P14-I4 may reuse or adapt existing P4-I3 source/tests, but completion is judged only against the final integrated path.
+DAG-04 may reuse or adapt existing GUARD-03 source/tests, but completion is judged only against the final integrated path.
 
 ## Deferred Follow-ups That Remain Separate
 
@@ -63,7 +63,7 @@ This record does not activate:
 
 - legacy `blocked_jobs` cleanup or optional missing evaluators, owned by TD-013;
 - async guard executor/admission/load work, owned by TD-007;
-- persisted topology, provider-aware policy, adaptive quotas, or advanced fairness, retained by TD-012/Plan 030 deferred scope;
+- persisted topology, provider-aware policy, adaptive quotas, or advanced fairness, retained by TD-012/DAG deferred scope;
 - empty-output/data-completeness semantics, owned by TD-005;
 - broader operator dashboards or observability rollout.
 
@@ -71,26 +71,26 @@ This record does not activate:
 
 | Contract area                     | Decision                                                                                                           |
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Kafka/service-to-service protobuf | Unchanged by deferral. Existing command/status transport remains as-is unless P14-I4 separately declares a change. |
+| Kafka/service-to-service protobuf | Unchanged by deferral. Existing command/status transport remains as-is unless DAG-04 separately declares a change. |
 | Object-storage JSON manifests     | Unchanged; manifest READY and exact `dataVersion` remain the readiness authority.                                  |
 | Storage paths/dataset ownership   | Unchanged.                                                                                                         |
-| Public Java/Python API            | No new public API from this debt move. Internal dispatcher/registry APIs may be refactored by P14-I4.              |
-| Configuration/environment         | No immediate change. P14-I4 owns planner activation/fallback configuration.                                        |
+| Public Java/Python API            | No new public API from this debt move. Internal dispatcher/registry APIs may be refactored by DAG-04.              |
+| Configuration/environment         | No immediate change. DAG-04 owns planner activation/fallback configuration.                                        |
 | PostgreSQL                        | V11 and existing rows are retained. No rollback/deletion migration is authorized by this classification.           |
 
 ## Closure
 
-Close this debt when P14-I4 is completed with the transferred invariants and full attributable evidence, or when a later owner decision assigns a different final dispatcher owner. A separate P4-I3 completion is no longer required and must not be reconstructed merely to close historical metadata.
+Close this debt when DAG-04 is completed with the transferred invariants and full attributable evidence, or when a later owner decision assigns a different final dispatcher owner. A separate GUARD-03 completion is no longer required and must not be reconstructed merely to close historical metadata.
 
 ## Verification Boundary
 
-The original transfer classification was static. Closure now uses P14-I4's
+The original transfer classification was static. Closure now uses DAG-04's
 8/8 local gate, 413 tests / 63 suites, 88 focused integrated cases,
 per-component >=80% line/branch and the explicit ten-invariant executed-test
-matrix in [Plan 030](../plans/030-static-graph-dispatch-planner.md#i4c-integrated-admission-and-completion--2026-10-24). Actual PostgreSQL tests include V11 legacy
+matrix in [DAG](../plans/DAG-dispatch-and-listings/design.md#dag-04c-integrated-admission-and-completion--2026-10-24). Actual PostgreSQL tests include V11 legacy
 compatibility, closed-run admission races/rollback/restart and fenced renewal,
 retry and acknowledgement. Kafka is mocked; no provider, retained migration,
 deployment, production load or CI claim is made. The
-[rollout/rollback runbook](../deployment/004-job-run-admission-rollout.md) records
+[rollout/rollback runbook](../operations/004-job-run-admission-rollout.md) records
 the unactivated preparation/entry-target/shared-upstream boundary. Closure does
-not restore P4-I3 or activate TD-007/TD-013/TD-016/TD-017.
+not restore GUARD-03 or activate TD-007/TD-013/TD-016/TD-017.

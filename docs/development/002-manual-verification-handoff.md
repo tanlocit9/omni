@@ -14,7 +14,7 @@ Define the complete gate before running checks. A passing unlisted check cannot 
 an increment pass.
 
 ```powershell
-python tools/check_result.py init --increment P3-I5 --require test/analyzer-tests --require lint/analyzer-lint
+python tools/check_result.py init --increment DATA-05 --require test/analyzer-tests --require lint/analyzer-lint
 ```
 
 Supported kinds are `test`, `lint`, `build`, `format`, `integration`, and `other`.
@@ -27,8 +27,8 @@ The owner chooses and invokes every command. The tool streams output, saves a ra
 log, records the exit code, and returns the same exit code.
 
 ```powershell
-python tools/check_result.py run --increment P3-I5 --kind test --name analyzer-tests -- nx run analyzer:test
-python tools/check_result.py run --increment P3-I5 --kind lint --name analyzer-lint -- nx run analyzer:lint
+python tools/check_result.py run --increment DATA-05 --kind test --name analyzer-tests -- nx run analyzer:test
+python tools/check_result.py run --increment DATA-05 --kind lint --name analyzer-lint -- nx run analyzer:lint
 ```
 
 Exit-code evidence is authoritative. The tool does not select checks or run commands
@@ -39,10 +39,10 @@ unless explicitly invoked with `run`.
 Save logs inside the increment's log directory:
 
 ```powershell
-New-Item -ItemType Directory -Force .agent/check-results/P3-I5/logs | Out-Null
-nx run analyzer:test *> .agent/check-results/P3-I5/logs/analyzer-tests.log
+New-Item -ItemType Directory -Force .agent/check-results/DATA-05/logs | Out-Null
+nx run analyzer:test *> .agent/check-results/DATA-05/logs/analyzer-tests.log
 $code = $LASTEXITCODE
-python tools/check_result.py import-log --increment P3-I5 --kind test --name analyzer-tests --format nx --exit-code $code --log .agent/check-results/P3-I5/logs/analyzer-tests.log
+python tools/check_result.py import-log --increment DATA-05 --kind test --name analyzer-tests --format nx --exit-code $code --log .agent/check-results/DATA-05/logs/analyzer-tests.log
 ```
 
 When an exit code is unavailable, omit `--exit-code`. The fallback parser supports
@@ -53,15 +53,15 @@ requires an exit code.
 ## Produce the conclusion
 
 ```powershell
-python tools/check_result.py summarize --increment P3-I5
-python tools/check_result.py conclusion --increment P3-I5
+python tools/check_result.py summarize --increment DATA-05
+python tools/check_result.py conclusion --increment DATA-05
 ```
 
 The agent normally runs only `conclusion`, which rebuilds `summary.json` and emits
 one line:
 
 ```text
-PASS P3-I5 required=2 pass=2 fail=0 unknown=0 missing=0 sources=exit_code
+PASS DATA-05 required=2 pass=2 fail=0 unknown=0 missing=0 sources=exit_code
 ```
 
 Conclusion rules:
@@ -100,8 +100,8 @@ changed source path and acceptance criterion.
 Attestation is optional and does not rerun checks:
 
 ```powershell
-python tools/check_result.py attest --increment P3-I5 --confirm I-VERIFIED
-python tools/check_result.py attestation --increment P3-I5
+python tools/check_result.py attest --increment DATA-05 --confirm I-VERIFIED
+python tools/check_result.py attestation --increment DATA-05
 ```
 
 The first command writes ignored local `owner_verified` evidence containing the

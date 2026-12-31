@@ -1,13 +1,13 @@
-# I9 shared-attempt cross-service scenario
+# DAG-09 shared-attempt cross-service scenario
 
-The [full I9 verification follow-up](i9-verification-20261031.md) extends this
+The [full DAG-09 verification follow-up](i9-verification-20261031.md) extends this
 scenario to four initial owners and cancellation after publication. Counts in the
 original gate below remain historical and do not bind the extended source.
 
-Owner: [Plan 030](../../../../docs/plans/030-static-graph-dispatch-planner.md).
+Owner: [DAG](../../../../docs/plans/DAG-dispatch-and-listings/README.md).
 Source: `JobRunAtomicSharingIntegrationTest`, opt-in `OMNI_P14_E2E=1`.
-The original many-step `JobRunCrossServiceIntegrationTest` remains a separate V1/I8
-regression. Its PASS does not prove I9 atomic request membership or attempt sharing.
+The original many-step `JobRunCrossServiceIntegrationTest` remains a separate V1/DAG-08
+regression. Its PASS does not prove DAG-09 atomic request membership or attempt sharing.
 
 ## Scenario and assertions
 
@@ -100,10 +100,10 @@ different target types, concurrent acquisition, different-output write exclusion
 lease expiry, worker crash recovery and consolidation rollback are separate cases.
 The subsequent [review repairs](i9-review-fixes-evidence.md) address preset-parameter
 mapping and UUID lock order with their own regressions. This story does not certify
-retained V16 upgrades or close I8/I9/I10. No numeric coverage
+retained V16 upgrades or close DAG-08/DAG-09/DAG-10. No numeric coverage
 threshold, full increment gate, CI or production acceptance follows from one story.
 
-Documentation disposition: this report, Plan 030, root release notes and Platform
+Documentation disposition: this report, DAG, root release notes and Platform
 test instructions describe the new scenario. Registry/roadmap statuses remain
 unchanged. Architecture, ADR, flow, Kafka/data-lake/database/deployment ownership,
 service contracts and agent policy need no semantic updates because only fixtures

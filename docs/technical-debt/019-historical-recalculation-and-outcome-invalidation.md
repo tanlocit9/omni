@@ -50,12 +50,12 @@ contracts, readiness persistence and operations need review before implementatio
 Query Service and Console may expose existing stale results but are unchanged here.
 No API, Kafka message, storage path, dataset ownership, configuration, deployment
 or runtime behavior changes in this documentation task. Tests above are future
-acceptance requirements, not executed evidence. I10 completion is not asserted.
+acceptance requirements, not executed evidence. DAG-10 completion is not asserted.
 
 - [TD-005](005-job-status-empty-output-semantics.md): valid-empty / NO_DECISION and
   warmup failures are separate from recalculation propagation.
 - [TD-016](016-parquet-readiness-reconciliation.md): reconstructing coverage does
   not prove that already calculated values reflect corrected historical inputs.
-- [Plan 028](../plans/028-reusable-date-range-backfill.md) and
-  [Plan 030](../plans/030-static-graph-dispatch-planner.md) retain their existing
+- [BFL](../plans/BFL-backfill-ux/README.md) and
+  [DAG](../plans/DAG-dispatch-and-listings/README.md) retain their existing
   scope, schedules and acceptance gates.

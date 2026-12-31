@@ -1,8 +1,8 @@
 # JobRun operator read contract v1
 
-P14-I5 hands this bounded SQL contract and its
+DAG-05 hands this bounded SQL contract and its
 [executed expectation fixtures](read-model-fixtures.json) to
-[Plan 029](../../../../docs/plans/029-operator-trust-console.md).
+[OPS](../../../../docs/plans/OPS-operator-trust/README.md).
 Run [run_steps.sql](run_steps.sql) using the existing
 [read-only invocation](README.md#safe-execution). The additive `readModel` member
 is a projection of the same frozen rows as the original v1 diagnostic envelope;
@@ -83,7 +83,7 @@ statement timestamps measure this collection statement, not the start of an
 arbitrarily old transaction. Start a fresh transaction for each refresh and
 promptly end it; reusing a long-lived transaction cannot prove current freshness.
 
-The future Plan 029 consumer must declare its maximum age and clock-skew policy.
+The future OPS consumer must declare its maximum age and clock-skew policy.
 With compatible clocks, age is consumer_now minus captureFinishedAt. The snapshot
 is fresh only when complete is true, the version is supported, timestamps are
 ordered and age is nonnegative and no greater than the declared maximum age.
@@ -99,13 +99,13 @@ tested Console behavior, latency SLA or new runtime configuration.
 
 ## Measurement and compatibility handoff
 
-The [I5 measured report](benchmark-results.md) and
+The [DAG-05 measured report](benchmark-results.md) and
 [source-bound observation](benchmark-results.json) supply local synthetic
 snapshot/planner/claim distributions, application database-call counters, pool
 pressure, query plans and fake publish/status stage rates. Preserve their source,
 environment, sample window and synthetic provenance when comparing them. Never
-fill the live throughput nulls with these benchmark rates. P13-I1 owns actual
-worker-stage/processing throughput; Plan 029 owns presentation and any approved
+fill the live throughput nulls with these benchmark rates. OPS-01 owns actual
+worker-stage/processing throughput; OPS owns presentation and any approved
 application API. The [dictionary](metrics.md) keeps units and label boundaries.
 
 Consumers may ignore the new readModel member and continue reading original v1
@@ -114,5 +114,5 @@ allow additive fields, and fail unavailable on unknown states rather than guessi
 Reverting the additive SQL/docs/fixtures withdraws this consumer handoff without
 changing claims, messages or execution history. No migration, extension, API,
 Kafka contract, worker/provider call, retained-data repair or new runtime flag
-is needed by this read contract. Retained I7 cutover and preparation activation
+is needed by this read contract. Retained DAG-07 cutover and preparation activation
 require their own authorization under the rollout runbook.

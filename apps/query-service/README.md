@@ -1,20 +1,20 @@
 # Omni Query Service
 
-P14-I10 is completed for the approved PostgreSQL-only session scope. See the
-[November 24 closure](../../docs/reference/019-i10-review-20261111.md#november-24-owner-verified-completion).
+DAG-10 is completed for the approved PostgreSQL-only session scope. See the
+[November 24 closure](../../docs/references/019-i10-review-20261111.md#november-24-owner-verified-completion).
 Dated delivery checkpoints retain their original evidence. TD-018 and TD-020
 continue to govern deferred runtime activation.
 
 ## Current operation - November 19
 
 Query Service serves the Console's private dataset, query and dashboard APIs.
-Manual EOD Data Health scanning remains planned under P13-I3; it has no current
+Manual EOD Data Health scanning remains planned under OPS-03; it has no current
 scan route in app/api.py. Use `nx run query-service:sync` and
 `nx run query-service:serve -- --port 8002` from the workspace root. Root `omni:dev`
 includes it with HMR; the current Docker application Compose file does not.
 Configure private Platform proof API access and storage credentials server-side.
 
-The [P15-I3 implementation checkpoint](../../docs/plans/032-indicators-correctness-scale-and-query.md#first-implementation-checkpoint)
+The [IND-03 implementation checkpoint](../../docs/plans/IND-indicators/design.md#first-implementation-checkpoint)
 adds a process-local result cache for eligible SQL over immutable versions.
 Each hit resolves current READY metadata and checks the exact stored versions
 before reusing a result calculated from validated bytes. The ordinary read
@@ -33,9 +33,9 @@ READY. SQLite query queue durability is implemented; the process-local scan cach
 is planned;
 use a persistent SQLite volume for deployed query history.
 
-See [PostgreSQL-only scope](../../docs/reference/020-i10-postgres-only-cutover.md),
-[query flow](../../docs/flows/001-job-execution.md) and the
-[Console guide](../omni-console/README.md). Full I10 acceptance/deployment is not
+See [PostgreSQL-only scope](../../docs/references/020-i10-postgres-only-cutover.md),
+[query flow](../../docs/architecture/flows/001-job-execution.md) and the
+[Console guide](../omni-console/README.md). Full DAG-10 acceptance/deployment is not
 established by the retained bounded read probe or historical checkpoints below.
 
 Private, read-only server-side query boundary for Omni Console. It resolves
@@ -43,16 +43,16 @@ logical dataset references through registered PostgreSQL `READY` proofs and exec
 bounded SQL with native DuckDB. Object-storage credentials and physical paths
 never cross the HTTP boundary.
 
-## Planned Phase 13 Data Health role
+## Planned OPS Data Health role
 
-[Plan 029](../../docs/plans/029-operator-trust-console.md) plans for Query Service to
+[OPS](../../docs/plans/OPS-operator-trust/README.md) plans for Query Service to
 execute operator-started, bounded, read-only EOD Parquet scans using the existing
 logical resolver and DuckDB boundary. Planned checks cover expected-date evidence,
 duplicates/conflicts, required fields, OHLCV validity, corruption, and schema mismatch,
 with exact dataset/partition/`dataVersion`/file/check/time provenance. Scans do not
 repair data, trigger backfill, or mutate manifests/READY.
 
-Owner decision (2026-10-07): planned scan runs/results use a bounded Query Service process-local memory cache, independent of the existing SQLite query queue. Keys cover logical dataset/partition/dataVersion, requested scope/bounds, and rule/scanner/calendar-evidence versions. Enforce authorization, TTL, entry/byte/finding limits, in-flight deduplication and explicit refresh. Cache loss, eviction, expired IDs and service restart require a new manual scan. Initial scan deployment uses one process; no cross-process/replica continuity or durable history is promised. Do not cache incomplete scans as healthy or reuse findings after inspected objects change. See Plan 029 for the full cache contract. Calendar/lifecycle sources still require approval or explicit narrowing; this section describes planned behavior only.
+Owner decision (2026-10-07): planned scan runs/results use a bounded Query Service process-local memory cache, independent of the existing SQLite query queue. Keys cover logical dataset/partition/dataVersion, requested scope/bounds, and rule/scanner/calendar-evidence versions. Enforce authorization, TTL, entry/byte/finding limits, in-flight deduplication and explicit refresh. Cache loss, eviction, expired IDs and service restart require a new manual scan. Initial scan deployment uses one process; no cross-process/replica continuity or durable history is promised. Do not cache incomplete scans as healthy or reuse findings after inspected objects change. See OPS for the full cache contract. Calendar/lifecycle sources still require approval or explicit narrowing; this section describes planned behavior only.
 
 ## API
 
@@ -141,7 +141,7 @@ The current operation/contracts section above supersedes older manifest-default,
 shadow authority, retired API-policy and increment-status descriptions. Historical
 passes do not certify the present checkout, runtime or deployment.
 
-[PostgreSQL is the active readiness default](../../docs/reference/020-i10-postgres-only-cutover.md).
+[PostgreSQL is the active readiness default](../../docs/references/020-i10-postgres-only-cutover.md).
 Set the private API URL/reader token. Resolution validates registered row versions
 and immutable bytes without legacy JSON fallback; API outage remains an error.
 The scoped retained Query/DuckDB probe passes after global JSON retirement.
@@ -149,37 +149,37 @@ The scoped retained Query/DuckDB probe passes after global JSON retirement.
 Graceful shutdown waits for an already started terminal DB completion and its
 audit to finish; query execution remains cancellable. This prevents cancelling
 the audit after polling observes a committed terminal state. It is not durable
-crash recovery. See the [I10 review and source/test evidence](../../docs/reference/019-i10-review-20261111.md).
+crash recovery. See the [DAG-10 review and source/test evidence](../../docs/references/019-i10-review-20261111.md).
 
-I10 [versioned proofs](../../docs/reference/017-i10-versioned-storage.md) carry an
+DAG-10 [versioned proofs](../../docs/references/017-i10-versioned-storage.md) carry an
 optional storageVersionId. Shared Parquet readers fetch and validate exact backend
 versions, combine approved rows and pass the checked buffer to DuckDB. No mutable
 fallback or UI/public discovery identity change is introduced.
 
 Shadow catalog comparison uses the Query Parquet validator to compare registered
 rows and input lineage against legacy files while returning manifest discovery.
-See [comparison scope](../../docs/reference/017-i10-versioned-storage.md#shadow-comparison-of-registered-rows).
+See [comparison scope](../../docs/references/017-i10-versioned-storage.md#shadow-comparison-of-registered-rows).
 
-I10 scoped-data revision (2026-11-03): READY covers exact work rows in canonical
+DAG-10 scoped-data revision (2026-11-03): READY covers exact work rows in canonical
 Parquet, with row-scoped versions and frozen work-proof input reads. Other days or
 symbols in the same file are independent; whole-file snapshots are not required
 for new enrollment. Query executes validated READY rows from the checked buffer.
 Deploy matched Platform/shared Python adapters; defaults remain manifest/off.
-See [current scope and gates](../../docs/reference/007-p14-i10-work-identity.md).
+See [current scope and gates](../../docs/references/007-p14-i10-work-identity.md).
 
 Owner identity revision (2026-11-03): enrolled work READY and direct upstream
 approvals use canonical atomicWorkId (type/key/day/parameters), with attempt and
 output version kept separate. Partition pointers remain physical/catalog projections;
 they cannot substitute for work identity. Consolidated V19 and the private work lookup
-are documented in the [current identity handoff](../../docs/reference/007-p14-i10-work-identity.md). I10 remains in_progress;
+are documented in the [current identity handoff](../../docs/references/007-p14-i10-work-identity.md). DAG-10 remains in_progress;
 old source/checkpoint statements below are historical for this revised scope.
 
 Private PostgreSQL catalog reads enforce both item and byte limits, follow actual
 returned cursors under one revision, and derive snapshot addresses from configured
 logical identities. Mutable/mismatched addresses fail closed before DuckDB binding;
 public catalog DTOs retain their existing shape. See the
-[current paired contract tests](../../docs/reference/006-p14-i10-ready-integration.md#contract-review--2026-11-03-utc7).
+[current paired contract tests](../../docs/references/006-p14-i10-ready-integration.md#contract-review--2026-11-03-utc7).
 
-I10 READY integration (2026-11-02): **in_progress; local checks recorded, release gate unresolved**. [Current source, baseline decision and release gates](../../docs/reference/006-p14-i10-ready-integration.md). Enrollment/worker registration, PostgreSQL READY/provider/readers, fenced baseline backfill and shadow/reconciliation now have opt-in source. Exact-date admission defers missing inputs; failed attempts remain terminal. Runtime remains manifest-authoritative by default; no flags/deployment or retained migrations were activated. Durable worker recovery, tracing and P12 remain deferred.
+DAG-10 READY integration (2026-11-02): **in_progress; local checks recorded, release gate unresolved**. [Current source, baseline decision and release gates](../../docs/references/006-p14-i10-ready-integration.md). Enrollment/worker registration, PostgreSQL READY/provider/readers, fenced baseline backfill and shadow/reconciliation now have opt-in source. Exact-date admission defers missing inputs; failed attempts remain terminal. Runtime remains manifest-authoritative by default; no flags/deployment or retained migrations were activated. Durable worker recovery, tracing and WRK remain deferred.
 
-Main-source reconciliation (2026-11-01, `4cc0011`): [commit/source mapping and remaining gates](../../docs/reference/003-p14-main-source-reconciliation.md). I10 remains planned/pending; I11 has no confirmed registry/plan scope on this baseline. Existing diagnostics do not implement PostgreSQL readiness, a watchdog or tracing.
+Main-source reconciliation (2026-11-01, `4cc0011`): [commit/source mapping and remaining gates](../../docs/references/003-p14-main-source-reconciliation.md). DAG-10 remains planned/pending; DAG-11 has no confirmed registry/plan scope on this baseline. Existing diagnostics do not implement PostgreSQL readiness, a watchdog or tracing.

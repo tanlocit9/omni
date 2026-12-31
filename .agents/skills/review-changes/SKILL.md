@@ -1,20 +1,15 @@
 ---
 name: review-changes
-description: Review scoped Omni code changes for concrete correctness, compatibility and safety regressions using graph impact and source evidence. Use for code review; documentation-only audits and increment verification have separate skills.
+description: Inspect a bounded diff for concrete regressions affecting current callers, correctness or safety. Use review-architecture for design decisions and review-frontend for Console UX.
 ---
 
 # Review Changes
 
-Review is read-only unless fixes are requested. Follow [AGENTS.md](../../../AGENTS.md)
-for worktree boundaries and verification permissions; do not edit, stage or create
-Git delivery actions merely because a review was requested.
+Follow the [review policy](../../references/review-policy.md). Limit findings to the requested comparison and directly affected behavior.
 
-## Workflow
+## Diff checks
 
-1. Establish the requested files or comparison once. Discover code-review-graph
-   capabilities and use change detection plus targeted caller/flow/impact queries
-   before broad unfamiliar source inspection. Prefer compact results, expanding
-   for unresolved high-risk paths; do not impose a call/token quota on evidence.
+1. Establish the exact comparison and run [change detection](../../references/graph-workflow.md) unless the matching result is already available. Fill caller gaps using the [source trace](../explore-codebase/SKILL.md#source-trace).
 2. Review changed and directly impacted behavior against source/configuration and
    canonical ownership/contracts. Explicitly follow applicable HTTP/Kafka/storage,
    persistence, retry, transaction, authorization and concurrency boundaries;
@@ -27,8 +22,12 @@ Git delivery actions merely because a review was requested.
    and evidence. Recommend focused regression cases where a risk lacks proof.
    Avoid speculative defects and generic cleanup unrelated to the requested scope.
 
+Return the regression evidence to the calling workflow. For standalone reviews, use the reporting rules below.
+
+## Standalone review
+
 If no actionable defect is found, say so and state material review/verification
 limits. Give a merge recommendation only when requested; never merge automatically.
-Use the audit-only workflow in [manage-implementation-plans](../manage-implementation-plans/SKILL.md)
+Use the audit-only workflow in [manage-plans](../manage-plans/SKILL.md)
 for a documentation audit and [finalize-increment](../finalize-increment/SKILL.md) for the
 complete increment acceptance/coverage gate. A code review does not replace either.

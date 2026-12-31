@@ -13,12 +13,12 @@ Disposable PostgreSQL regression cases cover empty-table retirement, non-empty
 history rejection/rollback and retained outbox/execution tables. The approved
 focused SchedulerOutboxIdentityMigrationPostgresTest run passes all 14 tests locally.
 This is disposable-database evidence, not retained-environment deployment.
-Residue B remains open, so this does not close all of TD-013 or P14-I10.
+Residue B remains open, so this does not close all of TD-013 or DAG-10.
 
 Impact: Platform loses only the unused tracker/JPA mapping; persistence gains the
 guarded retirement migration. Analyzer, Ingestor, Query Service, Console, protobuf,
 Kafka, storage paths and dataset owners are unchanged. Existing outbox claims,
-legacy dispatch, READY guards and manifest authority remain. Plan 005/006/023,
+legacy dispatch, READY guards and manifest authority remain. GUARD/GPR/OBX,
 database/job-flow and Platform documentation record this boundary. Roadmap IDs,
 statuses, architecture/ADR, data-lake and deployment defaults need no change.
 Graph results are stale/bounded navigation evidence and are supplemented by
@@ -32,16 +32,16 @@ policy and requirement to preserve retained history remain applicable.
 | Field                 | Assessment                                                                                                                                                                                                                                                                                                                                                                                                               |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Type                  | Cleanup / optional dependency-policy capability                                                                                                                                                                                                                                                                                                                                                                          |
-| Status                | OPEN / non-blocking for P14-I1 and P14-I2                                                                                                                                                                                                                                                                                                                                                                                |
+| Status                | OPEN / non-blocking for DAG-01 and DAG-02                                                                                                                                                                                                                                                                                                                                                                                |
 | Priority              | P2 conditional; promote a bounded slice only from an activation trigger below                                                                                                                                                                                                                                                                                                                                            |
 | Static evidence       | V7 `blocked_jobs`, entity/repository/tracker source exist, but current `JobScheduler` has no tracker dependency and code-review-graph found no caller of the tracker class. Optional dependency conditions exist in the enum/config model, but no evaluator is registered for `PARTITION_MATCH`, `SUPPORTED_SCHEMA_VERSION`, or `MAX_FRESHNESS_LAG`; unsupported configured conditions fail closed as dependency errors. |
-| Active owner boundary | Plan 023/P4-I3 owns scheduler-outbox READY/WAITING/BLOCKED and claim/fencing evidence. Plan 030/P14 owns topology and dispatch selection. TD-007 owns dependency-evaluation executor lifecycle, admission, and load evidence.                                                                                                                                                                                            |
+| Active owner boundary | OBX/GUARD-03 owns scheduler-outbox READY/WAITING/BLOCKED and claim/fencing evidence. DAG/DAG owns topology and dispatch selection. TD-007 owns dependency-evaluation executor lifecycle, admission, and load evidence.                                                                                                                                                                                                   |
 
 ## Decision
 
-Move these legacy residues to technical debt so P14-I1 static topology and P14-I2 pure planning can proceed without reactivating the old pre-enqueue dependency design.
+Move these legacy residues to technical debt so DAG-01 static topology and DAG-02 pure planning can proceed without reactivating the old pre-enqueue dependency design.
 
-This deferral does not authorize deleting schema/audit state, weakening fail-closed behavior, enabling unsupported conditions, or bypassing `DependencyRegistry`. Under the canonical 2026-10-15 sequence, P14-I3 prepares durable JobRuns and P14-I4 owns final planner-integrated dependency-aware safety evidence documented in TD-014; separate P4-I3 completion is not required.
+This deferral does not authorize deleting schema/audit state, weakening fail-closed behavior, enabling unsupported conditions, or bypassing `DependencyRegistry`. Under the canonical 2026-10-15 sequence, DAG-03 prepares durable JobRuns and DAG-04 owns final planner-integrated dependency-aware safety evidence documented in TD-014; separate GUARD-03 completion is not required.
 
 ## Residue A — Legacy Blocked-Job Tracking
 
@@ -77,7 +77,7 @@ Promote a bounded cleanup/migration story only when one of these occurs:
 - define retention/export requirements;
 - remove Java components and schema only through an additive/non-destructive migration path appropriate to retained evidence;
 - never delete pending scheduler-outbox rows or execution history;
-- update database, job-flow, Plan 005/006/023, and service documentation together.
+- update database, job-flow, GUARD/GPR/OBX, and service documentation together.
 
 ## Residue B — Optional Dependency Evaluators
 
@@ -89,7 +89,7 @@ Promote a bounded cleanup/migration story only when one of these occurs:
 
 `DefaultJobDependencyGuard` registers only EXISTS, READY, MIN_ROW_COUNT, and CURRENT_INPUTS evaluators. If an unregistered condition is configured, evaluation produces an error and an ENFORCED dependency fails closed.
 
-The current P4-I2 exact EOD path generated by `JobDependencyContextFactory` uses EXISTS and READY. Therefore the absent optional evaluators are not prerequisites for P14 topology/planning.
+The current GUARD-02 exact EOD path generated by `JobDependencyContextFactory` uses EXISTS and READY. Therefore the absent optional evaluators are not prerequisites for DAG topology/planning.
 
 ### Activation triggers
 
@@ -108,12 +108,12 @@ Promote one evaluator as a bounded guard-contract story before:
 - preserve manifest-based readiness, exact `dataVersion` lineage, and no Parquet-prefix scan;
 - update affected producer/consumer/configuration/data documentation only if the condition changes a shared contract.
 
-## Relationship to Plan 030
+## Relationship to DAG
 
-- P14-I1 may inventory these legacy declarations but must not absorb tracker cleanup or optional evaluator implementation.
-- P14-I2 treats dependency decisions as external readiness facts and must not interpret a missing evaluator, execution SUCCESS, or empty backlog as READY.
-- P14-I3 preserves the existing guarded FIFO path; P14-I4 integrates planner selection and continues to call `DependencyRegistry`. Fail-closed guard errors remain WAITING/BLOCKED according to TD-014.
-- This debt record cannot substitute for P14-I4 blast-radius, coverage, migration, concurrency, claim/fencing, compatibility, fallback, or runtime evidence.
+- DAG-01 may inventory these legacy declarations but must not absorb tracker cleanup or optional evaluator implementation.
+- DAG-02 treats dependency decisions as external readiness facts and must not interpret a missing evaluator, execution SUCCESS, or empty backlog as READY.
+- DAG-03 preserves the existing guarded FIFO path; DAG-04 integrates planner selection and continues to call `DependencyRegistry`. Fail-closed guard errors remain WAITING/BLOCKED according to TD-014.
+- This debt record cannot substitute for DAG-04 blast-radius, coverage, migration, concurrency, claim/fencing, compatibility, fallback, or runtime evidence.
 
 ## Contract Impact
 
@@ -137,4 +137,4 @@ This record closes only when both residue families are explicitly resolved or se
 - legacy blocked-job ownership is retained with a documented active purpose, or safely removed with migration/retention evidence; and
 - optional conditions are either implemented before use or removed/reserved from the supported declaration contract with compatibility evidence.
 
-Closing this debt is not a prerequisite for completing P14-I1 or P14-I2. It becomes relevant to P14-I3 only if integration introduces an active dependency on one of these residues, which Plan 030 currently forbids.
+Closing this debt is not a prerequisite for completing DAG-01 or DAG-02. It becomes relevant to DAG-03 only if integration introduces an active dependency on one of these residues, which DAG currently forbids.

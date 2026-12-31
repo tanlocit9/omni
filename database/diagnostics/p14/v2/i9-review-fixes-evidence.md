@@ -1,15 +1,15 @@
-# I9 preset mapping and UUID lock-order repairs
+# DAG-09 preset mapping and UUID lock-order repairs
 
-Owner: [Plan 030](../../../../docs/plans/030-static-graph-dispatch-planner.md).
+Owner: [DAG](../../../../docs/plans/DAG-dispatch-and-listings/README.md).
 Bounded repair plus the [shared-worker scenario](i9-atomic-sharing-evidence.md),
-not final I9 acceptance or live activation.
+not final DAG-09 acceptance or live activation.
 
 ## Changes and impact
 
 GraphWorkExpansion preserves ancestor preset `parameters`, then overrides only
 the fields projected by the existing graph mapping. Strategy qualification uses
 the effective WorkExpansion configuration, so nested preset strategy overrides
-are respected. Invalid non-object parameters still fail explicitly. The I8 identity
+are respected. Invalid non-object parameters still fail explicitly. The DAG-08 identity
 algorithm, static edge ownership, request selection and consumer envelope remain
 unchanged; workers receive the correctly resolved source/strategy/other parameters.
 
@@ -36,7 +36,7 @@ Kafka offsets, dataset ownership or deployment behavior changes.
 | Reject malformed preset parameters instead of hiding them                                        | GraphWorkExpansion.project                                       | invalidAncestorPresetParametersCannotBeHiddenByProjection                                                                                                                       |
 | Compatible inventory/rollback/reuse/barriers                                                     | DefinitionConsolidationService; GraphWorkRequestService; V17/V18 | DefinitionConsolidationTest and GraphWorkRequestsPostgresTest                                                                                                                   |
 | Same lock order across the UUID signed boundary                                                  | DefinitionConsolidationService.rollback                          | DefinitionConsolidationLockPostgresTest: hold low UUID, observe rollback's actual pg_stat_activity lock wait, acquire high UUID NOWAIT, release and require successful rollback |
-| Actual shared attempts, ownership, approval, replay and query; legacy compatibility              | I9 and many-step worker fixtures                                 | JobRunAtomicSharingIntegrationTest and JobRunCrossServiceIntegrationTest, OMNI_P14_E2E=1, zero skips required                                                                   |
+| Actual shared attempts, ownership, approval, replay and query; legacy compatibility              | DAG-09 and many-step worker fixtures                             | JobRunAtomicSharingIntegrationTest and JobRunCrossServiceIntegrationTest, OMNI_P14_E2E=1, zero skips required                                                                   |
 
 The PostgreSQL lock test uses two deterministic UUIDs and a real database wait,
 not a sleep-based guess about thread ordering. It does not claim that every possible
@@ -69,16 +69,16 @@ the failures.
 
 These numbers are attributable to the final combined run, not an aggregate project
 substitute. Consolidation/request branch coverage remains below the 80% increment
-threshold; bounded repair verification does not close the full I9 coverage gate.
+threshold; bounded repair verification does not close the full DAG-09 coverage gate.
 The combined test command selects GraphWorkExpansionTest,
 DefinitionConsolidationTest, DefinitionConsolidationLockPostgresTest,
 GraphWorkRequestsPostgresTest, JobRunAtomicSharingIntegrationTest and
 JobRunCrossServiceIntegrationTest. It runs on disposable infrastructure only.
 
-Documentation: Plan 030, this report, shared-worker report, release notes and
+Documentation: DAG, this report, shared-worker report, release notes and
 diagnostics/Platform navigation are reconciled. Registry and roadmap status remain
-verification_pending for I8/I9. Architecture, ADR, flows, Kafka/data-lake/database,
+verification_pending for DAG-08/DAG-09. Architecture, ADR, flows, Kafka/data-lake/database,
 deployment, ownership, service contracts, indexes and agent guidance require no new
 semantic decision: these changes restore approved preset ownership and transaction
 ordering. Retained migration/consolidation, provider verification, complete critical
-coverage and rollout remain separate gates. No I10/writer activation is implied.
+coverage and rollout remain separate gates. No DAG-10/writer activation is implied.

@@ -1,6 +1,6 @@
 # Kafka Poison Record and Dead-Letter Policy Technical Debt
 
-Owner-approved narrow exception (2026-11-11): [terminal VERSIONED completion](../reference/017-i10-versioned-storage.md#terminal-completion-replay-audit-owner-approved-november-11)
+Owner-approved narrow exception (2026-11-11): [terminal VERSIONED completion](../references/017-i10-versioned-storage.md#terminal-completion-replay-audit-owner-approved-november-11)
 has a bounded immutable DB audit before ACK for valid late/conflicting output.
 This is not a general DLT/quarantine/replay platform. Invalid identity/schema,
 CANONICAL and legacy registration-only handling are unchanged; broader TD-010
@@ -20,7 +20,7 @@ Refs: [apps/core/src/main/java/com/omni/platform/modules/scheduler/consumers/Job
 
 Priority and review status: [technical-debt index](README.md). [Mermaid priority source](priority-order.md). This review adds no runtime verification or completion claim; preserved material below is historical unless reconciled here.
 
-Status: Deferred cross-service operational policy; not a P12-I3 completion gate and not
+Status: Deferred cross-service operational policy; not a WRK-03 completion gate and not
 an active MVP prerequisite.
 
 ## Summary
@@ -31,7 +31,7 @@ consumers can report and retry failures, but a durable dead-letter topic, redact
 envelope, retention policy, replay authorization, and operator workflow are not owned
 by an approved roadmap increment.
 
-P12-I3 still must identify and report malformed job-status records without silently
+WRK-03 still must identify and report malformed job-status records without silently
 acknowledging them. Its narrow fallback is partition-local: roll back the affected
 partition sub-batch, stop admission at the failing offset, pause that partition, and
 raise a deduplicated operator alert. No later offset from that partition is processed or
@@ -74,25 +74,25 @@ A future owner-approved increment may define:
 
 ## Recommended Actions
 
-1. Keep P12-I3's immediate contract narrow: typed non-retryable records roll back their
+1. Keep WRK-03's immediate contract narrow: typed non-retryable records roll back their
    partition sub-batch, stop admission at the failing offset, pause only that partition,
    and raise a deduplicated alert. Never process or acknowledge a later offset from the
    affected partition; allow unrelated partitions to continue independently. Recovery
    either corrects compatibility/data and retries or records an authenticated, audited
    decision before discarding exactly one reviewed failing offset; never skip a range or
-   retain the payload under the narrow Phase 12 procedure.
+   retain the payload under the narrow WRK procedure.
 2. Collect evidence of repeated poison records, retry exhaustion, or partition stalls
    before promoting durable DLT infrastructure.
 3. When promoted, design the policy across Java and Python consumers rather than adding
    a Platform-only topic with incompatible envelopes.
-4. Reuse Phase 11 `correlationId` and `requestId` only as diagnostic headers; never use
+4. Reuse LOG `correlationId` and `requestId` only as diagnostic headers; never use
    them as replay idempotency or deduplication identities.
 5. Require an explicit business idempotency identity for replayable mutations, including
    deterministic `intentId` for future dataset-writer intents.
 6. Keep replay operator-controlled and audited; do not add automatic historical replay
    or direct execution-status rewrites.
-7. Update [`docs/data/001-kafka-contracts.md`](../data/001-kafka-contracts.md),
-   [`docs/flows/001-job-execution.md`](../flows/001-job-execution.md), topic configuration,
+7. Update [`docs/contracts/001-kafka-contracts.md`](../contracts/001-kafka-contracts.md),
+   [`docs/architecture/flows/001-job-execution.md`](../architecture/flows/001-job-execution.md), topic configuration,
    producer/consumer fixtures, and repository guidance when implementation is approved.
 
 ## Contract Impact

@@ -1,6 +1,6 @@
 # Omni
 
-For the single-host Docker stack, see [Portable Docker deployment](docs/plans/007-portable-docker-deployment.md#track-b-single-host-docker).
+For the single-host Docker stack, see [Portable Docker deployment](docs/plans/DEP-portable-deployment/design.md#track-b-single-host-docker).
 
 Omni is a financial intelligence and Vietnamese stock-market analytics platform.
 This Nx monorepo combines a Java/Spring Boot control plane, Python ingestion and
@@ -16,10 +16,10 @@ Kafka carries commands, completion and projection events.
   creation, Postman examples and request inspection.
 - [Documentation index](docs/README.md): architecture, flows, data and operations.
 - [Where to change](docs/development/001-where-to-change.md): code ownership.
-- [Roadmap](docs/plans/roadmap/README.md) and
-  [increment registry](docs/plans/roadmap/implementation-increments.md): approved
+- [Roadmap](docs/ROADMAP.md) and
+  [increment registry](docs/plans/registry.md): approved
   scope, status and dependencies.
-- [Release notes](ReleaseNotes.md): dated source and verification checkpoints.
+- [Release notes](ReleaseNotes.md): delivered changes, operator actions and historical archives.
 
 <a id="services"></a>
 
@@ -64,8 +64,8 @@ flowchart LR
 Workers use Platform's private proof API rather than writing its database.
 Kafka business messages identify logical datasets; configured storage builders
 resolve physical paths. See [architecture](docs/architecture/001-system-overview.md),
-[Kafka contracts](docs/data/001-kafka-contracts.md) and
-[data-lake ownership](docs/data/002-data-lake.md).
+[Kafka contracts](docs/contracts/001-kafka-contracts.md) and
+[data-lake ownership](docs/contracts/002-data-lake.md).
 
 <a id="quick-start"></a>
 
@@ -107,7 +107,7 @@ npx nx run omni:dev
 uses its development profile and continuous compilation; Python services use the
 HMR targets. Console uses Vite. Open `http://localhost:5173`. Current views are Market Dashboard, Jobs, Work
 Operations, Dataset Explorer and SQL Console. Manual EOD Data Health scanning
-remains planned under P13-I3; there is no current scan tab/API in this checkout.
+remains planned under OPS-03; there is no current scan tab/API in this checkout.
 
 For an individual service, use its declared target from the workspace root:
 
@@ -121,7 +121,7 @@ npx nx run omni-console:serve -- --port 5173
 
 The root Compose file runs Platform, Analyzer, Ingestor, Query Service, Console
 and monitoring in the existing `omni` project. Follow the
-[Track B adoption steps](docs/plans/007-portable-docker-deployment.md#track-b-single-host-docker)
+[Track B adoption steps](docs/plans/DEP-portable-deployment/design.md#track-b-single-host-docker)
 to attach the app containers to existing data. Use the infrastructure-only
 Compose file when developing applications as host processes.
 
@@ -170,17 +170,17 @@ These are graph-size bounds, not worker concurrency settings; over-bound request
 are rejected rather than automatically split.
 
 Use the [Console/Postman walkthrough](apps/omni-console/README.md#create-a-goal-request-in-console---november-19)
-and [goal API](docs/reference/009-indicators-backfill.md). Generic operator trigger
+and [goal API](docs/references/009-indicators-backfill.md). Generic operator trigger
 routes remain retired under [TD-017](docs/technical-debt/017-manual-request-rejection-audit.md).
 
-## Data authority and current I10 scope
+## Data authority and current DAG-10 scope
 
 Active runtime readers use PostgreSQL-only readiness. Missing proof, API access,
 exact-date coverage or validated bytes must wait/fail without legacy JSON fallback.
 The retired `_metadata/metadata.json` document is not current discovery or READY
 authority. Frozen work/attempt/version lineage, registration/completion validation
 and READY-last remain required; whole-file existence does not prove work coverage.
-See [the current cutover contract](docs/reference/020-i10-postgres-only-cutover.md)
+See [the current cutover contract](docs/references/020-i10-postgres-only-cutover.md)
 and [ADR-008](docs/adr/008-postgres-output-readiness.md).
 
 Symbol sync collects all provider pages, upserts full row attributes into Parquet,
@@ -189,9 +189,9 @@ symbols do not automatically deactivate Platform rows. Intraday currently has no
 supported PostgreSQL registration contract; do not infer availability from old
 JSON metadata. See the Ingestor/Analyzer guides for the exact boundaries.
 
-P14-I10 is **completed** for the approved PostgreSQL-only session scope, with
+DAG-10 is **completed** for the approved PostgreSQL-only session scope, with
 parent PASS 28/28 and explicit owner review. See
-[the completion evidence and limits](docs/reference/019-i10-review-20261111.md#november-24-owner-verified-completion).
+[the completion evidence and limits](docs/references/019-i10-review-20261111.md#november-24-owner-verified-completion).
 This is not CI or deployment evidence. Continuous fleet rollout/recovery qualification
 and 12-hour reconciliation activation are deferred for session-based use under
 [TD-020](docs/technical-debt/020-session-runtime-operations.md). Affected-scope

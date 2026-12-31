@@ -4,10 +4,10 @@
 - Owner / operator: Omni owner; operator to be confirmed
 - Source: existing Omni MinIO and PostgreSQL retained environment(s); exact inventory pending
 - Target: RustFS 1.1.0 candidate; image digest and topology pending qualification
-- Related: [Plan 007](../plans/007-portable-docker-deployment.md),
+- Related: [DEP](../plans/DEP-portable-deployment/README.md),
   [ADR-003](../adr/003-parquet-analytical-storage.md),
   [ADR-008](../adr/008-postgres-output-readiness.md),
-  [I10 versioned storage](../reference/017-i10-versioned-storage.md)
+  [DAG-10 versioned storage](../references/017-i10-versioned-storage.md)
 - Schedule / implementation increments: unassigned; no retained operation authorized
 
 ## Context and Motivation
@@ -36,7 +36,7 @@ capacity and available backups before rehearsal.
 uses MinIO SDK for reads, writes, listing, copy, delete and exact versioned reads.
 Versioned PUT requires enabled non-excluded bucket versioning and returns a
 non-null backend version ID; exact GET verifies its response version ID.
-The [PostgreSQL-only authority](../reference/020-i10-postgres-only-cutover.md)
+The [PostgreSQL-only authority](../references/020-i10-postgres-only-cutover.md)
 pins physical storage coordinates through current/historical READY evidence and
 frozen bases. Query also validates exact versions before serving data. A
 latest-object copy may break old version references even when content matches.
@@ -51,18 +51,18 @@ available until owner-approved cutover and observation are complete.
 
 ## Scope and Impact
 
-| Surface | Planned impact and ownership |
-| --- | --- |
-| Platform | Verify accepted heads, registrations, frozen bases, historical attempts and private readiness API; no new READY authority |
-| Ingestor / Analyzer | Existing shared adapter; verify exact read/merge/write/retry and publication without changed algorithms |
-| Query Service | Verify SDK stat/GET version, approved row validation, DuckDB S3 range reads and queued query recovery |
-| Console | No UI change expected; verify existing backfill/query workflow through services |
-| py-common | Keep existing MinIO SDK initially; any incompatibility fix belongs in a separately approved implementation increment |
-| Kafka/protobuf | No field/topic or routing change intended; drain and reconcile pending work and completion events |
-| PostgreSQL | Keep logical proof/attempt identity and history unchanged; coordinate preservation preferred; any mapping design requires owner decision |
-| Storage | Preserve canonical keys, exact bytes, immutable versions, policies, delete markers and retained history |
-| Configuration/operations | Candidate image/digest, volume permissions, healthcheck, credentials, bucket init, monitoring and backups; no defaults changed here |
-| Tests | Add isolated S3/provider compatibility and E2E coverage in implementation work; no tests executed by this plan |
+| Surface                  | Planned impact and ownership                                                                                                             |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Platform                 | Verify accepted heads, registrations, frozen bases, historical attempts and private readiness API; no new READY authority                |
+| Ingestor / Analyzer      | Existing shared adapter; verify exact read/merge/write/retry and publication without changed algorithms                                  |
+| Query Service            | Verify SDK stat/GET version, approved row validation, DuckDB S3 range reads and queued query recovery                                    |
+| Console                  | No UI change expected; verify existing backfill/query workflow through services                                                          |
+| py-common                | Keep existing MinIO SDK initially; any incompatibility fix belongs in a separately approved implementation increment                     |
+| Kafka/protobuf           | No field/topic or routing change intended; drain and reconcile pending work and completion events                                        |
+| PostgreSQL               | Keep logical proof/attempt identity and history unchanged; coordinate preservation preferred; any mapping design requires owner decision |
+| Storage                  | Preserve canonical keys, exact bytes, immutable versions, policies, delete markers and retained history                                  |
+| Configuration/operations | Candidate image/digest, volume permissions, healthcheck, credentials, bucket init, monitoring and backups; no defaults changed here      |
+| Tests                    | Add isolated S3/provider compatibility and E2E coverage in implementation work; no tests executed by this plan                           |
 
 No analytical dataset, algorithm feature, public API, Kafka schema, active JSON
 readiness, or storage path changes are proposed. No vendor enum rename is
@@ -148,14 +148,14 @@ Proposed operator sequence, not an approved executable runbook:
 
 ## Verification Gates
 
-| Gate | Required acceptance | Evidence |
-| --- | --- | --- |
-| G1 provider compatibility | Real pinned RustFS; all required S3/SDK/data-path/error/version APIs pass | not run |
-| G2 integration | Isolated EOD to Indicators to Query; historical/frozen versions, retry, failure, stale writer, restart and no READY fallback | not run |
-| G3 capacity | Same dataset/topology as baseline, agreed CPU/RAM/disk/p95/p99 and throughput thresholds satisfied | not run |
-| G4 migration rehearsal | Isolated source clone plus PostgreSQL paired restore; every referenced version matches exact ID and SHA-256 (or separately approved resolver), retained object/version inventory reconciled | not run |
-| G5 cutover preflight | Drained writers/consumers, matched backups, access policies, approved environment/window and tested recovery | pending |
-| G6 retained verification | Full in-scope proof/version/byte parity, history preserved, approved bounded read/write and recovery checks, observation and explicit owner acceptance | not run |
+| Gate                      | Required acceptance                                                                                                                                                                         | Evidence |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| G1 provider compatibility | Real pinned RustFS; all required S3/SDK/data-path/error/version APIs pass                                                                                                                   | not run  |
+| G2 integration            | Isolated EOD to Indicators to Query; historical/frozen versions, retry, failure, stale writer, restart and no READY fallback                                                                | not run  |
+| G3 capacity               | Same dataset/topology as baseline, agreed CPU/RAM/disk/p95/p99 and throughput thresholds satisfied                                                                                          | not run  |
+| G4 migration rehearsal    | Isolated source clone plus PostgreSQL paired restore; every referenced version matches exact ID and SHA-256 (or separately approved resolver), retained object/version inventory reconciled | not run  |
+| G5 cutover preflight      | Drained writers/consumers, matched backups, access policies, approved environment/window and tested recovery                                                                                | pending  |
+| G6 retained verification  | Full in-scope proof/version/byte parity, history preserved, approved bounded read/write and recovery checks, observation and explicit owner acceptance                                      | not run  |
 
 Use declared Nx integration/test targets in the owning implementation increments,
 including cross-service tests and exact-version fixtures. Record commands,

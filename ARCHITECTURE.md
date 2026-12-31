@@ -10,17 +10,17 @@ This file is kept as a compatibility index for existing links. Canonical archite
 
 ## Architecture Documents
 
-| Topic                                          | Canonical document                                                                   |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------ |
-| System boundaries and service responsibilities | [docs/architecture/001-system-overview.md](docs/architecture/001-system-overview.md) |
-| Job execution and parent/child aggregation     | [docs/flows/001-job-execution.md](docs/flows/001-job-execution.md)                   |
-| Stock/symbol sync                              | [docs/flows/002-stock-sync.md](docs/flows/002-stock-sync.md)                         |
-| Indicator and signal flow                      | [docs/flows/003-indicator-signal.md](docs/flows/003-indicator-signal.md)             |
-| Sector Wave flow                               | [docs/flows/004-sector-wave.md](docs/flows/004-sector-wave.md)                       |
-| Kafka topics and message contracts             | [docs/data/001-kafka-contracts.md](docs/data/001-kafka-contracts.md)                 |
-| Data lake datasets and paths                   | [docs/data/002-data-lake.md](docs/data/002-data-lake.md)                             |
-| Database domains                               | [docs/data/003-database.md](docs/data/003-database.md)                               |
-| Architecture decisions                         | [docs/adr/README.md](docs/adr/README.md)                                             |
+| Topic                                          | Canonical document                                                                    |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------- |
+| System boundaries and service responsibilities | [docs/architecture/001-system-overview.md](docs/architecture/001-system-overview.md)  |
+| Job execution and parent/child aggregation     | [docs/flows/001-job-execution.md](docs/architecture/flows/001-job-execution.md)       |
+| Stock/symbol sync                              | [docs/flows/002-stock-sync.md](docs/architecture/flows/002-stock-sync.md)             |
+| Indicator and signal flow                      | [docs/flows/003-indicator-signal.md](docs/architecture/flows/003-indicator-signal.md) |
+| Sector Wave flow                               | [docs/flows/004-sector-wave.md](docs/architecture/flows/004-sector-wave.md)           |
+| Kafka topics and message contracts             | [docs/data/001-kafka-contracts.md](docs/contracts/001-kafka-contracts.md)             |
+| Data lake datasets and paths                   | [docs/data/002-data-lake.md](docs/contracts/002-data-lake.md)                         |
+| Database domains                               | [docs/data/003-database.md](docs/contracts/003-database.md)                           |
+| Architecture decisions                         | [docs/adr/README.md](docs/adr/README.md)                                              |
 
 ## Service Documents
 

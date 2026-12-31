@@ -1,4 +1,4 @@
-# P14 diagnostics v2 — prepared, bounded local checks
+# DAG diagnostics v2 — prepared, bounded local checks
 
 ## Current use - November 19
 
@@ -7,7 +7,7 @@ attempt and outbox queries below. Their row/page/truncation bounds are diagnosti
 presentation limits, distinct from the graph admission limit of 20,000 work nodes
 per request. A truncated or unavailable snapshot is not an empty healthy system.
 
-Current P14-I8/I9 status is completed; P14-I10 remains in_progress. November 1 and
+Current DAG-08/DAG-09 status is completed; DAG-10 remains in_progress. November 1 and
 October 30 notes below preserve their dated evidence, not current deployment or
 acceptance status. Continuous fleet rollout/recovery qualification and 12-hour
 reconciliation activation are deferred under [TD-020](../../../../docs/technical-debt/020-session-runtime-operations.md).
@@ -16,21 +16,21 @@ Per-scope proof/byte validation, physical write safety and bounded recovery rema
 The Console's New backfill flow uses authenticated Platform APIs for SYNC_SYMBOLS,
 SYNC_INDICATORS and SYNC_SIGNALS; this diagnostic pack stays read-only. See the
 [Console workflow](../../../../apps/omni-console/README.md),
-[current policy](../../../../docs/reference/013-backfill-attempt-and-data-policy.md)
-and [PostgreSQL-only readiness](../../../../docs/reference/020-i10-postgres-only-cutover.md).
+[current policy](../../../../docs/references/013-backfill-attempt-and-data-policy.md)
+and [PostgreSQL-only readiness](../../../../docs/references/020-i10-postgres-only-cutover.md).
 The existing v2 local checks are not current live execution, benchmark or READY
 proof, and this README update runs none of those operations.
 
-Current local acceptance (2026-11-01): **P14-I8 and P14-I9 completed**.
+Current local acceptance (2026-11-01): **DAG-08 and DAG-09 completed**.
 See [source-bound checks, coverage and rollout rehearsal](i8-i9-closure-20261101.md).
-I10 remains planned/pending; no default activation, retained-environment deployment,
-PostgreSQL readiness or P12 writer is implemented by this closure. Earlier dated
+DAG-10 remains planned/pending; no default activation, retained-environment deployment,
+PostgreSQL readiness or WRK writer is implemented by this closure. Earlier dated
 handoffs below record their historical status and do not override this result.
 
-Owner: [Plan 030](../../../../docs/plans/030-static-graph-dispatch-planner.md).
+Owner: [DAG](../../../../docs/plans/DAG-dispatch-and-listings/README.md).
 The [November 1 worker coverage follow-up](i9-verification-20261031.md#worker-coverage-completion--2026-11-01)
 closes the three known Analyzer handler gaps without changing runtime contracts.
-See the [I9 acceptance verification follow-up](i9-verification-20261031.md) for the
+See the [DAG-09 acceptance verification follow-up](i9-verification-20261031.md) for the
 current source binding, expanded tests, full gate and remaining acceptance limits.
 For a one-shot local execution/outbox and Kafka backlog report compatible with the
 V16 tables, use [`nx run omni:jobs-backlog`](../../../../tools/jobs_backlog.md).
@@ -41,15 +41,15 @@ It counts all execution rows in PENDING or RUNNING across dates, including child
 executions. It reports scheduler outbox PENDING messages separately, along with
 the observation timestamp. The request window, paging, and Kafka offsets do not
 affect these counts. A database failure returns 503.
-The [I9 shared-attempt worker scenario](i9-atomic-sharing-evidence.md) separates
+The [DAG-09 shared-attempt worker scenario](i9-atomic-sharing-evidence.md) separates
 atomic-request end-to-end evidence from the existing many-step JobRun workflow.
-The [I9 review repairs](i9-review-fixes-evidence.md) cover ancestor preset parameters
+The [DAG-09 review repairs](i9-review-fixes-evidence.md) cover ancestor preset parameters
 and PostgreSQL-compatible consolidation rollback lock order.
 The separate [runtime failure audit](runtime-failure-audit.md) groups the existing
 V16 database and reconciles errors with bounded tests. It does not make these
 V17/V18 operational queries compatible with V16 or record live remediation.
-This additive pack observes I9 attempts/requests under PostgreSQL 16 + V18.
-Keep [I5 v1](../v1/README.md) for frozen JobRun/path/legacy diagnostics and its
+This additive pack observes DAG-09 attempts/requests under PostgreSQL 16 + V18.
+Keep [DAG-05 v1](../v1/README.md) for frozen JobRun/path/legacy diagnostics and its
 historical benchmark. Owner selected an Omni Console dashboard: source now includes
 a read-only Platform adapter and Console Work Operations view. No migration, grants
 or scheduler flag changes.
@@ -58,9 +58,9 @@ Initially prepared for review on 2026-10-30 without execution. A later scheduler
 repair ran GraphWorkRequestsPostgresTest, including snapshot/work SQL and bounded
 HTTP/authentication cases, within the 26-test passing local gate. This is not full
 SQL/API acceptance, Console/browser, performance or retained-data verification.
-See [repair scope/evidence](../../../../docs/plans/030-static-graph-dispatch-planner.md#i9-scheduled-coverage-correction--2026-10-30)
-and [full review](review.md). At that October 30 checkpoint, I8/I9 were
-verification_pending and I10 pending; current status is stated above.
+See [repair scope/evidence](../../../../docs/plans/DAG-dispatch-and-listings/design.md#dag-09-scheduled-coverage-correction--2026-10-30)
+and [full review](review.md). At that October 30 checkpoint, DAG-08/DAG-09 were
+verification_pending and DAG-10 pending; current status is stated above.
 
 ## Files and scope
 
@@ -68,7 +68,7 @@ verification_pending and I10 pending; current status is stated above.
 | ------------------------ | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | preflight.sql            | None                                               | Table/definition-column availability + server version; missing schema means unavailable, never an empty healthy system.          |
 | snapshot.sql             | since, until, observed_at, after_id, row_limit     | JSON v2 for [dashboard.html](dashboard.html); <=100 requests, <=1000 distinct attempts, <=2000 edges; separate truncation flags. |
-| published_unfinished.sql | observed_at, published_before, after_id, row_limit | <=400 messages + lookahead, legacy/I8/I9; not limited by request creation window.                                                |
+| published_unfinished.sql | observed_at, published_before, after_id, row_limit | <=400 messages + lookahead, legacy/DAG-08/DAG-09; not limited by request creation window.                                        |
 | inspect_work.sql         | atomic_work_id, observed_at                        | <=100 attempts + lookahead, <=400 owners, <=1000 upstream links; immutable identity/approval checks and one-hop provenance.      |
 
 SQL statements are SELECT-only. Run through a read-only libpq service/role with
@@ -109,7 +109,7 @@ Separate exports taken while writers run are separate snapshots, not an atomic i
 - PENDING_GUARDS_NOT_EVALUATED is not READY/admissible. No DependencyRegistry or
   dataset/bytes check runs here. workerProcessing/datasetReady are unknown.
 - firstPublishedAt and age are transport evidence. Over 30 minutes is a review
-  threshold only; watchdog FAILED/EXECUTION_TIMEOUT is planned I10, not implemented.
+  threshold only; watchdog FAILED/EXECUTION_TIMEOUT is planned DAG-10, not implemented.
 - Definition totals cover the stored catalog, outside the request window. Graph-mode
   selection retains active scheduled non-retired non-signal presets independently;
   signal/evaluation suppression has separate coverage checks. The earlier seven-
@@ -125,7 +125,7 @@ Output bounds do not bound table/index pages scanned. Member/dependency aggregat
 can inspect the full accepted graph for selected requests. Use smaller request pages,
 read-only timeouts and controlled query-plan measurements before widening scope.
 Empty results, invalidWindow=false, missing schema and failed queries are distinct.
-Do not use the pack to claim I8/I9 acceptance or any default activation readiness.
+Do not use the pack to claim DAG-08/DAG-09 acceptance or any default activation readiness.
 
 ## Dashboard in Omni Console
 
@@ -136,7 +136,7 @@ Market Dashboard, Dataset Explorer and SQL Console remain available.
 
 The primary view has request-window selection (1h/24h/7d), explicit refresh, per-page
 counts, work/status filters, request pagination and per-work provenance. A separate
-published-unfinished panel queries old legacy/I8/I9 work outside the request creation
+published-unfinished panel queries old legacy/DAG-08/DAG-09 work outside the request creation
 window and has its own observation clock/pagination. No automatic polling, write,
 trigger/cancel/retry, READY promotion or timeout action is introduced.
 
@@ -162,12 +162,12 @@ and bounds. No duplicated SQL implementation or runtime filesystem checkout depe
 
 [dashboard.html](dashboard.html) remains an optional offline JSON-import companion,
 not the primary dashboard. Console integration is a bounded owner-requested diagnostic
-surface, not completion of Phase 13 stage instrumentation, capacity metrics or I10.
+surface, not completion of OPS stage instrumentation, capacity metrics or DAG-10.
 
 ## Local verification handoff
 
 Not run: PostgreSQL execution/fixtures, API/auth/timeout cases, Console/browser checks, SQL plans/latency, offline import checks,
-existing I5 read-model regression and scoped Platform coverage. Before operational use,
+existing DAG-05 read-model regression and scoped Platform coverage. Before operational use,
 exercise empty/missing-schema/invalid input, shared attempts, pagination/truncation,
 expired leases, upstream failure, success-with-blocked-outbox, legacy publications,
 unknown status, date boundaries and synthetic malicious JSON display. Reconcile

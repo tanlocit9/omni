@@ -10,21 +10,21 @@ compatibility, performance or live execution of either pack.
 
 Current goal discovery/creation belongs to Platform's bounded API, not this SQL.
 Use the [Console/API guide](../../../../apps/omni-console/README.md).
-I10 READY requires exact PostgreSQL work/attempt/version proofs and validated
-bytes, not these queue snapshots. Follow the [current authority](../../../../docs/reference/020-i10-postgres-only-cutover.md)
+DAG-10 READY requires exact PostgreSQL work/attempt/version proofs and validated
+bytes, not these queue snapshots. Follow the [current authority](../../../../docs/references/020-i10-postgres-only-cutover.md)
 and [session-operation scope](../../../../docs/technical-debt/020-session-runtime-operations.md).
 No read-only diagnostic activates reconciliation, requeues work or repairs data.
 
-For I9 shared atomic requests/attempts, use the separately prepared
+For DAG-09 shared atomic requests/attempts, use the separately prepared
 [v2 SQL and offline dashboard](../v2/README.md). V2 has separately recorded local checks; they do not replace v1 historical
 evidence, establish current retained compatibility or claim dataset readiness.
 
-Owner: [Plan 030 / P14-I5](../../../../docs/plans/030-static-graph-dispatch-planner.md).
+Owner: [DAG / DAG-05](../../../../docs/plans/DAG-dispatch-and-listings/README.md).
 These SELECT-only scripts observe persisted state. They do not claim messages,
 repair data, evaluate dataset READY, publish, or activate JobRun preparation.
 
-The additive [operator read contract v1](read-model.md) is P14-I5's bounded handoff
-to Plan 029. `run_steps.sql` returns a separately versioned `readModel` alongside
+The additive [operator read contract v1](read-model.md) is DAG-05's bounded handoff
+to OPS. `run_steps.sql` returns a separately versioned `readModel` alongside
 the original diagnostic fields. [PostgreSQL expectation fixtures](read-model-fixtures.json)
 cover run/path/step progress, queue partitions, unknown reasons and capture clocks;
 no endpoint or UI is added.
@@ -76,8 +76,8 @@ Inventory states distinguish current identity, a validated historical alias,
 malformed/non-object or jsonb-incompatible JSON, missing/invalid work ID, missing work execution, linked
 run/parent/definition/payload-parent conflicts and projected unique-key collision.
 Collision checks include messages outside the current page. A legacy alias is
-evidence for I7 investigation, not permission to rewrite it. Live lease, terminal
-delivery state and row count must be reconciled under I7's writer-quiescence policy.
+evidence for DAG-07 investigation, not permission to rewrite it. Live lease, terminal
+delivery state and row count must be reconciled under DAG-07's writer-quiescence policy.
 Paging separate snapshots while writes continue is not an atomic global inventory.
 Before casting TEXT payloads, both IS JSON OBJECT and
 `pg_input_is_valid(payload, 'jsonb')` must pass. Syntactically valid objects with
@@ -115,9 +115,9 @@ Requires the existing V12/V13 schema and PostgreSQL 16 (`IS JSON OBJECT` and
 worker contract or runtime configuration is added. Remove the diagnostic client
 session to stop using the pack; no data rollback is needed. Do not edit applied
 migrations, fabricate execution SUCCESS or infer dataVersion/lineage from these
-observations. Physical history deletion and compatibility retirement belong to I7.
+observations. Physical history deletion and compatibility retirement belong to DAG-07.
 
-## I7 cutover boundary
+## DAG-07 cutover boundary
 
 legacy_outbox_inventory.sql remains the read-only pre/post-cutover inventory.
 It can inspect V14 historical aliases/poison rows; V15 validates the entire
@@ -126,6 +126,6 @@ conflicting identity and projected collisions atomically. CURRENT_IDENTITY alone
 does not validate every parent/definition field. The new identity trigger blocks
 recreation of poison/missing/mismatching execution IDs. Application candidate
 readers resolve only the actual work FK after V15; active NULL-JobRun work remains.
-Follow the [authorized deployment procedure](../../../../docs/deployment/004-job-run-admission-rollout.md#v15-legacy-outbox-identity-cutover-p14-i7).
+Follow the [authorized deployment procedure](../../../../docs/operations/004-job-run-admission-rollout.md#v15-legacy-outbox-identity-cutover-dag-07).
 SQL fixtures deliberately covering old poison data target V14; normal runtime
 regressions and actual post-upgrade services exercise V15 without disabling guards.

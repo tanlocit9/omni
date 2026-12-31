@@ -1,11 +1,11 @@
 # Runtime failure audit — 2026-10-30
 
-Owner: [Plan 030](../../../../docs/plans/030-static-graph-dispatch-planner.md).
+Owner: [DAG](../../../../docs/plans/DAG-dispatch-and-listings/README.md).
 This is an observation and bounded regression report, not remediation or rollout.
 
 2026-11-04 follow-up: the legacy exact-day admission gap described below now has
 a source repair and disposable PostgreSQL/Kafka/worker/Query regressions. See the
-[I10 guard matrix and remaining gates](../../../../docs/reference/008-p14-i10-dispatch-guard.md).
+[DAG-10 guard matrix and remaining gates](../../../../docs/references/008-p14-i10-dispatch-guard.md).
 The observations and counts below remain historical; this does not establish live
 recovery or resolve unlocalized errors lacking stack/version evidence.
 
@@ -66,14 +66,14 @@ missing the accepted day, followed by worker ERROR with the prior output preserv
 The orphan publication case uses real PostgreSQL with a mocked Kafka publisher;
 it characterizes persisted state and dispatcher reconstruction, not broker-retention
 recovery. A message already committed/missing from the broker cannot be restored
-from RUNNING state alone. I10 watchdog/recovery policy and real provider validation
+from RUNNING state alone. DAG-10 watchdog/recovery policy and real provider validation
 remain unimplemented/outside this scope.
 
 Blast radius: Platform integration helpers and PostgreSQL test assertions, Analyzer/
 Ingestor fixture clock/markers and shared Kafka integration tests. No production
 code, schema, topic, broker offset, business data or activation/configuration change.
 Query Service is exercised by the existing worker story; Console has no impact.
-This report, Plan 030 and release notes own the evidence update; canonical runtime,
+This report, DAG and release notes own the evidence update; canonical runtime,
 ownership, deployment, ADR/data/flow and agent policy remain accurate. No commit/push.
 
 ## Capture boundary
@@ -86,10 +86,10 @@ offset or live service was changed; tests use disposable containers/fake provide
 SQL and redacted grouped results are in the ignored local directory
 `.agent/diagnostics/p14-errors-20261030/` (`01-preflight` through `06-other-stock`).
 
-The live database has Flyway V16, no I9 atomic-work tables and zero JobRuns.
+The live database has Flyway V16, no DAG-09 atomic-work tables and zero JobRuns.
 The V17/V18 v2 operational queries require prerequisites that this database lacks.
 The audit therefore queried legacy execution/outbox tables; it does not show that
-the source-present I9 route is active or that current migrations were deployed.
+the source-present DAG-09 route is active or that current migrations were deployed.
 
 ## Observed groups
 
@@ -189,8 +189,8 @@ live cache invalidation or cache-freshness guarantees part of the repair.
 2. Exact business-day readiness remains unresolved in the legacy manifest guard.
    READY/version/row count do not imply presence of the accepted business date.
    Fail-closed consumer tests protect data; passing characterization of premature
-   admission is not a fix for admission. I10 plans exact work/date registration.
-3. Published executions without terminal status remain an operational gap. I10's
+   admission is not a fix for admission. DAG-10 plans exact work/date registration.
+3. Published executions without terminal status remain an operational gap. DAG-10's
    watchdog is planned, not implemented; a timeout will not prove writers stopped.
    Do not mass-complete or clear historical rows based only on broker lag.
 4. Approved-input replay is frozen. Replaying an old failed execution must not
@@ -204,7 +204,7 @@ live cache invalidation or cache-freshness guarantees part of the repair.
    58.3% branch, SectorWaveJobHandler 90.9% / 71.4%. The common atomic day guard is
    100% line/branch and the stock handler 100% line/branch in the executed suites.
    This bounded audit does not satisfy the >=80% per-component branch requirement
-   for complete I8/I9 acceptance or prove every atomic success/retry/confirmation path.
+   for complete DAG-08/DAG-09 acceptance or prove every atomic success/retry/confirmation path.
 
 ## Gate and documentation boundary
 
@@ -227,19 +227,19 @@ directory. Integration fixture setup was corrected to activate the storage regis
 and reload a fenced claimed definition. No failed check was waived or business guard
 weakened. Build/lint/format/full-Platform coverage, live provider, retained V16
 migration compatibility and Console/browser checks were not run for this audit.
-This audit does not close I8/I9, implement I10/P12, activate flags, run retained
+This audit does not close DAG-08/DAG-09, implement DAG-10/WRK, activate flags, run retained
 migrations or claim production recovery.
 
 Blast radius: regression/fixture source in Platform and Analyzer; existing Ingestor,
 shared-library and dependency/outbox behavior is exercised without production edits.
 Query Service runs in the existing disposable success story; Console has no source,
 UI or API changes. Persistence/configuration/transport/storage ownership remain.
-Plan 030, release notes and this diagnostic report/index own the evidence updates;
+DAG, release notes and this diagnostic report/index own the evidence updates;
 architecture/ADR, Kafka/lake/database, deployment, service/ownership guides and agent
 rules need no changes because runtime contracts and activation are unchanged.
 
 Static consistency review preserves current increment IDs/statuses/dependencies,
-checks the report/index/Plan 030/release-note links and separates runtime observations
+checks the report/index/DAG/release-note links and separates runtime observations
 from source-bound local gates. Earlier non-signal selector changes remain in the
 pre-existing dirty worktree; this audit adds tests/fixtures and evidence only.
 Graph impact/change analysis was refreshed and reconciled with direct callers;

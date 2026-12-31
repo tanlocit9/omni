@@ -16,6 +16,13 @@
         "forwardAllArgs": true
       }
     },
+    "ops-baseline": {
+      "cache": false,
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node tools/run-python.cjs tools/ops_baseline.py"
+      }
+    },
     "tools-test": {
       "cache": false,
       "executor": "nx:run-commands",
@@ -59,6 +66,39 @@
       "executor": "nx:run-commands",
       "options": {
         "command": "node --test tools/tests/format-workspace.test.cjs"
+      }
+    },
+    "roadmap": {
+      "cache": false,
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node tools/roadmap.cjs"
+      }
+    },
+    "roadmap-check": {
+      "cache": false,
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node tools/roadmap.cjs --check"
+      }
+    },
+    "roadmap-test": {
+      "cache": false,
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node --test tools/tests/roadmap.test.cjs tools/tests/markdown-links.test.cjs"
+      },
+      "configurations": {
+        "coverage": {
+          "command": "node --experimental-test-coverage --test --test-coverage-include=tools/roadmap.cjs --test-coverage-include=tools/markdown-links.cjs --test-coverage-lines=80 --test-coverage-branches=80 tools/tests/roadmap.test.cjs tools/tests/markdown-links.test.cjs"
+        }
+      }
+    },
+    "docs-links-check": {
+      "cache": false,
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node tools/markdown-links.cjs"
       }
     },
     "python-lint-fix": {

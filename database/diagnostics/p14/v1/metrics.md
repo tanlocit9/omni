@@ -1,11 +1,11 @@
 # Scheduler observation dictionary v1
 
-This is P14-I5's semantic handoff for I6 and [Plan 029](../../../../docs/plans/029-operator-trust-console.md),
+This is DAG-05's semantic handoff for DAG-06 and [OPS](../../../../docs/plans/OPS-operator-trust/README.md),
 not a new endpoint, exporter, metrics table or accepted UI contract. PostgreSQL
 and the existing guard remain authoritative. Unknown/unavailable observations are
 null with a reason, never numeric zero or a fabricated processing state.
 
-P14-I5's [operator read contract](read-model.md) defines the additive readModel
+DAG-05's [operator read contract](read-model.md) defines the additive readModel
 version, frozen path and bounded per-run summaries, reason precedence, null
 throughput, worker/READY authority and capture-clock freshness policy. Its
 [expectation fixtures](read-model-fixtures.json) are exercised against actual SQL.
@@ -28,7 +28,7 @@ counts_trusted=false and incomplete windows must never be rendered as idle.
 | JDBC execute calls / transaction boundaries / applicationDatabaseCalls | test-only statement/connection instrumentation          | Application-level SQL execution calls and commit/rollback calls; their sum is the declared application database-call/round-trip boundary, not TCP packets or PostgreSQL wire-message counts.                                                                                                                |
 | Hikari active / idle / total / waiting / acquisition wait              | pool MXBean and measured connection acquisition         | poolNow is the end-of-window gauge; poolPeak holds independent maxima, so peak active and idle must not be added. Acquisition wait includes checkout overhead. An absent pool metric is unavailable, not a zero-pressure pass.                                                                              |
 | planned / selected / claimed / published / executed                    | explicit harness/tick event counters                    | Keep allocation, read candidate, successful fenced claim, broker ack and actual status separate. Synthetic applyStatus completion is not a measured provider/worker execution.                                                                                                                              |
-| publish/status throughput                                              | events per measured second over a declared window       | Disposable fake-broker/status-fixture throughput must be labelled synthetic. Real worker throughput requires actual worker timing evidence under P13-I1; preparation-time RUNNING is insufficient.                                                                                                          |
+| publish/status throughput                                              | events per measured second over a declared window       | Disposable fake-broker/status-fixture throughput must be labelled synthetic. Real worker throughput requires actual worker timing evidence under OPS-01; preparation-time RUNNING is insufficient.                                                                                                          |
 | comparison / unavailable reason                                        | same workload reference and environment                 | Compare baseline/reference and current samples without invented PASS thresholds. Optional pg_stat_statements, real network/provider timings and uncollected metrics remain explicitly unavailable.                                                                                                          |
 
 Bounded metric labels may use stage, planner mode, outcome/reason category and a

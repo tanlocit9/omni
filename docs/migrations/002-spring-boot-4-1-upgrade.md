@@ -7,9 +7,9 @@
 - Target: Spring Boot 4.1.4 candidate with compatible dependency set;
   recheck supported patch versions before implementation
 - Related: [CI quality gate](../development/004-ci-quality-gate.md),
-  [Plan 007](../plans/007-portable-docker-deployment.md),
+  [DEP](../plans/DEP-portable-deployment/README.md),
   [ADR-008](../adr/008-postgres-output-readiness.md),
-  [I10 versioned storage](../reference/017-i10-versioned-storage.md)
+  [DAG-10 versioned storage](../references/017-i10-versioned-storage.md)
 - Schedule / implementation increments: unassigned; no retained operation authorized
 
 ## Context and Motivation
@@ -63,6 +63,7 @@ installed version, exposure, data corruption or exploitability.
    Record requested/selected versions, BOM/constraint origin and resolved
    dependency graph. Verify the actual bootJar BOOT-INF/lib driver and deployed
    artifact/image identity (read-only if authorized); do not assume they match.
+
 2. Compare the resolved and packaged versions against upstream advisories and
    fixed ranges at execution time. Assess actual JDBC modes and usage
    (including numeric mappings, query parameters, TLS and auth configuration)
@@ -101,17 +102,17 @@ intended; any discovered breaking change needs separate review.
 
 ## Scope and Impact
 
-| Surface | Planned impact |
-| --- | --- |
-| Platform | Build/BOM, configuration binding, security, scheduler/outbox, JPA/transactions, Flyway, Modulith, metrics; review explicit dependency pins |
-| Ingestor / Analyzer | No language/runtime upgrade; private API and Kafka completion integration regression |
-| Query Service | No DuckDB/SQLite upgrade; exact PostgreSQL proof API and queued requests regression |
-| Console | No UI rewrite; authentication, routes, Jobs and query compatibility |
-| Kafka/protobuf | No broker upgrade or wire changes; resolved Java client and consumer/producer behavior tested with current broker |
-| Shared libraries / contracts | No Python or protobuf changes intended; validate cross-service compatibility |
-| PostgreSQL and object storage | No schema/physical identity migration intended; preserve history, heads, proofs and versions |
-| Configuration / operations | Pin candidate image, validate config, health, migration flags and rollback; no current defaults changed |
-| Tests | Platform unit/build/coverage, real PostgreSQL integration, cross-service Kafka and proof/byte checks |
+| Surface                       | Planned impact                                                                                                                             |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Platform                      | Build/BOM, configuration binding, security, scheduler/outbox, JPA/transactions, Flyway, Modulith, metrics; review explicit dependency pins |
+| Ingestor / Analyzer           | No language/runtime upgrade; private API and Kafka completion integration regression                                                       |
+| Query Service                 | No DuckDB/SQLite upgrade; exact PostgreSQL proof API and queued requests regression                                                        |
+| Console                       | No UI rewrite; authentication, routes, Jobs and query compatibility                                                                        |
+| Kafka/protobuf                | No broker upgrade or wire changes; resolved Java client and consumer/producer behavior tested with current broker                          |
+| Shared libraries / contracts  | No Python or protobuf changes intended; validate cross-service compatibility                                                               |
+| PostgreSQL and object storage | No schema/physical identity migration intended; preserve history, heads, proofs and versions                                               |
+| Configuration / operations    | Pin candidate image, validate config, health, migration flags and rollback; no current defaults changed                                    |
+| Tests                         | Platform unit/build/coverage, real PostgreSQL integration, cross-service Kafka and proof/byte checks                                       |
 
 Update relevant setup, CI, service and deployment docs only with verified
 implementation changes. No analytical features or dataset outputs.
@@ -166,14 +167,14 @@ Proposed sequence, not executable retained authorization:
 
 ## Verification Gates
 
-| Gate | Acceptance | Result |
-| --- | --- | --- |
+| Gate                   | Acceptance                                                                                                                       | Result  |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------- |
 | G1 dependency/security | Effective graphs and bootJar verified; compatible Boot/Modulith/Kafka/Hibernate/Flyway/JDBC set; no affected driver reintroduced | not run |
-| G2 Platform regression | Declared Platform build/test/coverage and security/config/DB/transaction regressions pass; no unexpected DDL | not run |
-| G3 isolated E2E | Real Kafka, PostgreSQL and S3; admissions, listing import, completions, exact READY and Query/Console parity/retry pass | not run |
-| G4 rehearsal | Paired backup/restore, retained-like source/target parity and rollback on isolated clone, downtime budget met | not run |
-| G5 retained preflight | Drained ownership, exact baseline, approved window/artifact/recovery and zero unresolved blockers | pending |
-| G6 cutover | Authorized bounded operation, preserved state/lineage, observation and owner acceptance | not run |
+| G2 Platform regression | Declared Platform build/test/coverage and security/config/DB/transaction regressions pass; no unexpected DDL                     | not run |
+| G3 isolated E2E        | Real Kafka, PostgreSQL and S3; admissions, listing import, completions, exact READY and Query/Console parity/retry pass          | not run |
+| G4 rehearsal           | Paired backup/restore, retained-like source/target parity and rollback on isolated clone, downtime budget met                    | not run |
+| G5 retained preflight  | Drained ownership, exact baseline, approved window/artifact/recovery and zero unresolved blockers                                | pending |
+| G6 cutover             | Authorized bounded operation, preserved state/lineage, observation and owner acceptance                                          | not run |
 
 Use declared [Platform targets](../../apps/core/project.json): nx run
 platform:test, platform:build, platform:coverage, platform:test-integration,

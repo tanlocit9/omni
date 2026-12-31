@@ -1,0 +1,15 @@
+# Registered increments
+
+[Plan and acceptance scope](README.md) · [Global generated registry](../registry.md)
+
+Edit this record and regenerate the global view when metadata changes.
+
+| id      | title                                                       | status               | priority | depends_on         | owned_modules                                                       | execution_mode | requires_owner_decision | pr                                        | last_verified_commit                     |
+| ------- | ----------------------------------------------------------- | -------------------- | -------- | ------------------ | ------------------------------------------------------------------- | -------------- | ----------------------- | ----------------------------------------- | ---------------------------------------- |
+| CORE-01 | Due-query predicate and repository matrix tests             | completed            | critical | []                 | [apps/core]                                                         | autonomous     | false                   | https://github.com/tanlocit9/omni/pull/7  | 8efc965b2084a16af9c733a9631e4e4729c23be4 |
+| CORE-02 | Workspace path normalization and Linux Nx verification      | completed            | critical | []                 | [workspace]                                                         | autonomous     | false                   | https://github.com/tanlocit9/omni/pull/7  | 8efc965b2084a16af9c733a9631e4e4729c23be4 |
+| CORE-03 | Scheduler claim ADR and boundary confirmation               | completed            | critical | [CORE-01, CORE-02] | [docs/adr, apps/core]                                               | autonomous     | false                   | https://github.com/tanlocit9/omni/pull/7  | 8efc965b2084a16af9c733a9631e4e4729c23be4 |
+| CORE-04 | Claim data model and repository primitives                  | completed            | critical | [CORE-03]          | [apps/core, database]                                               | autonomous     | false                   | https://github.com/tanlocit9/omni/pull/7  | 8efc965b2084a16af9c733a9631e4e4729c23be4 |
+| CORE-05 | Scheduler claim/outbox integration and concurrency tests    | completed            | critical | [CORE-04]          | [apps/core, database]                                               | autonomous     | false                   | https://github.com/tanlocit9/omni/pull/8  | 6956a6eeef1897b343870e44480181cdf7812ae0 |
+| CORE-06 | Canonical sector universe and one shared transition writer  | verification_pending | high     | [CORE-05]          | [apps/core, apps/analyzer, configs]                                 | autonomous     | false                   | https://github.com/tanlocit9/omni/pull/16 | ab2cc3cb0044c87d2b61a6736652c6fd4cfb2124 |
+| CORE-07 | workType/workKey manual-history cutover and event ownership | completed            | high     | [CORE-05]          | [apps/core, apps/analyzer, apps/ingestor, libs/py-common, database] | autonomous     | false                   | https://github.com/tanlocit9/omni/pull/16 | 6c51dd600c06305d9841d60f98cab89a6e54c0ca |

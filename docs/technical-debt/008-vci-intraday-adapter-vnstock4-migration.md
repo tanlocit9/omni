@@ -32,7 +32,7 @@ coverage remain evidence-dependent.
 
 The Ingestor [`VCIIntradayQuoteAdapter`](../../apps/ingestor/app/stocks/clients/vci_intraday.py)
 previously failed when the vnstock public `Quote.intraday()` facade received an
-unsupported `page` argument during P9-I1 intraday EOD processing.
+unsupported `page` argument during INTRA-01 intraday EOD processing.
 
 ## Original Problem
 
@@ -71,7 +71,7 @@ covered shape, but it creates a different compatibility boundary:
 - **Current risk:** a fixed 30,000-row request needs an explicit truncation/completeness
   check.
 - **Evidence-dependent:** full-session date scoping, live HOSE/HNX/UPCOM behavior,
-  provider row limits, memory use, and P9-I1 end-to-end success.
+  provider row limits, memory use, and INTRA-01 end-to-end success.
 
 ## October follow-up list
 
@@ -86,7 +86,7 @@ covered shape, but it creates a different compatibility boundary:
    before claiming complete-day coverage.
 5. Monitor response rows and memory for high-volume sessions; introduce chunking or a
    supported streaming path only if measured data requires it.
-6. Keep P9-I1 at its canonical evidence state until approved project checks and exact-head
+6. Keep INTRA-01 at its canonical evidence state until approved project checks and exact-head
    CI/provider evidence are recorded.
 
 ## Contract Impact
@@ -111,6 +111,6 @@ No executable verification was run for this documentation update.
 
 ## Related Work
 
-- [Intraday EOD Flow](../flows/005-intraday-eod.md)
-- [P9 Intraday EOD Implementation Plan](../plans/013-intraday-eod.md)
+- [Intraday EOD Flow](../architecture/flows/005-intraday-eod.md)
+- [INTRA Intraday EOD Implementation Plan](../plans/INTRA-intraday/README.md)
 - [`intraday_eod.py` handler](../../apps/ingestor/app/handlers/intraday_eod.py)

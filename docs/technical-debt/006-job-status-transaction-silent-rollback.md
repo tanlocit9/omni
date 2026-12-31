@@ -58,7 +58,7 @@ rollback path described by the original record no longer matches current source.
    database transaction while external delivery remains outside it.
 4. Add focused rollback tests only for verified synchronous failure paths such as child
    persistence, parent locking/aggregation, and notification-outbox enqueue.
-5. Coordinate Kafka acknowledgment semantics with Phase 12 rather than adding
+5. Coordinate Kafka acknowledgment semantics with WRK rather than adding
    `@Transactional` to the listener without a concrete database/Kafka transaction
    design.
 

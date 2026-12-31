@@ -8,7 +8,7 @@
 | Status            | OPEN / Sonar tooling unavailable; targeted Java warnings confirmed                                                                                |
 | Current owner     | Platform Java quality follow-up; not assigned to an active roadmap increment                                                                      |
 | Priority          | P2 conditional; promote a bounded tooling or remediation slice when warning growth, review friction, CI policy, or a concrete defect justifies it |
-| Immediate blocker | No. This record does not block P14-I2/P14-I3 unless a finding demonstrates incorrect runtime mapping or unsafe planner/dispatcher behavior.       |
+| Immediate blocker | No. This record does not block DAG-02/DAG-03 unless a finding demonstrates incorrect runtime mapping or unsafe planner/dispatcher behavior.       |
 
 ## Goal
 

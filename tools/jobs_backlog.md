@@ -34,8 +34,8 @@ Root and child counts are separate; adding them is not a count of business jobs.
 The sample limit bounds returned detail, not rows scanned by aggregate queries.
 
 Works with the V16 execution/outbox schema as well as later migrations that retain
-those tables. It does not inventory I9 request ownership or atomic-attempt states;
-use the [P14 v2 pack](../database/diagnostics/p14/v2/README.md) for that inspection.
+those tables. It does not inventory DAG-09 request ownership or atomic-attempt states;
+use the [DAG v2 pack](../database/diagnostics/p14/v2/README.md) for that inspection.
 Legacy outbox FKs may point at a parent while the payload identifies a child:
 the published/nonterminal count follows the stored FK, not decoded payload work.
 
@@ -82,7 +82,7 @@ inventory, distinguish `is_active` from `schedule_enabled`.
 
 Ownership: `tools/jobs_backlog.py`, the root `omni:jobs-backlog` target and offline
 tests in `tools/tests/test_jobs_backlog.py`. Tests run through `nx run omni:tools-test`.
-This tool does not close a P14 increment or implement the planned I10 watchdog.
+This tool does not close a DAG increment or implement the planned DAG-10 watchdog.
 
 Impact: Platform persistence is read through the existing execution/outbox tables;
 Kafka is described through the existing local broker CLI. Aggregate queries may scan
@@ -94,6 +94,6 @@ to other targets. No application watcher, writer or consumer is started.
 Local verification on 2026-10-31: `nx run omni:tools-test` passed 25 tests,
 including 11 backlog-tool cases. `nx run omni:jobs-backlog` read the local DB and
 broker successfully: zero unfinished histories, zero known lag, zero unknown-lag
-partitions at that observation. No build/lint/format, CI or I9 ownership/readiness
+partitions at that observation. No build/lint/format, CI or DAG-09 ownership/readiness
 verification is claimed. On Windows, `nx.cmd` invokes the same targets if PowerShell
 execution policy blocks the `nx.ps1` shim; no policy change is needed.

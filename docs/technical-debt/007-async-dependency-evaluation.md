@@ -127,13 +127,13 @@ OkHttpClient httpClient = new OkHttpClient.Builder()
 - Dependency checks read from cache (no I/O)
 - **Pro**: Zero-latency dependency checks
 - **Con**: Requires cache invalidation strategy, eventual consistency
-- **Recommendation**: Consider for Phase 5+ if async evaluation proves insufficient
+- **Recommendation**: Consider for DEP+ if async evaluation proves insufficient
 
 ## Related Work
 
 - [ADR-007: Scheduler Claim and Outbox Boundary](../adr/007-scheduler-claim-and-outbox-boundary.md)
-- [Job Execution Flow](../flows/001-job-execution.md)
-- [Phase 4: Job Dependency Guard](../plans/005-job-dependency-guard.md)
+- [Job Execution Flow](../architecture/flows/001-job-execution.md)
+- [GUARD: Job Dependency Guard](../plans/GUARD-job-dependencies/README.md)
 
 ## Current Source Assessment
 

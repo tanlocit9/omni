@@ -1,0 +1,15 @@
+# Registered increments
+
+[Plan and acceptance scope](README.md) · [Global generated registry](../registry.md)
+
+Edit this record and regenerate the global view when metadata changes.
+
+| id       | title                                                   | status     | priority | depends_on           | owned_modules                                                       | execution_mode    | requires_owner_decision | pr                                        | last_verified_commit                     |
+| -------- | ------------------------------------------------------- | ---------- | -------- | -------------------- | ------------------------------------------------------------------- | ----------------- | ----------------------- | ----------------------------------------- | ---------------------------------------- |
+| QUERY-01 | Server-side Query Service and read-only SQL boundary    | superseded | high     | [DATA-03, DEP-02]    | [apps/query-service, libs/py-common, docs]                          | autonomous        | false                   | null                                      | 5ecb6c2                                  |
+| QUERY-02 | Omni Console Dataset Explorer and Parquet Viewer        | superseded | medium   | [QUERY-01]           | [apps/omni-console, apps/query-service, docs]                       | autonomous        | false                   | null                                      | 5ecb6c2                                  |
+| QUERY-03 | SQL Console, Arrow results, history, and export         | superseded | medium   | [QUERY-02]           | [apps/omni-console, apps/query-service]                             | autonomous        | false                   | null                                      | 5ecb6c2                                  |
+| QUERY-04 | Saved Queries, Dashboard, and private identity boundary | superseded | medium   | [QUERY-03, DEP-03]   | [apps/omni-console, apps/core, database/migrations, docker-compose] | approval_required | true                    | null                                      | null                                     |
+| QUERY-05 | Job-definition catalog and triggerability API           | completed  | high     | [CORE-05]            | [apps/core, apps/omni-console, docs/architecture/flows]             | autonomous        | false                   | https://github.com/tanlocit9/omni/pull/15 | 0d09cbe14719f83d2536573575795171eca6a168 |
+| QUERY-06 | Safe trigger and execution-status contract              | completed  | high     | [QUERY-05, GUARD-02] | [apps/core, database/migrations, docs/architecture/flows]           | autonomous        | false                   | https://github.com/tanlocit9/omni/pull/15 | 0d09cbe14719f83d2536573575795171eca6a168 |
+| QUERY-07 | Omni Console Jobs tab and execution visibility          | completed  | medium   | [QUERY-05, QUERY-06] | [apps/omni-console, apps/core, docs]                                | autonomous        | false                   | https://github.com/tanlocit9/omni/pull/15 | 0d09cbe14719f83d2536573575795171eca6a168 |

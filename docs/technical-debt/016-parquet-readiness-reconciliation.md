@@ -8,7 +8,7 @@ Status: **DEFERRED / owner-gated technical debt**. Date: 2026-10-15. Priority: *
 recovery qualification and 12-hour SYNC_METADATA activation for session-based
 operation. This record still owns the distinct future range-aware reconstruction
 and read-optimization proposal. Its historical manifest-based candidate wording
-does not override the active [PostgreSQL-only/no-JSON authority](../reference/020-i10-postgres-only-cutover.md).
+does not override the active [PostgreSQL-only/no-JSON authority](../references/020-i10-postgres-only-cutover.md).
 
 ## Motivation and boundary
 
@@ -73,11 +73,11 @@ Keep response/query bounds explicit; detailed missing-date enumerations may be p
 - Unit + PostgreSQL integration tests for range gaps, weekends/holidays, pre-listing/unexpected dates, partial/truncated coverage, overlapping intervals, shared upstream versus symbol scope, mismatched version/lineage, missing/corrupt data, manifest absent/pointer out of date, concurrent writer and reconciliation, deletion/invalidation, retry, restart, duplicated scans, late publish and empty output.
 - Measured query/MinIO call latency and cardinality before introducing indexes or claiming performance improvements; no invented throughput thresholds.
 - Stop if any dataset lacks a trustworthy READY publication contract, source of truth cannot be established, or a proposed migration could let stale PostgreSQL evidence bypass existing guard.
-- No active Plan 030 dependency; no automatic Plan 028 backfill rollout; no change to Kafka/Parquet writers as part of documenting this TD. Promote only after owner approval and a bounded impact/test plan.
+- No active DAG dependency; no automatic BFL backfill rollout; no change to Kafka/Parquet writers as part of documenting this TD. Promote only after owner approval and a bounded impact/test plan.
 
 ## Related plans
 
-- [Plan 030 — Static Graph & DispatchPlanner](../plans/030-static-graph-dispatch-planner.md): JobRun scheduling and executor state remain independent from dataset readiness evidence; current guard continues authoritative manifest-based checks.
-- [Plan 028 — Reusable Date-Range Backfill](../plans/028-reusable-date-range-backfill.md): data completeness and repair classification can consume verified evidence after a separately approved cutover.
-- [Plan 029 — Operator Trust Console](../plans/029-operator-trust-console.md): Data Health has its own process-local scanned-result cache and must not be silently redefined as this PostgreSQL projection.
+- [DAG — Static Graph & DispatchPlanner](../plans/DAG-dispatch-and-listings/README.md): JobRun scheduling and executor state remain independent from dataset readiness evidence; current guard continues authoritative manifest-based checks.
+- [BFL — Reusable Date-Range Backfill](../plans/BFL-backfill-ux/README.md): data completeness and repair classification can consume verified evidence after a separately approved cutover.
+- [OPS — Operator Trust Console](../plans/OPS-operator-trust/README.md): Data Health has its own process-local scanned-result cache and must not be silently redefined as this PostgreSQL projection.
 - [TD-005 — Job status empty-output semantics](005-job-status-empty-output-semantics.md): success/valid-empty/data presence are distinct.

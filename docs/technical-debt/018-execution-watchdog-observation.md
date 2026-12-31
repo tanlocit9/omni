@@ -4,7 +4,7 @@
 
 DEFERRED / owner-accepted on 2026-11-11. Automatic execution expiry is temporarily
 disabled while the owner observes whether it is operationally necessary. It is
-not a blocking acceptance requirement of the current P14-I10 scope. Priority is
+not a blocking acceptance requirement of the current DAG-10 scope. Priority is
 P2 conditional on observed stalled work, or P1 when a concrete correctness impact
 is established. This record is not permission to activate the watchdog.
 
@@ -64,10 +64,10 @@ under [TD-009](009-python-kafka-worker-throughput-and-offset-safety.md). Any fut
 recovery/cleanup slice must demonstrate crash/replay and DB-outage behavior without
 changing accepted versions, frozen lineage or terminal attempts, and without
 deleting still-referenced bytes. This note authorizes no retries, garbage collection,
-new statuses, tracing rollout or watchdog activation. Existing I10 completion/READY
+new statuses, tracing rollout or watchdog activation. Existing DAG-10 completion/READY
 and coordinated-cutover acceptance requirements remain unchanged.
 
-Evidence: [completion ordering](../reference/018-i10-worker-completion.md#ordering-and-transaction),
+Evidence: [completion ordering](../references/018-i10-worker-completion.md#ordering-and-transaction),
 [worker publication](../../libs/py-common/py_common/messaging/output_publication.py),
 [transactional completion](../../apps/core/src/main/java/com/omni/platform/modules/scheduler/metadata/WorkerCompletionStore.java).
 Documentation-only recording; no tests or runtime changes were performed.
@@ -105,17 +105,17 @@ uses static flag/source/document inspection only; no tests, live restart or runt
 bean-disable evidence is claimed. A running process with a prior explicit true
 override needs operator restart/reconfiguration before this file change affects it.
 
-Documentation reconciliation updates Plan 030/current registry scope, ADR-008,
-architecture, flow, deployment, Platform guidance, current I10 handoffs, release
+Documentation reconciliation updates DAG/current registry scope, ADR-008,
+architecture, flow, deployment, Platform guidance, current DAG-10 handoffs, release
 notes and debt indexes/priority diagrams. Kafka/data-lake/database documents,
 Python/Query/Console guides, ownership, repository guidance and generated contracts
 need no policy/schema update: completion validation, physical ownership and all
 message/read contracts are unchanged. Existing tests and failed late-recovery
 evidence are retained; no check manifest is weakened or asserted passing.
 
-References: [Plan 030](../plans/030-static-graph-dispatch-planner.md),
-[completion protocol](../reference/018-i10-worker-completion.md),
-[rollout](../deployment/004-job-run-admission-rollout.md),
+References: [DAG](../plans/DAG-dispatch-and-listings/README.md),
+[completion protocol](../references/018-i10-worker-completion.md),
+[rollout](../operations/004-job-run-admission-rollout.md),
 [watchdog source](../../apps/core/src/main/java/com/omni/platform/modules/scheduler/metadata/ExecutionTimeoutWatchdog.java),
 [TD-009](009-python-kafka-worker-throughput-and-offset-safety.md),
 [TD-010](010-kafka-poison-record-and-dead-letter-policy.md).

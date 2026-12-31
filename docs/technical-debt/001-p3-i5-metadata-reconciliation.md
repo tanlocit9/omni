@@ -15,7 +15,7 @@ validation before replacing discovery; no corrupt/empty publication is enabled.
 Dataset EXISTS/READY and exact approved-version checks remain enforced separately.
 No new top-level PARTIAL_SUCCESS status, enum or migration is introduced. Historical
 ignored messages remain unchanged. The subsequent
-[worker/entry follow-up](../deployment/004-job-run-admission-rollout.md#worker-recovery-and-terminal-entries--2026-10-26)
+[worker/entry follow-up](../operations/004-job-run-admission-rollout.md#worker-recovery-and-terminal-entries--2026-10-26)
 also makes Ingestor symbol warnings complete SUCCESS with persisted diagnostics.
 
 Verification uses the shared Python/Java warning payload, parameterized
@@ -51,7 +51,7 @@ the recorded error, counters and save. Focused JobService/planner regressions
 cover existing status and barrier behavior. This is not PostgreSQL persistence,
 broker delivery, deployment or complete JobRun E2E verification.
 
-The [subsequent disposable cross-service scenario](../deployment/004-job-run-admission-rollout.md#disposable-cross-service-integration--2026-10-26)
+The [subsequent disposable cross-service scenario](../operations/004-job-run-admission-rollout.md#disposable-cross-service-integration--2026-10-26)
 executes healthy and corrupt-Parquet scans through actual Kafka/MinIO and
 PostgreSQL, including FAILED persistence and preservation of previous discovery.
 This adds bounded real integration evidence to the mocked contract checks; it

@@ -2,6 +2,8 @@ import importlib.util
 import io
 import json
 import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from contextlib import redirect_stdout
@@ -56,6 +58,83 @@ class CheckResultTests(unittest.TestCase):
         )
         with redirect_stdout(io.StringIO()):
             return check_result.command_import(args)
+
+    def test_msi_proposal_stays_unscheduled_across_verification_results(self):
+        plans = self.root / "docs" / "plans"
+        owner = plans / "MSI-fixture"
+        owner.mkdir(parents=True)
+        (plans / "README.md").write_text(
+            "| key | plan | owner | lifecycle |\n"
+            "| --- | --- | --- | --- |\n"
+            "| MSI | [Fixture](MSI-fixture/README.md) | Test | active |\n",
+            encoding="utf-8",
+        )
+        (owner / "README.md").write_text("# Fixture\n", encoding="utf-8")
+        (owner / "increments.md").write_text(
+            "| id | title | status | priority | depends_on | owned_modules | "
+            "execution_mode | requires_owner_decision | pr | last_verified_commit |\n"
+            "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n"
+            "| MSI-43 | Registered fixture | pending | medium | [] | [docs] | "
+            "autonomous | false | null | null |\n\n"
+            "| checkpoint | scope |\n"
+            "| --- | --- |\n"
+            "| MSI-44 | Unscheduled replay proposal |\n",
+            encoding="utf-8",
+        )
+
+        def registry():
+            return subprocess.check_output(
+                [
+                    "node",
+                    "-e",
+                    "process.stdout.write(require(process.argv[1]).renderRegistry(process.cwd()))",
+                    str(MODULE_PATH.with_name("roadmap.cjs")),
+                ],
+                cwd=self.root,
+                text=True,
+                encoding="utf-8",
+            )
+
+        original = registry()
+        self.assertIn("| MSI-43 |", original)
+        self.assertNotIn("MSI-44", original)
+        increment = SimpleNamespace(increment="MSI-44")
+        with redirect_stdout(io.StringIO()):
+            check_result.command_init(
+                SimpleNamespace(increment="MSI-44", require=["test/replay-fixture"])
+            )
+            self.assertEqual(
+                check_result.command_conclusion(increment), check_result.EXIT_INCOMPLETE
+            )
+        self.assertEqual(registry(), original)
+
+        run = subprocess.run(
+            [sys.executable, "-c", "assert 2 + 2 == 4"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(run.returncode, 0)
+        log = check_result.result_dir("MSI-44") / "logs" / "replay-fixture.log"
+        log.parent.mkdir(parents=True, exist_ok=True)
+        log.write_text(run.stdout + run.stderr, encoding="utf-8")
+        with redirect_stdout(io.StringIO()):
+            result = check_result.command_import(
+                SimpleNamespace(
+                    increment="MSI-44",
+                    kind="test",
+                    name="replay-fixture",
+                    format="nx",
+                    exit_code=run.returncode,
+                    log=str(log),
+                )
+            )
+            self.assertEqual(result, 0)
+            self.assertEqual(check_result.command_conclusion(increment), 0)
+        self.assertEqual(registry(), original)
+        self.assertFalse(
+            (check_result.result_dir("MSI-44") / "attestation.json").exists()
+        )
 
     def test_run_resolves_windows_command_launcher(self):
         args = SimpleNamespace(

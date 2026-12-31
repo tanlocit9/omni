@@ -1,11 +1,11 @@
 # Omni Console
 
 P14-I10 is completed for the approved PostgreSQL-only session scope. See the
-[November 24 closure](../../docs/reference/019-i10-review-20261111.md#november-24-owner-verified-completion).
+[November 24 closure](../../docs/references/019-i10-review-20261111.md#november-24-owner-verified-completion).
 Dated delivery checkpoints retain their original evidence. TD-018 and TD-020
 continue to govern deferred runtime activation.
 
-[PostgreSQL-only readiness defaults](../../docs/reference/020-i10-postgres-only-cutover.md)
+[PostgreSQL-only readiness defaults](../../docs/references/020-i10-postgres-only-cutover.md)
 retire active legacy JSON discovery. Console keeps existing Query/Platform read
 APIs; catalog availability now follows registered PostgreSQL evidence. Missing
 catalog rows do not prove physical data absence or justify another attempt's proof.
@@ -29,7 +29,7 @@ the browser. The opt-in Query view uses the local fixture API.
 
 Use **Operations → Listings → Sync Listings** to queue VSDC acquisition. The
 request ID confirms Platform committed the request to the scheduler outbox. See the
-[listing sync flow](../../docs/flows/002-stock-sync.md#listing-sync).
+[listing sync flow](../../docs/architecture/flows/002-stock-sync.md#listing-sync).
 
 ## Create a goal request in Console - November 19
 
@@ -122,8 +122,8 @@ The new sector GET has 100% line/branch coverage in that Platform run. Earlier
 132-test Ingestor evidence belongs to the policy checkpoint; Ingestor is unchanged
 by the selector follow-up. No numeric frontend coverage, live browser/backend,
 deployment or I10 completion is claimed. See the
-[bounded goal API](../../docs/reference/009-indicators-backfill.md) and
-[data policy and coverage limits](../../docs/reference/013-backfill-attempt-and-data-policy.md).
+[bounded goal API](../../docs/references/009-indicators-backfill.md) and
+[data policy and coverage limits](../../docs/references/013-backfill-attempt-and-data-policy.md).
 Earlier dated checkpoints below retain their historical test counts.
 
 ## Repository and session operation
@@ -240,7 +240,7 @@ selector counted the filter option as well as the two status displays and was
 corrected to assert root and member state separately. The 71-test checkpoint
 below remains historical. No browser/backend integration, runtime rollout,
 numeric coverage or I10 completion is claimed.
-See [evidence semantics](../../docs/reference/012-i10-closed-owner-reconciliation.md#additive-request-diagnostics).
+See [evidence semantics](../../docs/references/012-i10-closed-owner-reconciliation.md#additive-request-diagnostics).
 
 November 18: SYNC_SYMBOLS is available through the same goal discovery and bounded
 request flow. Its form selects HOSE/HNX/UPCOM and shows current-snapshot semantics;
@@ -278,12 +278,12 @@ Vitest passes 71/71 cases in 10 files, including the form, request list, API bou
 and acceptance wiring. No numeric coverage, browser/backend integration, live
 request or deployment verification is claimed. Earlier local test counts below
 remain historical; I10 remains in_progress.
-See [goal/create API](../../docs/reference/009-indicators-backfill.md#goal-discovery)
-and [polling semantics](../../docs/reference/014-atomic-request-polling.md#ui-flow-and-pagination).
+See [goal/create API](../../docs/references/009-indicators-backfill.md#goal-discovery)
+and [polling semantics](../../docs/references/014-atomic-request-polling.md#ui-flow-and-pagination).
 
-I10 READY integration (2026-11-02): **in_progress; local checks recorded, release gate unresolved**. [Current source, baseline decision and release gates](../../docs/reference/006-p14-i10-ready-integration.md). Enrollment/worker registration, PostgreSQL READY/provider/readers, fenced baseline backfill and shadow/reconciliation now have opt-in source. Exact-date admission defers missing inputs; failed attempts remain terminal. Runtime remains manifest-authoritative by default; no flags/deployment or retained migrations were activated. Durable worker recovery, tracing and P12 remain deferred.
+I10 READY integration (2026-11-02): **in_progress; local checks recorded, release gate unresolved**. [Current source, baseline decision and release gates](../../docs/references/006-p14-i10-ready-integration.md). Enrollment/worker registration, PostgreSQL READY/provider/readers, fenced baseline backfill and shadow/reconciliation now have opt-in source. Exact-date admission defers missing inputs; failed attempts remain terminal. Runtime remains manifest-authoritative by default; no flags/deployment or retained migrations were activated. Durable worker recovery, tracing and P12 remain deferred.
 
-Main-source reconciliation (2026-11-01, `4cc0011`): [commit/source mapping and remaining gates](../../docs/reference/003-p14-main-source-reconciliation.md). I10 remains planned/pending; I11 has no confirmed registry/plan scope on this baseline. Existing diagnostics do not implement PostgreSQL readiness, a watchdog or tracing.
+Main-source reconciliation (2026-11-01, `4cc0011`): [commit/source mapping and remaining gates](../../docs/references/003-p14-main-source-reconciliation.md). I10 remains planned/pending; I11 has no confirmed registry/plan scope on this baseline. Existing diagnostics do not implement PostgreSQL readiness, a watchdog or tracing.
 
 ## Execution backlog
 
@@ -314,7 +314,7 @@ queries, and Platform-owned job operations.
 ## Planned Phase 13 order
 
 Current source still opens on the existing Market Review widgets by default.
-Owner-approved [Plan 029](../../docs/plans/029-operator-trust-console.md) plans to
+Owner-approved [Plan 029](../../docs/plans/OPS-operator-trust/README.md) plans to
 replace that product order with **Job Operations → Data Health → small Market
 Review** after the owning increments are implemented and verified. The shell
 requires P13-I2, not P13-I3; Data Health remains unavailable until its API ships.
@@ -330,7 +330,7 @@ and is not expanded by Phase 13.
 ## Existing Market Dashboard source
 
 The current fixed, code-owned composition follows the historical
-[dataset-component dashboard plan](../../docs/plans/009-dataset-component-market-dashboard.md)
+[dataset-component dashboard plan](../../docs/archive/plans/DASH-market-dashboard/README.md)
 and is organized around canonical datasets such as `eod`, `signals`, and
 `sector-features` rather than producer services. This source is retained for the
 future small Market Review; it does not override Plan 029's order.
@@ -383,7 +383,7 @@ nx run omni-console:build
 Navigation uses view paths such as /requests, /requests/:id and /sector-scanner?source=query.
 Legacy ?view links still load. Serve index.html on direct navigation as in the nginx template.
 The history selector filters terminal requests by finish time. Active totals span all ages.
-Recorded execution time excludes open intervals. See [request timing](../../docs/reference/014-atomic-request-polling.md).
+Recorded execution time excludes open intervals. See [request timing](../../docs/references/014-atomic-request-polling.md).
 
 The left menu groups Operations, Data and Market into tabs. Switching tabs keeps the current page open. Arrow keys, Home and End move between groups. Selecting a destination or following browser history restores its group.
 Menu destinations are links. Open them in a new tab or copy their URLs using the browser.

@@ -2,7 +2,7 @@
 
 P14-I5 hands this bounded SQL contract and its
 [executed expectation fixtures](read-model-fixtures.json) to
-[Plan 029](../../../../docs/plans/029-operator-trust-console.md).
+[Plan 029](../../../../docs/plans/OPS-operator-trust/README.md).
 Run [run_steps.sql](run_steps.sql) using the existing
 [read-only invocation](README.md#safe-execution). The additive `readModel` member
 is a projection of the same frozen rows as the original v1 diagnostic envelope;

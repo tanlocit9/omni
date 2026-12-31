@@ -11,7 +11,7 @@ transition status and cutover evidence. Neither authorizes retained operations.
 
 ## Mandatory Sections
 
-Every implementation plan must include the following sections. Older plans inherit this standard; when an older plan is touched, add the missing sections instead of preserving an outdated format.
+Every implementation plan must include the following sections. A plan may distribute these sections across linked documents. Historical records keep their original evidence and are read alongside the current plan.
 
 ### Goal
 
@@ -109,7 +109,7 @@ Rules:
 6. If no guidance update is required, say so explicitly with a short reason.
 
 After the plan is approved or changed, use the
-[`manage-implementation-plans` workflow](../../.agents/skills/manage-implementation-plans/SKILL.md)
+[`manage-plans` workflow](../../.agents/skills/manage-plans/SKILL.md)
 to synchronize all affected documents in the same change and audit the final set.
 
 ### Verification
@@ -208,34 +208,45 @@ Commit, pull-request, merge, and CI identifiers improve traceability but are not
 
 ## Delivery identifiers and historical plans
 
-Numbered documents under `docs/plans` retain their document numbers and links.
-Use workstream IDs for new delivery records under the
-[increment registry](../plans/roadmap/implementation-increments.md#increment-registry).
+Reserve a unique domain key of two to five uppercase letters in the
+[plan catalog](../plans/README.md). Search existing and retired keys and
+checkpoints first. Use `docs/plans/KEY-slug/` and keep its key stable across
+renames and roadmap windows. Historical plan numbers provide provenance.
 
-| ID family | Use |
-| --- | --- |
-| `MSI-<number>` | Market Structure and Entry Intelligence checkpoints and increments. Reuse an existing proposal ID if its scope is approved as an increment. |
-| `SYS-<number>` | New bounded increments for shared system work such as runtime, deployment, observability or tooling. Assign the ID when the scope is scheduled. |
-| `OW-<number>` | Omni Watch checks, decisions and findings. Link implementation to an existing increment, or to a separately approved increment such as `SYS-<number>`. |
-| `TD-<number>` | Technical debt records. Link approved remediation to its delivery increment. |
-| `P<phase>-I<number>` | Existing canonical increments. Preserve their IDs and use them for remaining work in their approved scope. |
+Allocate the next unused positive sequence as `KEY-NN`, extending above 99
+without adding leading zeros. Preserve existing `P<phase>-I<number>` work IDs
+and published checkpoints such as MSI-44. Reuse the same checkpoint when its
+scope is approved for scheduling. Never recycle an ID. SYS, OW, TD, MIG and ADR
+are reserved namespaces. Debt, migration and review references carry their
+own lifecycles and link to registered delivery records where applicable.
 
-Use one ID per checkpoint in prompts, dependency views and handoffs. A
-proposal ID becomes a canonical increment only when the owner approves
-scheduling and the registry records the bounded scope and its metadata.
-Retain earlier published labels as historical references. Never reuse an
-assigned ID for another scope.
+Use the ID in branch, commit, PR and evidence names. For new work, use
+`codex/KEY-NN-short-slug` for the branch, `type(scope): change (KEY-NN)` for the
+commit, and `[KEY-NN] Outcome` for the PR. Preserve historical Git and evidence
+identities.
 
-Keep completed or retired numbered plans accessible and classify them as
-historical in the [document index](../INDEX.md) when their scope is fully
-closed. Keep plans with open increments available as current references.
-When the owner approves a replacement for an existing increment, record
-its successor and the reason in the registry before marking the old
-increment `superseded`. Preserve its evidence, links and original ID.
+The plan README summarizes the goal, boundary and next decision. Put technical
+choices and contracts in design, detailed acceptance evidence in verification,
+and experiments or historical prompts in references. Review small plans in one
+document if a split would duplicate context.
+
+Approved increments have one editable record in their owning `increments.md`.
+The [generated registry](../plans/registry.md) provides the shared progress and
+dependency views. Add a successor and reason to the owning record or linked
+evidence before superseding work. Archived and folded plans preserve provenance
+and earlier decisions.
+
+## Direct migration
+
+Update affected consumers, links, tests, commands, and instructions together.
+Remove replaced paths and formats after validation. Raise a data-impact warning
+before touching affected datasets or persisted state. Name the consumers, range,
+possible loss or reinterpretation, validation and recovery. Retained operations
+need separate authorization under the migration standard.
 
 ## Field/DTO Inventory and Bounded Delivery
 
-Every new or touched delivery-bearing plan includes a Field/DTO Inventory and Bounded Delivery section. See the [reviewed inventory](../reference/002-planned-field-dto-impact.md). Preserve historical evidence and distinguish proposed schema from source presence.
+Every new or touched delivery-bearing plan includes a Field/DTO Inventory and Bounded Delivery section. See the [reviewed inventory](../references/002-planned-field-dto-impact.md). Preserve historical evidence and distinguish proposed schema from source presence.
 
 | Surface/owner                            | Field or DTO with type, nullability and units             | Change kind                                   | Impact                          | Behavior/compatibility                                                                     | Delivery task    |
 | ---------------------------------------- | --------------------------------------------------------- | --------------------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------ | ---------------- |

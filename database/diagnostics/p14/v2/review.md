@@ -18,7 +18,7 @@ sector differences have regression source; real PostgreSQL checks cover claim
 selection and the narrow VCB graph. Local gate `P14-I9-schedule-coverage-fix-20261030`
 PASS: 26 tests, zero failures/errors/skips; selector coverage 100% line / 92.9% branch.
 This does not verify complete I8/I9, deployment, Console or output exclusion.
-See [current repair/evidence](../../../../docs/plans/030-static-graph-dispatch-planner.md#i9-scheduled-coverage-correction--2026-10-30).
+See [current repair/evidence](../../../../docs/plans/DAG-dispatch-and-listings/design.md#i9-scheduled-coverage-correction--2026-10-30).
 The description below records the pre-fix review baseline.
 
 Source: [GraphScheduledEntries.java:34](../../../../apps/core/src/main/java/com/omni/platform/modules/scheduler/services/GraphScheduledEntries.java#L34),

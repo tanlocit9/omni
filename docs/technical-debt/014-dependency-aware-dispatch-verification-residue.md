@@ -87,10 +87,10 @@ Close this debt when P14-I4 is completed with the transferred invariants and ful
 The original transfer classification was static. Closure now uses P14-I4's
 8/8 local gate, 413 tests / 63 suites, 88 focused integrated cases,
 per-component >=80% line/branch and the explicit ten-invariant executed-test
-matrix in [Plan 030](../plans/030-static-graph-dispatch-planner.md#i4c-integrated-admission-and-completion--2026-10-24). Actual PostgreSQL tests include V11 legacy
+matrix in [Plan 030](../plans/DAG-dispatch-and-listings/design.md#i4c-integrated-admission-and-completion--2026-10-24). Actual PostgreSQL tests include V11 legacy
 compatibility, closed-run admission races/rollback/restart and fenced renewal,
 retry and acknowledgement. Kafka is mocked; no provider, retained migration,
 deployment, production load or CI claim is made. The
-[rollout/rollback runbook](../deployment/004-job-run-admission-rollout.md) records
+[rollout/rollback runbook](../operations/004-job-run-admission-rollout.md) records
 the unactivated preparation/entry-target/shared-upstream boundary. Closure does
 not restore P4-I3 or activate TD-007/TD-013/TD-016/TD-017.

@@ -1,7 +1,7 @@
 # System Overview
 
 P14-I10 is completed for the approved PostgreSQL-only session scope. See the
-[November 24 closure](../reference/019-i10-review-20261111.md#november-24-owner-verified-completion).
+[November 24 closure](../references/019-i10-review-20261111.md#november-24-owner-verified-completion).
 Dated delivery checkpoints retain their original evidence. TD-018 and TD-020
 continue to govern deferred runtime activation.
 
@@ -10,18 +10,18 @@ defers continuous fleet-wide rollout/recovery qualification and 12-hour schedule
 activation. Affected-scope proofs/bytes, matched readers/writers and bounded
 recovery remain required. Earlier broad operational-blocker wording is superseded.
 
-Owner amendment November 16: [PostgreSQL is the default readiness reader](../reference/020-i10-postgres-only-cutover.md)
+Owner amendment November 16: [PostgreSQL is the default readiness reader](../references/020-i10-postgres-only-cutover.md)
 for Platform and Python services. The active path has no legacy JSON fallback;
 V27 persists the existing Modulith JPA registry. Dataset owners, Kafka/protobuf
 and logical storage paths are unchanged. The scoped retained probe passes;
 complete I10 rollout/recovery and unregistered inventory remain separately gated.
 
 Platform retains actual immutable VERSIONED READY promotion evidence for
-[frozen-attempt reads after refresh](../reference/017-i10-versioned-storage.md#frozen-attempts-across-refresh).
+[frozen-attempt reads after refresh](../references/017-i10-versioned-storage.md#frozen-attempts-across-refresh).
 Current discovery still advances independently; worker provenance never switches
 to the latest attempt. No new service, dataset owner or storage path is introduced.
 
-Platform now owns [terminal VERSIONED completion classification/audit](../reference/017-i10-versioned-storage.md#terminal-completion-replay-audit-owner-approved-november-11)
+Platform now owns [terminal VERSIONED completion classification/audit](../references/017-i10-versioned-storage.md#terminal-completion-replay-audit-owner-approved-november-11)
 under its existing execution lock. Late output can be audited and acknowledged
 without changing accepted registration/status/READY. Workers, Query/Console APIs,
 logical paths and dataset ownership are unchanged.
@@ -30,15 +30,15 @@ Automatic execution expiry is [owner-deferred during observation](../technical-d
 Workers and Platform still publish/process completions; stalled work may need manual
 investigation. Readiness authority, dataset ownership and service boundaries are unchanged.
 
-New I10 enrolled commands use [one terminal completion](../reference/018-i10-worker-completion.md)
+New I10 enrolled commands use [one terminal completion](../references/018-i10-worker-completion.md)
 for status and output evidence. Ownership/read APIs remain unchanged; RUNNING is
 separate and queued legacy commands keep their old protocol.
 
-The [I10 versioned storage protocol](../reference/017-i10-versioned-storage.md)
+The [I10 versioned storage protocol](../references/017-i10-versioned-storage.md)
 keeps Platform as readiness authority and workers as Parquet producers. Physical
 object versions and frozen bases protect accepted bytes at existing logical paths.
 
-The [bounded backfill API](../reference/009-indicators-backfill.md) supports
+The [bounded backfill API](../references/009-indicators-backfill.md) supports
 Indicators and Signals over sector/date ranges and a current Symbols snapshot.
 Platform owns admission, enrollment and READY. Workers own Parquet writes.
 
@@ -52,14 +52,14 @@ Owner identity revision (2026-11-03): enrolled work READY and direct upstream
 approvals use canonical atomicWorkId (type/key/day/parameters), with attempt and
 output version kept separate. Partition pointers remain physical/catalog projections;
 they cannot substitute for work identity. The I10 migration sequence and the private work lookup
-are documented in the [current identity handoff](../reference/007-p14-i10-work-identity.md). I10 remains in_progress;
+are documented in the [current identity handoff](../references/007-p14-i10-work-identity.md). I10 remains in_progress;
 old source/checkpoint statements below are historical for this revised scope.
 
-I10 READY integration (2026-11-02): **in_progress; local checks recorded, release gate unresolved**. [Current source, baseline decision and release gates](../reference/006-p14-i10-ready-integration.md). Enrollment/worker registration, PostgreSQL READY/provider/readers, fenced baseline backfill and shadow/reconciliation now have opt-in source. Exact-date admission defers missing inputs; failed attempts remain terminal. Runtime remains manifest-authoritative by default; no flags/deployment or retained migrations were activated. Durable worker recovery, tracing and P12 remain deferred.
+I10 READY integration (2026-11-02): **in_progress; local checks recorded, release gate unresolved**. [Current source, baseline decision and release gates](../references/006-p14-i10-ready-integration.md). Enrollment/worker registration, PostgreSQL READY/provider/readers, fenced baseline backfill and shadow/reconciliation now have opt-in source. Exact-date admission defers missing inputs; failed attempts remain terminal. Runtime remains manifest-authoritative by default; no flags/deployment or retained migrations were activated. Durable worker recovery, tracing and P12 remain deferred.
 
-I10 checkpoint (2026-11-01): `in_progress`; [shadow registration source and remaining gates](../reference/004-p14-i10-registration-checkpoint.md). Source is unverified, consumer disabled by default, worker handlers not connected. Manifest READY remains authoritative; no watchdog/cutover/tracing activation. Earlier pending statements describe the pre-implementation baseline.
+I10 checkpoint (2026-11-01): `in_progress`; [shadow registration source and remaining gates](../references/004-p14-i10-registration-checkpoint.md). Source is unverified, consumer disabled by default, worker handlers not connected. Manifest READY remains authoritative; no watchdog/cutover/tracing activation. Earlier pending statements describe the pre-implementation baseline.
 
-Main-source reconciliation (2026-11-01, `4cc0011`): [commit/source mapping and remaining gates](../reference/003-p14-main-source-reconciliation.md). I10 remains planned/pending; I11 has no confirmed registry/plan scope on this baseline. Existing diagnostics do not implement PostgreSQL readiness, a watchdog or tracing.
+Main-source reconciliation (2026-11-01, `4cc0011`): [commit/source mapping and remaining gates](../references/003-p14-main-source-reconciliation.md). I10 remains planned/pending; I11 has no confirmed registry/plan scope on this baseline. Existing diagnostics do not implement PostgreSQL readiness, a watchdog or tracing.
 
 Current local acceptance (2026-11-01): **P14-I8 and P14-I9 completed**.
 See [source-bound checks, coverage and rollout rehearsal](../../database/diagnostics/p14/v2/i8-i9-closure-20261101.md).
@@ -78,7 +78,7 @@ Workers publish validated output evidence via Kafka. Python services resolve
 approved proofs through the private API. Query Service reads validated Parquet
 bytes and exposes logical dataset metadata to Console.
 
-See [I10 scope and acceptance](../plans/030-static-graph-dispatch-planner.md#p14-i10--output-metadata-registration-and-execution-watchdog).
+See [I10 scope and acceptance](../plans/DAG-dispatch-and-listings/design.md#p14-i10--output-metadata-registration-and-execution-watchdog).
 
 Historical P14 source delivery (2026-10-30): **I8/I9 verification_pending**.
 I9.a/b/c adds opt-in JobType graph preparation, independent atomic JobRuns with
@@ -88,11 +88,11 @@ existing V1 paths and I8 wire/worker semantics remain. New read-only authenticat
 work diagnostics are additive; writer and broader output/version exclusion remain
 deferred. Prior indicator approval/byte-binding evidence remains historical.
 No verification ran for this continuation; defaults remain unactivated. See
-[full contract, impact and review handoff](../plans/030-static-graph-dispatch-planner.md#i9-full-source-delivery-and-review-handoff--2026-10-30).
+[full contract, impact and review handoff](../plans/DAG-dispatch-and-listings/design.md#i9-full-source-delivery-and-review-handoff--2026-10-30).
 
 Planned P14 handoff — 2026-10-29: Pending I8 common atomic-work expansion precedes I9 graph composition, shared ancestors and definition consolidation. Existing definitions stay the single config source; no new graph/config catalog or writer service is introduced.
 This note changes no implementation, configuration, preparation flag or existing
-runtime contract. See [current scope](../plans/030-static-graph-dispatch-planner.md#current-i8i9-handoff--2026-10-29).
+runtime contract. See [current scope](../plans/DAG-dispatch-and-listings/design.md#current-i8i9-handoff--2026-10-29).
 
 ## Cross-service contract ownership
 
@@ -153,7 +153,7 @@ flowchart TD
 
 ## Planned JobRun scheduling — canonical 2026-10-15
 
-[Plan 030](../plans/030-static-graph-dispatch-planner.md#canonical-revised-delivery-sequence--2026-10-15) defines I2 static DAG contract/handoff, I3 durable target-driven JobRun and immutable scoped run-step preparation, I4 JobRun-aware outbox admission, I5 measured diagnostics and operations handoff. PostgreSQL is the runtime state authority; no authoritative RAM binding cache is planned. Independent run scopes retain completion barriers, and existing registry/guard separately enforces dataset readiness and exact input versions. No outbox processing-success status, arbitrary execution DAG or planner manifest evaluator is introduced. I1–I5 are locally completed; I7 is locally completed. I5 adds versioned read-only SQL and source-bound synthetic benchmark artifacts, with no runtime metrics service or writer change. The coordinator now supplies bounded planned/legacy candidates to the dispatcher, with paginated guarded FIFO fallback and claim-time closed-transitive-membership revalidation. DependencyRegistry separately approves READY and exact versions; per-send lease renewal and fenced retry/ack preserve at-least-once delivery. Preparation remains false. Owner selected terminal definition entries, including standalone metadata; enabled claims filter these before batch limits while all 32 ancestor/entry identities remain. Cross-run shared-writer safety and retained rollout still need evidence. Existing inactive backlog-only source remains historical scaffolding. See [I4 integration evidence](../plans/030-static-graph-dispatch-planner.md#i4c-integrated-admission-and-completion--2026-10-24) and the [rollout runbook](../deployment/004-job-run-admission-rollout.md).
+[Plan 030](../plans/DAG-dispatch-and-listings/design.md#canonical-revised-delivery-sequence--2026-10-15) defines I2 static DAG contract/handoff, I3 durable target-driven JobRun and immutable scoped run-step preparation, I4 JobRun-aware outbox admission, I5 measured diagnostics and operations handoff. PostgreSQL is the runtime state authority; no authoritative RAM binding cache is planned. Independent run scopes retain completion barriers, and existing registry/guard separately enforces dataset readiness and exact input versions. No outbox processing-success status, arbitrary execution DAG or planner manifest evaluator is introduced. I1–I5 are locally completed; I7 is locally completed. I5 adds versioned read-only SQL and source-bound synthetic benchmark artifacts, with no runtime metrics service or writer change. The coordinator now supplies bounded planned/legacy candidates to the dispatcher, with paginated guarded FIFO fallback and claim-time closed-transitive-membership revalidation. DependencyRegistry separately approves READY and exact versions; per-send lease renewal and fenced retry/ack preserve at-least-once delivery. Preparation remains false. Owner selected terminal definition entries, including standalone metadata; enabled claims filter these before batch limits while all 32 ancestor/entry identities remain. Cross-run shared-writer safety and retained rollout still need evidence. Existing inactive backlog-only source remains historical scaffolding. See [I4 integration evidence](../plans/DAG-dispatch-and-listings/design.md#i4c-integrated-admission-and-completion--2026-10-24) and the [rollout runbook](../operations/004-job-run-admission-rollout.md).
 
 ## Runtime Responsibilities
 
@@ -208,17 +208,17 @@ flowchart LR
 
 ## Main Flows
 
-| Flow                 | Document                                                         | Summary                                                                                                                                             |
-| -------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Job execution        | [../flows/job-execution.md](../flows/001-job-execution.md)       | `JobScheduler` resolves producers by `JobType`, producers publish Kafka jobs, workers report status, and Platform policy registries notify.         |
-| Stock sync           | [../flows/stock-sync.md](../flows/002-stock-sync.md)             | Platform requests stock/symbol sync, Ingestor fetches provider data, updates Parquet, then reports status/upserts.                                  |
-| Listing sync         | [VSDC listing sync](../flows/002-stock-sync.md#listing-sync)     | Console requests sync through Platform, Ingestor fetches VSDC observations and Platform stores listing metadata in PostgreSQL.                    |
-| Indicator and signal | [../flows/indicator-signal.md](../flows/003-indicator-signal.md) | Analyzer reads EOD/indicator datasets, computes indicators/signals/evaluations, writes Parquet, and publishes status or signal notification events. |
-| Sector wave          | [../flows/sector-wave.md](../flows/004-sector-wave.md)           | Analyzer precomputes symbol features, sector aggregates, rankings, backtest outputs, and Sector Transition research datasets.                       |
+| Flow                 | Document                                                      | Summary                                                                                                                                             |
+| -------------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Job execution        | [../flows/job-execution.md](flows/001-job-execution.md)       | `JobScheduler` resolves producers by `JobType`, producers publish Kafka jobs, workers report status, and Platform policy registries notify.         |
+| Stock sync           | [../flows/stock-sync.md](flows/002-stock-sync.md)             | Platform requests stock/symbol sync, Ingestor fetches provider data, updates Parquet, then reports status/upserts.                                  |
+| Listing sync         | [VSDC listing sync](flows/002-stock-sync.md#listing-sync)     | Console requests sync through Platform, Ingestor fetches VSDC observations and Platform stores listing metadata in PostgreSQL.                      |
+| Indicator and signal | [../flows/indicator-signal.md](flows/003-indicator-signal.md) | Analyzer reads EOD/indicator datasets, computes indicators/signals/evaluations, writes Parquet, and publishes status or signal notification events. |
+| Sector wave          | [../flows/sector-wave.md](flows/004-sector-wave.md)           | Analyzer precomputes symbol features, sector aggregates, rankings, backtest outputs, and Sector Transition research datasets.                       |
 
 ## Static topology declaration
 
-Platform owns one process-local topology API. I3.a resolves source-controlled definition identities and typed predecessor sets in `StaticDefinitionDependencies`, exposed by `StaticJobTopologyProvider`. JSON `dependsOnJobs` remains catalog compatibility/parity data pending consumer removal; the provider does not read it. `RequiredPathResolver` accepts the same typed declaration without runtime admission or readiness authority. This checkpoint adds no database graph, JobRun schema, worker transport or dispatch policy. Unused topology adapters are removed and JSON baseline parsing is test-only. Parity, resolver and startup tests have local executed evidence; renewed coverage/build and whole-increment gates are recorded in [Plan 030](../plans/030-static-graph-dispatch-planner.md#i3a-pre-cutover-source--2026-10-17).
+Platform owns one process-local topology API. I3.a resolves source-controlled definition identities and typed predecessor sets in `StaticDefinitionDependencies`, exposed by `StaticJobTopologyProvider`. JSON `dependsOnJobs` remains catalog compatibility/parity data pending consumer removal; the provider does not read it. `RequiredPathResolver` accepts the same typed declaration without runtime admission or readiness authority. This checkpoint adds no database graph, JobRun schema, worker transport or dispatch policy. Unused topology adapters are removed and JSON baseline parsing is test-only. Parity, resolver and startup tests have local executed evidence; renewed coverage/build and whole-increment gates are recorded in [Plan 030](../plans/DAG-dispatch-and-listings/design.md#i3a-pre-cutover-source--2026-10-17).
 
 I3.b source adds a separate persisted **run instance**, not a topology authority:
 `job_runs` and immutable scoped steps/predecessors preserve the resolved path
@@ -227,7 +227,7 @@ used by a default-disabled I3.c preparation route. V13 freezes execution/message
 membership after bounded dependency-first preparation. Existing scheduler,
 Kafka payloads and FIFO remain active; I4 completion admission is required before
 enabling the new route. I3.c did not change cron/manual audit. I3.d now defers operator triggering under TD-017: read-only job APIs remain, old trigger/poll routes return HTTP 410, and V14 removes its legacy audit table. JobRun/dispatch authority is preserved. See
-[I3.c preparation](../plans/030-static-graph-dispatch-planner.md#i3c-bounded-preparation--2026-10-18).
+[I3.c preparation](../plans/DAG-dispatch-and-listings/design.md#i3c-bounded-preparation--2026-10-18).
 
 ## Source-of-truth Config
 

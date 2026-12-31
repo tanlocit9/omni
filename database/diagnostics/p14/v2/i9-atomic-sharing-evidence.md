@@ -4,7 +4,7 @@ The [full I9 verification follow-up](i9-verification-20261031.md) extends this
 scenario to four initial owners and cancellation after publication. Counts in the
 original gate below remain historical and do not bind the extended source.
 
-Owner: [Plan 030](../../../../docs/plans/030-static-graph-dispatch-planner.md).
+Owner: [Plan 030](../../../../docs/plans/DAG-dispatch-and-listings/README.md).
 Source: `JobRunAtomicSharingIntegrationTest`, opt-in `OMNI_P14_E2E=1`.
 The original many-step `JobRunCrossServiceIntegrationTest` remains a separate V1/I8
 regression. Its PASS does not prove I9 atomic request membership or attempt sharing.

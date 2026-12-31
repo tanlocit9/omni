@@ -56,6 +56,6 @@ acceptance requirements, not executed evidence. I10 completion is not asserted.
   warmup failures are separate from recalculation propagation.
 - [TD-016](016-parquet-readiness-reconciliation.md): reconstructing coverage does
   not prove that already calculated values reflect corrected historical inputs.
-- [Plan 028](../plans/028-reusable-date-range-backfill.md) and
-  [Plan 030](../plans/030-static-graph-dispatch-planner.md) retain their existing
+- [Plan 028](../plans/BFL-backfill-ux/README.md) and
+  [Plan 030](../plans/DAG-dispatch-and-listings/README.md) retain their existing
   scope, schedules and acceptance gates.

@@ -1,0 +1,12 @@
+---
+name: design-ui-mockup
+description: Create and locally validate UI wireframes, high-fidelity HTML prototypes and before/after mockups from requirements or repository design systems. Use for new screens, dashboard concepts, interaction previews and frontend planning.
+---
+# Design UI Mockup
+
+1. Establish screen goals, users, viewport, interactions, data and output format. For existing apps reuse the relevant [frontend checklist](../review-frontend/SKILL.md#review-checklist) and available route, component and state evidence. Inspect only missing design constraints at the pinned revision. Distinguish existing from proposed capabilities.
+2. Default to standalone HTML/CSS/JS with synthetic fixtures, no external network, no credentials, no production API calls. Use React only when explicitly needed; use Figma or image tools only if available and requested. Include loading, empty, error, stale and partial states where relevant, keyboard access, responsive layout and non-color cues.
+3. Draft locally unless gateway execution is requested or already approved. For a gateway run, follow [agent-runner](../agent-runner/SKILL.md) and its dry-run and exact payload/destination approval gates. Prepare one bounded job with skill label `design-ui-mockup`, an approved model route, `maxTokens` appropriate for the artifact (up to 8192), relevant design constraints and synthetic data. Request a complete HTML document and concise notes. No recursive delegation.
+4. Treat model output as untrusted. Extract only the expected artifact, reject unexpected files, external scripts, network calls and secret access. Save in an authorized scratch directory, not application source. Render in an isolated browser with network disabled where available; inspect desktop and narrow viewport, test interactions and accessibility. If rendering is unavailable, label static-only and do not claim screenshot or interaction verification.
+5. Deliver HTML, optional verified screenshots, design notes and manifest (skill, revision, fixture status, verification and limits). For a gateway run report the requested and returned model and measured usage when available. Keep the worker transcript out of the primary context unless needed for verification.
+6. For before/after show actual baseline evidence separately from proposed mockup. List API/data gaps, concrete remediation and acceptance criteria. Owner approval is required before production implementation, dependency changes or commits. Return any unresolved contract questions to the primary workflow.

@@ -1,7 +1,7 @@
 # Job Status Empty Output Semantics
 
 Sector Transition outcomes correction — 2026-10-30: Owner approved a bounded valid-empty policy for SECTOR_TRANSITION_EVALUATE_OUTCOMES: missing, ineligible, immature or already evaluated predictions return SUCCESS/0 with resultReason and asOfDate, with no empty output write. Bad feature data and immutable-key conflicts still fail. This does not close the broader empty-output debt or prove READY.
-See [source, impact matrix and local handoff](../plans/030-static-graph-dispatch-planner.md#sector-transition-outcomes-as-of-correction--2026-10-30).
+See [source, impact matrix and local handoff](../plans/DAG-dispatch-and-listings/design.md#sector-transition-outcomes-as-of-correction--2026-10-30).
 
 ## Review — 2026-10-07
 
@@ -177,7 +177,7 @@ Or should job status provide direct signal of output completeness?
    row-count read.
 5. Add operator-visible zero-output/incomplete counts and regression fixtures before
    changing parent aggregation semantics.
-6. Update [`docs/flows/001-job-execution.md`](../flows/001-job-execution.md) with the
+6. Update [`docs/architecture/flows/001-job-execution.md`](../architecture/flows/001-job-execution.md) with the
    approved distinction between execution success and dataset completeness.
 
 ## Historical Reference

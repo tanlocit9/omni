@@ -43,7 +43,7 @@ Do not remove or weaken required checks to make attestation possible.
 
 For increment verification and before requesting owner attestation:
 
-1. run code-review-graph impact analysis for the increment's implemented source files;
+1. require code-review-graph impact analysis covering the implemented source files. Reuse [matching results](../../../references/graph-workflow.md#reuse-existing-evidence) and run the missing or invalidated scope. Fill unclear paths via the [source trace](../../explore-codebase/SKILL.md#source-trace).
 2. reconcile the bounded graph result against canonical documentation for Platform,
    Analyzer, Ingestor, Query Service, Console, shared contracts/libraries,
    persistence, configuration, tests, and operations; and
@@ -119,7 +119,7 @@ optional attribution, or summary mismatch makes the attestation invalid.
 
 ### 6. Update evidence conservatively
 
-When requested, record compact wording in the relevant phase file and execution log:
+When requested, record compact wording in the owning plan's verification record:
 
 ```text
 Owner attestation: OWNER_VERIFIED <ID>; bound to the passing
@@ -153,7 +153,7 @@ independently satisfied.
 ### 7. Documentation synchronization
 
 If roadmap evidence changes, follow the synchronization and static audit workflow
-in [`manage-implementation-plans`](../../manage-implementation-plans/SKILL.md)
+in [`manage-plans`](../../manage-plans/SKILL.md)
 before claiming synchronization.
 
 ## Stop Conditions

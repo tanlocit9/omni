@@ -8,7 +8,7 @@ Status: **DEFERRED / owner-gated technical debt**. Date: 2026-10-15. Priority: *
 recovery qualification and 12-hour SYNC_METADATA activation for session-based
 operation. This record still owns the distinct future range-aware reconstruction
 and read-optimization proposal. Its historical manifest-based candidate wording
-does not override the active [PostgreSQL-only/no-JSON authority](../reference/020-i10-postgres-only-cutover.md).
+does not override the active [PostgreSQL-only/no-JSON authority](../references/020-i10-postgres-only-cutover.md).
 
 ## Motivation and boundary
 
@@ -77,7 +77,7 @@ Keep response/query bounds explicit; detailed missing-date enumerations may be p
 
 ## Related plans
 
-- [Plan 030 — Static Graph & DispatchPlanner](../plans/030-static-graph-dispatch-planner.md): JobRun scheduling and executor state remain independent from dataset readiness evidence; current guard continues authoritative manifest-based checks.
-- [Plan 028 — Reusable Date-Range Backfill](../plans/028-reusable-date-range-backfill.md): data completeness and repair classification can consume verified evidence after a separately approved cutover.
-- [Plan 029 — Operator Trust Console](../plans/029-operator-trust-console.md): Data Health has its own process-local scanned-result cache and must not be silently redefined as this PostgreSQL projection.
+- [Plan 030 — Static Graph & DispatchPlanner](../plans/DAG-dispatch-and-listings/README.md): JobRun scheduling and executor state remain independent from dataset readiness evidence; current guard continues authoritative manifest-based checks.
+- [Plan 028 — Reusable Date-Range Backfill](../plans/BFL-backfill-ux/README.md): data completeness and repair classification can consume verified evidence after a separately approved cutover.
+- [Plan 029 — Operator Trust Console](../plans/OPS-operator-trust/README.md): Data Health has its own process-local scanned-result cache and must not be silently redefined as this PostgreSQL projection.
 - [TD-005 — Job status empty-output semantics](005-job-status-empty-output-semantics.md): success/valid-empty/data presence are distinct.

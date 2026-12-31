@@ -1,6 +1,6 @@
 # I9 preset mapping and UUID lock-order repairs
 
-Owner: [Plan 030](../../../../docs/plans/030-static-graph-dispatch-planner.md).
+Owner: [Plan 030](../../../../docs/plans/DAG-dispatch-and-listings/README.md).
 Bounded repair plus the [shared-worker scenario](i9-atomic-sharing-evidence.md),
 not final I9 acceptance or live activation.
 

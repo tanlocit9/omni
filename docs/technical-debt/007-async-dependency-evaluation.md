@@ -132,8 +132,8 @@ OkHttpClient httpClient = new OkHttpClient.Builder()
 ## Related Work
 
 - [ADR-007: Scheduler Claim and Outbox Boundary](../adr/007-scheduler-claim-and-outbox-boundary.md)
-- [Job Execution Flow](../flows/001-job-execution.md)
-- [Phase 4: Job Dependency Guard](../plans/005-job-dependency-guard.md)
+- [Job Execution Flow](../architecture/flows/001-job-execution.md)
+- [Phase 4: Job Dependency Guard](../plans/GUARD-job-dependencies/README.md)
 
 ## Current Source Assessment
 

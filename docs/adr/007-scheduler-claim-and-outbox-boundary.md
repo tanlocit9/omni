@@ -48,8 +48,8 @@ ownership remains subject to completion and recovery guards.
 The static JobType graph supplies topology. Frozen request membership and exact
 dependency barriers govern dispatch. Shared attempts preserve the existing
 Platform claim/outbox boundary. Writer exclusion and physical version safety
-remain separate rollout gates. See the [P14 flow](../flows/007-p14-end-to-end.md)
-and [attempt policy](../reference/013-backfill-attempt-and-data-policy.md).
+remain separate rollout gates. See the [P14 flow](../architecture/flows/007-p14-end-to-end.md)
+and [attempt policy](../references/013-backfill-attempt-and-data-policy.md).
 
 ## Consequences
 
@@ -82,11 +82,11 @@ The identity trigger prevents incompatible writers from recreating aliases.
 NULL-JobRun admission locks the actual work row FOR UPDATE SKIP LOCKED before
 approved-input updates; busy work is skipped without attempts, preserving
 JobService.applyStatus child-before-parent lock ordering. Retained cutover requires
-the [inventory, backup, quiescence and recovery procedure](../deployment/004-job-run-admission-rollout.md#v15-legacy-outbox-identity-cutover-p14-i7). Snapshot run order is
+the [inventory, backup, quiescence and recovery procedure](../operations/004-job-run-admission-rollout.md#v15-legacy-outbox-identity-cutover-p14-i7). Snapshot run order is
 restored to the rotated discovery page before planning. See
-[I4 review repair](../plans/030-static-graph-dispatch-planner.md#i4-review-regressions--2026-10-25).
+[I4 review repair](../plans/DAG-dispatch-and-listings/design.md#i4-review-regressions--2026-10-25).
 
-The [October 27 shared-ancestor integration](../deployment/004-job-run-admission-rollout.md#shared-ancestor-integration--2026-10-27)
+The [October 27 shared-ancestor integration](../operations/004-job-run-admission-rollout.md#shared-ancestor-integration--2026-10-27)
 reproduces an input-version safety gap beyond these claim/state locks: a shared
 ancestor can replace canonical EOD after admission, and the worker reports SUCCESS
 using a newer input than approved. Claim fencing does not provide dataset snapshot
@@ -98,12 +98,12 @@ terminal definition entries, including standalone metadata. Claims filter those
 identities before batch limits when preparation is enabled. At this checkpoint,
 ancestors retained their definitions and executed within each run. P14-I9 later
 added shared attempts as described above. See the
-[October 26 entry policy](../deployment/004-job-run-admission-rollout.md#worker-recovery-and-terminal-entries--2026-10-26).
-See [I4 completion](../plans/030-static-graph-dispatch-planner.md#i4c-integrated-admission-and-completion--2026-10-24) and the
-[rollout/rollback runbook](../deployment/004-job-run-admission-rollout.md).
+[October 26 entry policy](../operations/004-job-run-admission-rollout.md#worker-recovery-and-terminal-entries--2026-10-26).
+See [I4 completion](../plans/DAG-dispatch-and-listings/design.md#i4c-integrated-admission-and-completion--2026-10-24) and the
+[rollout/rollback runbook](../operations/004-job-run-admission-rollout.md).
 
-- [Job execution flow](../flows/001-job-execution.md)
-- [Dependency-aware outbox dispatch](../plans/023-dependency-aware-outbox-dispatch.md)
-- [Concurrent workers and writer batching](../plans/027-concurrent-workers-and-writer-batching.md)
-- [Phase 1 backend/core stabilization roadmap](../plans/001-backend-core-stabilization.md)
-- [Phase 4 job dependency guard roadmap](../plans/005-job-dependency-guard.md)
+- [Job execution flow](../architecture/flows/001-job-execution.md)
+- [Dependency-aware outbox dispatch](../archive/plans/OBX-dependency-outbox/README.md)
+- [Concurrent workers and writer batching](../plans/WRK-worker-throughput/README.md)
+- [Phase 1 backend/core stabilization roadmap](../plans/CORE-backend-stabilization/README.md)
+- [Phase 4 job dependency guard roadmap](../plans/GUARD-job-dependencies/README.md)

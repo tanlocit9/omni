@@ -6,13 +6,13 @@ promotion and earlier I5/I6 wording below are historical, not a second schedule.
 
 ## Decision
 
-Historical design note — 2026-10-07; promoted by owner decision on 2026-10-08 into the active [Plan 030 — Static Graph & DispatchPlanner](../plans/030-static-graph-dispatch-planner.md) epic and canonical stories P14-I1 through P14-I6. Status: ACTIVE EPIC REFERENCE / runtime not implemented by this documentation change.
+Historical design note — 2026-10-07; promoted by owner decision on 2026-10-08 into the active [Plan 030 — Static Graph & DispatchPlanner](../plans/DAG-dispatch-and-listings/README.md) epic and canonical stories P14-I1 through P14-I6. Status: ACTIVE EPIC REFERENCE / runtime not implemented by this documentation change.
 
-This record preserves the original deferred design and activation cautions. Plan 030 owns active scope, acceptance, dependencies, and bounded delivery. [Plan 023 — Dependency-Aware Outbox Dispatch](../plans/023-dependency-aware-outbox-dispatch.md) preserves the implemented baseline; P4-I3 is superseded, and [TD-014](014-dependency-aware-dispatch-verification-residue.md) transfers its unclosed safety/evidence contract to P14-I4. Do not introduce a workflow engine or runtime execution DAG.
+This record preserves the original deferred design and activation cautions. Plan 030 owns active scope, acceptance, dependencies, and bounded delivery. [Plan 023 — Dependency-Aware Outbox Dispatch](../archive/plans/OBX-dependency-outbox/README.md) preserves the implemented baseline; P4-I3 is superseded, and [TD-014](014-dependency-aware-dispatch-verification-residue.md) transfers its unclosed safety/evidence contract to P14-I4. Do not introduce a workflow engine or runtime execution DAG.
 
 ## Owner revision — 2026-10-13
 
-The backlog-only selection and DTO proposals below are historical. [Plan 030](../plans/030-static-graph-dispatch-planner.md) now owns execution-centered parent/cohort summaries and completion ordering by businessGroup/businessDate/jobRunId. BANKS and REAL_ESTATE remain independent inside the static job-type map; symbol grouping is a future TODO. This is a scoped execution-completion barrier, not a whole-node barrier or new execution DAG. Existing candidate guard retains dataset readiness/version authority; no new outbox processing status is approved. Earlier P14-I2 checks do not verify this revision.
+The backlog-only selection and DTO proposals below are historical. [Plan 030](../plans/DAG-dispatch-and-listings/README.md) now owns execution-centered parent/cohort summaries and completion ordering by businessGroup/businessDate/jobRunId. BANKS and REAL_ESTATE remain independent inside the static job-type map; symbol grouping is a future TODO. This is a scoped execution-completion barrier, not a whole-node barrier or new execution DAG. Existing candidate guard retains dataset readiness/version authority; no new outbox processing status is approved. Earlier P14-I2 checks do not verify this revision.
 
 ## Owner revision — 2026-10-15 (canonical Plan 030)
 
@@ -69,7 +69,7 @@ No public API, Kafka/protobuf, Python model, manifest, dataset path, environment
 
 ## Plan 028 reuse
 
-[Plan 028 — Reusable Date-Range Job Backfill](../plans/028-reusable-date-range-backfill.md) may depend on P14-I1 to reuse the shared topology for tracing and enqueueing missing dated work. It does not depend on P14-I2 or P14-I3: DispatchPlanner selects already-enqueued work and does not perform backfill expansion. Plan 028's former persisted job graph is superseded by Plan 030 I3.a; Plan 028 must be reviewed before promotion. If promoted, provide one topology boundary with parity/cutover evidence; do not keep static and persisted graphs as competing authorities.
+[Plan 028 — Reusable Date-Range Job Backfill](../plans/BFL-backfill-ux/README.md) may depend on P14-I1 to reuse the shared topology for tracing and enqueueing missing dated work. It does not depend on P14-I2 or P14-I3: DispatchPlanner selects already-enqueued work and does not perform backfill expansion. Plan 028's former persisted job graph is superseded by Plan 030 I3.a; Plan 028 must be reviewed before promotion. If promoted, provide one topology boundary with parity/cutover evidence; do not keep static and persisted graphs as competing authorities.
 
 ## Canonical story mapping (2026-10-15)
 
@@ -83,4 +83,4 @@ Persisted graph ownership, expanded provider policy, provider budgets, adaptive 
 
 Rollback disables planner selection and restores the existing candidate-selection path while retaining job readiness checks and claim fencing. No execution history or pending outbox record is deleted. Tests/build/load/provider checks have not been run for this documentation-only change.
 
-Refs: [Plan 030 active epic](../plans/030-static-graph-dispatch-planner.md), [debt index](README.md), [priority diagram](priority-order.md), [field/DTO inventory](../reference/002-planned-field-dto-impact.md), [canonical increment registry](../plans/roadmap/implementation-increments.md).
+Refs: [Plan 030 active epic](../plans/DAG-dispatch-and-listings/README.md), [debt index](README.md), [priority diagram](priority-order.md), [field/DTO inventory](../references/002-planned-field-dto-impact.md), [canonical increment registry](../plans/registry.md).

@@ -17,11 +17,12 @@ Omni already has a strong control foundation:
 - Nx is the canonical entry point for project operations.
 - [AGENTS.md](../../AGENTS.md) defines repository-wide agent policy. Editor
   entrypoints load it and may add editor-specific guidance.
-- docs/plans/roadmap/automation-rules.md defines selection, branch, draft-PR, verification, and stop rules.
+- [Roadmap automation](../governance/automation-rules.md) defines selection,
+  branch, draft-PR, verification, and stop rules.
 - Java/Spring Platform, Python data services, Kafka, PostgreSQL, and MinIO/S3-compatible storage have explicit ownership boundaries.
 - The connected GitHub integration can inspect repositories, pull requests, reviews, and GitHub Actions state.
 
-The assessment also found these gaps:
+The August 2026 assessment found these gaps:
 
 1. AGENTS.md requires code-review-graph before unfamiliar code exploration and impact-sensitive changes.
 2. Draft PR #9 records that code-review-graph tools were not exposed in its execution environment, so repository and contract analysis fell back to manual inspection.
@@ -130,6 +131,15 @@ test evidence and test permission is not owner attestation.
 
 ## Shared Repository Skills
 
+Choose one primary skill from the [review policy](../../.agents/references/review-policy.md).
+Follow [graph discovery](../../.agents/references/graph-workflow.md), [evidence](../../.agents/references/evidence-policy.md) and [migration](../../.agents/references/migration-policy.md) rules as needed.
+
+- [explore-codebase](../../.agents/skills/explore-codebase/SKILL.md) locates paths. [debug-issue](../../.agents/skills/debug-issue/SKILL.md) investigates failures. [refactor-safely](../../.agents/skills/refactor-safely/SKILL.md) changes structure.
+- [review-changes](../../.agents/skills/review-changes/SKILL.md) checks diffs. [review-architecture](../../.agents/skills/review-architecture/SKILL.md) owns design and Mermaid diagrams.
+- [review-frontend](../../.agents/skills/review-frontend/SKILL.md) covers Console UX and the [UI scanner](../../.agents/skills/review-frontend/references/ui-contract.md). [design-ui-mockup](../../.agents/skills/design-ui-mockup/SKILL.md) creates prototypes.
+- [manage-plans](../../.agents/skills/manage-plans/SKILL.md) handles roadmap decisions. [finalize-increment](../../.agents/skills/finalize-increment/SKILL.md) verifies acceptance.
+- [manage-python](../../.agents/skills/manage-python/SKILL.md) handles Ruff and packages. [agent-runner](../../.agents/skills/agent-runner/SKILL.md) handles estimates and approved model jobs.
+
 [`CLAUDE.md`](../../CLAUDE.md) imports `AGENTS.md` for Claude Code versions and
 settings that need an explicit import. Keep shared Nx and workflow guidance in
 `AGENTS.md`. See the [Claude Code instruction loading docs](https://code.claude.com/docs/en/memory#agentsmd).
@@ -143,29 +153,11 @@ can override the shared skill in Roo Code, so keep shared workflows in the
 canonical directory. See the [Roo Code skills documentation](https://roocodeinc.github.io/Roo-Code/features/skills/).
 `.agent` remains ignored generated/local state.
 
-The 2026-10-24 migration reconciled both Zoo skills: `manual-verification-handoff`
-was byte-identical to its shared copy; `update-implementation-plans` already had
-a shared version aligned with current registry, coverage and documentation gates.
-The shared versions remain authoritative and the old local copies are removed.
-The handoff skill references root `ReleaseNotes.md`, not the absent historical
-`roadmap/execution-log.md` path. Other `.roo` rules/configuration are retained.
-
-The subsequent Claude migration adds four distinct shared skills: `debug-issue`,
-`explore-codebase`, `refactor-safely` and `review-changes`. No name or exact-content
-collision exists with the eight existing shared skills. Their scopes remain
-separate: observed defect diagnosis, read-only navigation, requested structural
-refactoring and read-only code review. Code review does not replace documentation
-consistency or increment acceptance verification. The migrated entrypoints use
-lowercase hyphenated names and `SKILL.md`, discover available graph tools, respect
-the repository verification gate and avoid rigid tool-call/output quotas.
-The old Claude skill copies are removed while other Claude configuration is
-retained. This migration brought the shared total to 12.
-
-This documentation/skill-location change affects agent workflow only. Platform,
-Analyzer, Ingestor, Query Service, Console, contracts/libraries, persistence,
-runtime configuration, datasets, deployment and operations have no behavior change.
-No build/test/lint/format or executable skill validator was run for this migration;
-inspection is static and does not reuse prior application checks as migration proof.
+The 11 shared entrypoints consolidate the former editor-local workflows. Use the
+same source trace for an architecture review, frontend review or plan audit when
+its revision and scope still apply. A review can call a focused checklist and
+return findings to the primary workflow. Acceptance evidence and attestation
+remain with `finalize-increment`.
 
 Use the read-only [`omni:jobs-backlog` CLI guide](../../tools/jobs_backlog.md)
 for a combined execution/outbox and Kafka snapshot. Omni Console Diagnostics
@@ -177,23 +169,35 @@ shows current PostgreSQL counts when refreshed. Grafana shows Kafka lag trends.
 | -------- | --------------------- | -------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
 | 1        | code-review-graph     | MCP plus local index | Install now                                            | Semantic search, dependency tracing, impact radius, and post-change detection across Java and Python                   |
 | 1        | Nx AI integration     | Skills plus Nx MCP   | Configure now                                          | Workspace graph awareness, valid target discovery, affected-project analysis, Nx Cloud CI context, and task monitoring |
-| 2        | omni-roadmap-operator | Repository skill     | Create now                                             | Execute the existing roadmap protocol consistently                                                                     |
-| 2        | omni-vault-sync       | Repository skill     | Create now                                             | Detect and reconcile drift between canonical GitHub evidence and the product vault                                     |
+| 2        | manage-plans          | Repository skill     | Use for plan work                                      | Resolve ownership, check eligibility and synchronize approved decisions                                                |
 | 3        | security-threat-model | Curated skill        | Install before portable deployment or Console exposure | Repository-grounded trust boundaries, assets, abuse paths, and mitigations                                             |
 | Later    | Playwright            | Curated skill        | Add with the Omni Console phase                        | Browser-driven user-flow verification and screenshots                                                                  |
 | Later    | Sentry                | Curated skill        | Add only after Sentry adoption                         | Read-only production error and health inspection                                                                       |
 
 ## Immediate Control 1: code-review-graph
 
-### Why
+### How the graph and Omni skills work together
 
-Omni's agent rules already require these graph operations:
+Follow the [graph workflow](../../.agents/references/graph-workflow.md) for structural queries and the [review policy](../../.agents/references/review-policy.md) for workflow ownership. CLI and MCP are interfaces to the graph. Select one for the evidence needed. The graph does not select an increment or issue a design verdict.
 
-- semantic search or graph queries before manually scanning unfamiliar implementation;
-- impact-radius analysis before changing shared contracts, DTOs, events, storage paths, or configuration;
-- change detection when reviewing or completing edits.
+For [MSI-44](../plans/MSI-market-structure/increments.md), resolve plan ownership
+first. Reuse a current source trace or resolve `MarketStructureEodIntake` by
+qualified path. Confirm Platform wiring, then inspect the Kafka binding and
+Analyzer consumer. Include Query Service or Console where the requested output
+depends on them. Reuse that trace for the ADR assessment and any requested
+diagram. Keep executed verification evidence with the plan.
 
-The current gap is therefore not a new architectural proposal. It is an unavailable dependency for an already accepted repository workflow.
+### Avoid duplicate skill installation
+
+In a local dry run with code-review-graph 2.4.0.1 the Claude installer proposed four same-name skills under `.claude/skills` (explore-codebase, review-changes, debug-issue, refactor-safely). The Codex installer proposed a general graph skill in the user's skill directory. These are potential collisions. Inspect the current machine before drawing conclusions about installed copies.
+
+When configuring a new integration, check the installed CLI help and preview the intended platform. For example:
+
+```sh
+code-review-graph install --platform codex --dry-run --no-skills --no-instructions --no-hooks
+```
+
+For Claude use `--platform claude`. In this example `--no-skills` avoids generating extra workflows, `--no-instructions` leaves repository guidance alone and `--no-hooks` skips installing hooks. Review config changes before installation. Existing hooks and files are unaffected by this preview. If an editor discovers another copy, check the resolved skill path and use the Omni instructions under `.agents/skills` for this repo. Do not delete local or user-level copies as part of a review.
 
 ### Setup boundary
 
@@ -330,49 +334,17 @@ The intended result is:
 - Nx MCP connectivity for Nx Cloud CI, task monitoring, and current Nx documentation;
 - continued use of nx run project:target as the execution boundary.
 
-## Repository Skill: omni-roadmap-operator
+## Repository Skill: manage-plans
 
-Create the skill at:
-
-.agents/skills/omni-roadmap-operator/SKILL.md
-
-The skill should activate when the owner asks Codex to continue, implement, reconcile, or report on the Omni roadmap. It should reference canonical repository documents rather than duplicate their full content.
-
-Required workflow:
-
-1. Read docs/plans/roadmap/README.md, implementation-increments.md, automation-rules.md, cross-phase-rules.md, and the selected phase file.
-2. Reconcile main, existing branches, open pull requests, and CI before selecting work.
-3. Continue in-progress or verification-pending work before selecting a new increment.
-4. Refuse blocked, approval-required, manual, superseded, dependency-incomplete, or conflicting work.
-5. Use code-review-graph before unfamiliar exploration and for impact-sensitive changes.
-6. Inspect Nx project targets and run targeted checks before affected checks.
-7. Use one branch and one draft pull request per increment.
-8. Attempt implementation and attributable CI repair at most three times per scheduled run.
-9. Never weaken tests, acceptance criteria, security checks, or contract guarantees to obtain a green result.
-10. Produce the canonical daily implementation report and record evidence changes.
-11. Stop for owner input at the conditions defined in automation-rules.md.
-12. Never merge automatically.
-
-## Repository Skill: omni-vault-sync
-
-Create the skill at:
-
-.agents/skills/omni-vault-sync/SKILL.md
-
-This skill should activate when the owner asks to synchronize product notes, evidence, milestones, or public-sharing status.
-
-Required workflow:
-
-1. Read the latest default-branch commit, roadmap registry, root [`ReleaseNotes.md`](../../ReleaseNotes.md), merged pull requests, and successful CI evidence.
-2. Compare those facts with the Omni product-vault Roadmap, Implementation Evidence, Milestones, and related summaries.
-3. Report drift before writing.
-4. Update only factual summaries and evidence links; do not move canonical technical decisions out of the repository.
-5. Preserve the distinction between source present, locally verified, CI evidenced, and production verified.
-6. Do not mark a milestone complete from source presence alone.
-7. Update public-sharing drafts only after their milestone evidence changes.
-8. Run link/path validation for changed vault documentation.
-
-If the vault is not mounted or writable in the execution environment, the skill should emit a structured drift report rather than guessing or silently skipping synchronization.
+Use [manage-plans](../../.agents/skills/manage-plans/SKILL.md) for plan status,
+next-work selection, document audits and approved updates. Start at the
+[roadmap](../ROADMAP.md), use the [catalog](../plans/README.md) to reach the owning
+plan, and apply the [automation rules](../governance/automation-rules.md) and
+[cross-phase rules](../governance/cross-phase-rules.md) when selection or delivery
+is in scope. Use the [generated registry](../plans/registry.md) to see status and
+dependencies across plans. Keep proposed work in the [backlog](../BACKLOG.md)
+until approved. Update the owning record, regenerate with `nx run omni:roadmap`,
+then validate with `nx run omni:roadmap-check`.
 
 ## Existing GitHub Integration
 
@@ -445,10 +417,9 @@ For each server:
 3. Configure and verify code-review-graph.
 4. Run the Nx AI configuration audit.
 5. Apply Nx Codex integration on a review branch and reconcile generated guidance with existing rules.
-6. Create and test omni-roadmap-operator.
-7. Create and test omni-vault-sync.
-8. Install security-threat-model before deployment exposure expands.
-9. Add Playwright and Sentry only when their product phases and runtime dependencies exist.
+6. Verify manage-plans against the current registry.
+7. Install security-threat-model before deployment exposure expands.
+8. Add Playwright and Sentry only when their product phases and runtime dependencies exist.
 
 ## Acceptance Criteria
 
@@ -461,7 +432,6 @@ The tooling rollout is complete when:
 - a shared-contract test change produces an impact report and appropriate affected checks;
 - Codex can inspect draft-PR CI and report failures with branch and commit identity;
 - the roadmap operator selects only eligible work and always leaves a draft PR;
-- the vault-sync skill detects a deliberately introduced roadmap mismatch;
 - no duplicate GitHub integration or broad infrastructure write surface is introduced;
 - no credentials are committed;
 - installation and rollback instructions are documented.
@@ -481,8 +451,8 @@ The tooling rollout is complete when:
 ## References
 
 - [Agent and Development Rules](../../AGENTS.md)
-- [Roadmap Automation Rules](../plans/roadmap/automation-rules.md)
-- [Roadmap](../plans/roadmap/README.md)
+- [Roadmap Automation Rules](../governance/automation-rules.md)
+- [Roadmap](../ROADMAP.md)
 - [Draft PR #9](https://github.com/tanlocit9/omni/pull/9)
 - [OpenAI Codex skills](https://developers.openai.com/codex/skills)
 - [OpenAI Codex MCP](https://developers.openai.com/codex/mcp)

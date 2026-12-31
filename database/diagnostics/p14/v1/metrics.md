@@ -1,6 +1,6 @@
 # Scheduler observation dictionary v1
 
-This is P14-I5's semantic handoff for I6 and [Plan 029](../../../../docs/plans/029-operator-trust-console.md),
+This is P14-I5's semantic handoff for I6 and [Plan 029](../../../../docs/plans/OPS-operator-trust/README.md),
 not a new endpoint, exporter, metrics table or accepted UI contract. PostgreSQL
 and the existing guard remain authoritative. Unknown/unavailable observations are
 null with a reason, never numeric zero or a fabricated processing state.

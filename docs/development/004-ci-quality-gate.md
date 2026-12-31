@@ -9,6 +9,14 @@ does not trigger it. Manual dispatch requires a previous full commit SHA and sel
 all stacks. New pushes cancel older runs for the same PR/ref. Runner jobs have
 explicit timeouts, including the job inside the reusable Python workflow.
 
+## Roadmap and documentation checks
+
+The affected job runs `omni:roadmap-test --configuration=coverage`,
+`omni:roadmap-check` and `omni:docs-links-check` before project selection.
+These checks exercise registry generation and validation, reject stale output or dropped IDs relative to the immutable CI base and check
+local Markdown paths and anchors. Use `nx run omni:roadmap` to
+regenerate after changing an owning plan.
+
 ## Python runner compatibility - 2026-11-14
 
 `affected`, `contracts` and the reusable Python verification job pin
@@ -139,10 +147,10 @@ the root Prettier lint command. See [formatting scope](001-where-to-change.md#fo
 The graph currently does not index workflow/configuration files; its empty radius
 is not evidence of isolation. Reconciliation uses the canonical
 [system boundaries](../architecture/001-system-overview.md),
-[ownership](001-where-to-change.md), [Kafka contracts](../data/001-kafka-contracts.md),
-[data lake](../data/002-data-lake.md), [database](../data/003-database.md),
-[job execution](../flows/001-job-execution.md) and
-[deployment boundary](../deployment/002-cloudflare-low-cost-deployment.md).
+[ownership](001-where-to-change.md), [Kafka contracts](../contracts/001-kafka-contracts.md),
+[data lake](../contracts/002-data-lake.md), [database](../contracts/003-database.md),
+[job execution](../architecture/flows/001-job-execution.md) and
+[deployment boundary](../operations/002-cloudflare-low-cost-deployment.md).
 
 - Any backend application change (`apps/core`, `apps/analyzer`, `apps/ingestor`,
   `apps/query-service`) selects all stacks. Active JSON payloads and HTTP/storage

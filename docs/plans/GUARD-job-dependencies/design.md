@@ -235,8 +235,8 @@ Implementation must update:
 AGENTS.md
 CLAUDE.md when agent-specific scheduler/tool instructions change
 .roo/rules/
-docs/flows/001-job-execution.md
-docs/data/002-data-lake.md when manifest lineage semantics change
+docs/architecture/flows/001-job-execution.md
+docs/contracts/002-data-lake.md when manifest lineage semantics change
 ```
 
 Agent/rule guidance must explicitly state that:
@@ -1571,7 +1571,7 @@ Never assume cron gaps guarantee upstream completion. Use manifest-based depende
 
 ````
 
-#### 12.2 docs/flows/001-job-execution.md
+#### 12.2 docs/architecture/flows/001-job-execution.md
 
 Update flow diagram to include dependency guard:
 
@@ -1652,7 +1652,7 @@ Blocked jobs do NOT create FAILED execution history entries.
 ### Week 5: Documentation & Migration
 
 - [ ] Day 1: Update job definition seeds with typed dependencies
-- [ ] Day 2: Update AGENTS.md + docs/flows/001-job-execution.md
+- [ ] Day 2: Update AGENTS.md + docs/architecture/flows/001-job-execution.md
 - [ ] Day 3: Create migration guide for existing jobs
 - [ ] Day 4: Enable ENFORCED mode for pilot jobs (SYNC_INDICATORS, SYNC_SIGNALS)
 - [ ] Day 5: Monitor production, gather metrics
@@ -1666,7 +1666,7 @@ Blocked jobs do NOT create FAILED execution history entries.
 - [ ] Blocked jobs use exponential backoff
 - [ ] Manifest cache reduces S3 reads by >80%
 - [ ] No performance regression in scheduler scan loop (<100ms overhead per claim)
-- [ ] Documentation updated in AGENTS.md, docs/flows/001-job-execution.md
+- [ ] Documentation updated in AGENTS.md, docs/architecture/flows/001-job-execution.md
 - [ ] At least 2 pilot jobs running in ENFORCED mode successfully
 
 ## Risk Mitigation

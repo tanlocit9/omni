@@ -294,8 +294,8 @@ visibility before adding manual retry or replay.
 
 Implementation must review and update:
 
-- docs/flows/001-job-execution.md;
-- docs/data/003-database.md;
+- docs/architecture/flows/001-job-execution.md;
+- docs/contracts/003-database.md;
 - docs/development/001-where-to-change.md;
 - apps/core/README.md;
 - docs/README.md and docs/INDEX.md.

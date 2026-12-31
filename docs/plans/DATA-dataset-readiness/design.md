@@ -243,8 +243,8 @@ Implementation must review/update:
 AGENTS.md
 CLAUDE.md when storage/tool workflow guidance changes
 .roo/rules/
-docs/data/002-data-lake.md
-docs/flows/001-job-execution.md
+docs/contracts/002-data-lake.md
+docs/architecture/flows/001-job-execution.md
 ```
 
 Guidance must describe READY-last semantics, centralized S3/R2 metadata, `dataVersion` lineage and the rule against scanning Parquet merely to test readiness.
@@ -1246,7 +1246,7 @@ When modifying dataset write operations:
 8. Test dataVersion determinism in unit tests
 ```
 
-### docs/data/002-data-lake.md
+### docs/contracts/002-data-lake.md
 
 Add section documenting manifest structure, READY-last semantics, and dataVersion lineage.
 

@@ -466,10 +466,10 @@ CLAUDE.md
 README.md
 docs/README.md
 docs/INDEX.md
-docs/data/001-kafka-contracts.md
+docs/contracts/001-kafka-contracts.md
 docs/development/001-where-to-change.md
-docs/plans/002-cross-service-protobuf-contracts.md
-docs/plans/016-shared-api-contract-and-unified-openapi.md
+docs/plans/PROTO-cross-service-contracts/README.md
+docs/plans/API-shared-openapi/README.md
 libs/contracts/README.md
 ```
 

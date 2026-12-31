@@ -80,7 +80,7 @@ The numbered roadmap begins by hardening this baseline rather than rebuilding it
 3. Group C makes deployment and operator-facing capabilities portable and safe.
 4. Group D increases data frequency from EOD toward intraday and realtime processing.
 
-Capabilities visible today may include work delivered after Phase 0. For current completion and verification status, use the phase files and [`implementation-increments.md`](../plans/registry.md); use the root [`ReleaseNotes.md`](../../ReleaseNotes.md) only for historical delivery evidence.
+Capabilities visible today may include work delivered after Phase 0. For current completion and verification status, use the [owning plans](../plans/README.md) and [generated registry](../plans/registry.md). See [ReleaseNotes.md](../../ReleaseNotes.md) for shipped outcomes and its historical archive links.
 
 ## Canonical Detail
 

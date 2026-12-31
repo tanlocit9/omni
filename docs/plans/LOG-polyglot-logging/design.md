@@ -641,14 +641,14 @@ MVP implementation must review and update where applicable:
 docs/INDEX.md
 docs/README.md
 docs/architecture/001-system-overview.md
-docs/data/001-kafka-contracts.md
-docs/data/002-data-lake.md
-docs/data/003-database.md
-docs/deployment/ and applicable Compose documentation
-docs/flows/001-job-execution.md
-docs/flows/002-stock-sync.md
-docs/flows/003-indicator-signal.md
-docs/flows/005-intraday-eod.md
+docs/contracts/001-kafka-contracts.md
+docs/contracts/002-data-lake.md
+docs/contracts/003-database.md
+docs/operations/ and applicable Compose documentation
+docs/architecture/flows/001-job-execution.md
+docs/architecture/flows/002-stock-sync.md
+docs/architecture/flows/003-indicator-signal.md
+docs/architecture/flows/005-intraday-eod.md
 docs/development/001-where-to-change.md
 apps/core, Analyzer, Ingestor, Query Service, Console, and py-common READMEs
 AGENTS.md

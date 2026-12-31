@@ -209,7 +209,7 @@ Blast radius: Analyzer owns combiner/version/persistence; Platform owns schedule
 
 ## Repository Guidance Updates
 
-Review docs/flows/003-indicator-signal.md, docs/data/002-data-lake.md, docs/README.md, docs/INDEX.md and affected service READMEs at implementation. Review AGENTS.md/CLAUDE.md/.roo/rules for changed workflow; no new agent/tool requirement from this documentation inventory.
+Review docs/architecture/flows/003-indicator-signal.md, docs/contracts/002-data-lake.md, docs/README.md, docs/INDEX.md and affected service READMEs at implementation. Review AGENTS.md/CLAUDE.md/.roo/rules for changed workflow; no new agent/tool requirement from this documentation inventory.
 
 ## Verification
 

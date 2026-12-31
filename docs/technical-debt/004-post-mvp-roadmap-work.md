@@ -10,7 +10,7 @@
 | Static evidence | Design backlog remains; source presence and historical evidence are not current scheduling authority. |
 | Activation      | Approved deployment, repeated setup friction, or concrete user demand; promote one bounded slice.     |
 
-Refs: [docs/plans/028-reusable-date-range-backfill.md](../plans/BFL-backfill-ux/README.md), [docs/plans/025-polycheck-adoption.md](../plans/POLY-polycheck/README.md).
+Refs: [Reusable Backfill UX (BFL)](../plans/BFL-backfill-ux/README.md), [Polycheck evaluation (POLY)](../plans/POLY-polycheck/README.md).
 
 Priority and review status: [technical-debt index](README.md). [Mermaid priority source](priority-order.md). This review adds no runtime verification or completion claim; preserved material below is historical unless reconciled here.
 

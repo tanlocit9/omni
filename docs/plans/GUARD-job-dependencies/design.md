@@ -10,7 +10,7 @@ The old snippets remain historical design, not an active retry authority.
 Outbox WAITING/BLOCKED handling and legacy dispatch remain supported. See
 [TD-013](../../technical-debt/013-legacy-dependency-guard-residue.md).
 
-Status: Core guard implemented. P4-I1 and P4-I2 are `completed`; P4-I3 is `superseded`. Under [Plan 030](../DAG-dispatch-and-listings/README.md), P14-I3 owns JobRun preparation and P14-I4 owns final planner-integrated dispatcher delivery and safety proof. P4-I3 source/design remains documented by [Plan 023](../../archive/plans/OBX-dependency-outbox/README.md), while unclosed evidence is retained in [TD-014](../../technical-debt/014-dependency-aware-dispatch-verification-residue.md). Canonical status is owned by the [increment registry](../registry.md).
+The core guard establishes readiness and dependency policy. [DAG](../DAG-dispatch-and-listings/README.md) owns JobRun preparation and planner-integrated dispatch. [TD-014](../../technical-debt/014-dependency-aware-dispatch-verification-residue.md) retains former P4-I3 evidence. See the [owning increments](increments.md) for current status.
 
 ## Goal
 

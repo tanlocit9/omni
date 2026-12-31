@@ -4,7 +4,7 @@ See the [plan summary](README.md) for the current boundary and the [generated re
 
 [Registered increments](increments.md)
 
-Status: Foundation implemented. P2-I1 is `completed`; the planned generated-adapter and pilot migration increments P2-I2/P2-I3 are `superseded`. Existing Proto3 schemas and Buf project infrastructure remain valid, but this document does not claim that active Kafka traffic has migrated to generated Protobuf types. Canonical status is owned by the [increment registry](../registry.md).
+Proto3 schemas and Buf provide the shared contract foundation. A topic-level check must confirm the active serialization in each producer and consumer. Follow the [owning increment table](increments.md) for the separate adapter and pilot migration decisions.
 
 ## Goal
 

@@ -1998,7 +1998,12 @@ writer contracts, relevant links and introduced claims. Graph tools are unavaila
 no graph impact/change-detection PASS, executable test/lint/build/format,
 numeric coverage, CI, deployment or increment completion is claimed by this audit.
 
-Status: Owner-approved active epic in Milestone 1. The [increment registry](../registry.md) owns status/dependencies/readiness. I1–I5 are completed on local source-bound evidence; I6 is superseded into I5; I7 is locally completed; I8 and I9 are locally completed with source-bound acceptance, coverage and rollback evidence; I10 is in_progress. Preparation remains disabled; no retained rollout or deployment is claimed.
+Historical delivery checkpoint before the November 24 P14-I10 closure.
+I1?I5 and I7?I9 had recorded local evidence. I6 was consolidated into I5.
+I10 was still in progress at this checkpoint. See the [owning increment
+table](increments.md) for current status and the dated closure above for
+the approved PostgreSQL-only session scope. Preparation was disabled in
+this checkpoint.
 
 Owner decisions recorded: 2026-10-08; scope clarified on 2026-10-13.
 

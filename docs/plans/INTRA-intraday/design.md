@@ -4,7 +4,7 @@ See the [plan summary](README.md) for the current boundary and the [generated re
 
 [Registered increments](increments.md) · [Intraday Confirmation for Confirmed Trend — Implementation Plan](references/intraday-confirmed-rules.md)
 
-Status: **`verification_pending`** in the [increment registry](../registry.md). Merged source and focused local evidence are documented below. Full acceptance still needs provider, coverage and CI evidence.
+The [owning increment table](increments.md) records current status. The merged source and scoped local checks below leave provider, coverage and CI acceptance gates open.
 
 ## Goal
 

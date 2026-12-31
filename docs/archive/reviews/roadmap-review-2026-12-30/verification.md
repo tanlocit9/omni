@@ -36,9 +36,13 @@ The migration base is local merge `25eddf4` (main `d0c7e4c`, PR #50
   `nx run omni:roadmap-check` and `nx run omni:docs-links-check`. The tests
   reject cycles, duplicate numeric identities, unknown dependencies, malformed
   status and stale output.
-- **Finalize a fixture.** The existing check-result tests exercise incomplete
-  versus passing gates and owner-attestation restrictions in temporary
-  directories. No live increment attestation is part of this migration.
+- **Finalize a fixture.** An isolated MSI-44 proposal runs through `INCOMPLETE`
+  and `PASS` in the real result recorder. Registry output stays identical and
+  continues to exclude MSI-44. The fixture does not create real replay evidence
+  or an owner attestation. Separate recorder tests enforce owner review.
+- **Preserve an increment.** A Git-backed fixture deletes an unreferenced ID,
+  regenerates successfully and then fails CI's retention check. Additions and
+  superseding an existing row preserve history and pass.
 
 Run the local [skill audit](skill-review.md) and the [source review](source-review.md)
 alongside the recorded check results. The hosted check status is tracked

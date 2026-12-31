@@ -4,7 +4,7 @@ See the [plan summary](README.md) for the current boundary and the [generated re
 
 [Registered increments](increments.md) · [Telegram Notification Format Modernization Implementation Plan](references/telegram-notification-format-modernization.md) · [Confirmed Trend Equals MVP Implementation Plan](references/confirmed-trend-equals-mvp.md) · [Notification Outbox and Durable Delivery Plan](references/notification-outbox.md)
 
-Status: Implemented source capability. Platform has explicit `OPERATIONS` and `SIGNALS` channels and resolves separate configured destinations through the shared Telegram notification path. This supporting plan does not independently promote P8 roadmap increments; P8-I1/P8-I2/P8-I5 remain `verification_pending` in the [canonical registry](../registry.md) until their remaining evidence gates close.
+Platform exposes OPERATIONS and SIGNALS routing with separate configured destinations. See the [owning increment table](increments.md) for current delivery status and the evidence below for the supported scope.
 
 ## Goal
 

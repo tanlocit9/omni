@@ -4,10 +4,7 @@ See the [plan summary](README.md) for the current boundary and the [generated re
 
 [Registered increments](increments.md)
 
-Status: **P15-I1 in progress, P15-I2 pending, P15-I3 verification pending**. The
-[increment registry](../registry.md#increment-registry)
-owns their status and dependencies. Horizontal scale is deferred under
-[TD-011](../../technical-debt/011-deferred-observability-capacity-and-realtime.md#indicator-horizontal-scale).
+The [owning increment table](increments.md) records P15-I1, P15-I2 and P15-I3 status and dependencies. Horizontal scale remains deferred under [TD-011](../../technical-debt/011-deferred-observability-capacity-and-realtime.md#indicator-horizontal-scale).
 
 ## Goal
 

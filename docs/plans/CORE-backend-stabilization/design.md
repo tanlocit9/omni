@@ -4,7 +4,7 @@ See the [plan summary](README.md) for the current boundary and the [generated re
 
 [Registered increments](increments.md)
 
-Status: Mixed implementation state. P0-I1, P0-I2, P1-I0, P1-I1, P1-I2, and P1-I4 are `completed`; P1-I3 has source and recorded CI evidence but remains `verification_pending` because increment-specific completion evidence is unresolved. Canonical status and evidence are owned by the [increment registry](../registry.md) and [Phase 1 roadmap](README.md).
+The historical scope covers scheduler claims, workspace verification and work identity. Read the [owning increment table](increments.md) for delivery status and P1-I3 verification boundaries.
 
 ## Goal
 

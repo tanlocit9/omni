@@ -1,25 +1,13 @@
 # Increment Template
 
 Use a stable delivery ID from the [plan standard](../001-implementation-plan-standard.md#delivery-identifiers-and-historical-plans).
-Preserve the existing ID when continuing an increment. If this increment
-replaces approved work, record the predecessor, scope and reason in the
-canonical registry.
+Preserve the existing ID when continuing work. Record the predecessor, scope
+and reason in the owning plan when superseding an increment. Preserve the
+predecessor's row and set its status to `superseded`.
 
-## Metadata
-
-| Field                   | Value      |
-| ----------------------- | ---------- |
-| id                      |            |
-| title                   |            |
-| status                  | pending    |
-| priority                | medium     |
-| depends_on              | []         |
-| blocks                  | []         |
-| owned_modules           | []         |
-| execution_mode          | autonomous |
-| requires_owner_decision | false      |
-| pr                      | null       |
-| last_verified_commit    | null       |
+This template captures acceptance and evidence. Keep scheduling fields in the
+owning plan's [10-column increment table](../automation-rules.md#increment-lifecycle-metadata).
+Regenerate the shared view after changing that table.
 
 ## Goal
 

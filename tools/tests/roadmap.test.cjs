@@ -358,42 +358,54 @@ test('checks committed IDs after regeneration and allows additions or supersessi
   assert.match(deletion.stderr, /MSI-51/);
 });
 
-test('first cutover retains IDs from the historical table and requires a usable archive', (t) => {
+test('cutover reads the pre-migration Git blob and rejects deletion even if the archive changes', (t) => {
   const repo = fixture(t);
   const command = roadmapCommand(repo);
-  const base = commitBaseline(repo.root);
+  const legacyPath = 'docs/plans/roadmap/implementation-increments.md';
   const archive = 'docs/archive/reviews/legacy-increment-registry.md';
+  const emptyBase = commitBaseline(repo.root);
   repo.setIncrements(
     [incrementHeader, record('P1-I0'), record('MSI-52')].join('\n')
   );
   assertExit(command(), 0);
+  repo.write(archive, '# Historical registry in the proposed change\n');
   assert.throws(
-    () => run(repo.root, true, base),
-    /Cannot read registry baseline.*legacy-increment-registry\.md/
+    () => run(repo.root, true, emptyBase),
+    /Cannot read registry baseline.*implementation-increments\.md/
   );
-  repo.write(archive, '# Historical registry\n\nThe table is missing.\n');
+
+  repo.write(legacyPath, '# Historical registry\n\nThe table is missing.\n');
+  fs.unlinkSync(repo.output);
+  const malformedBase = commitBaseline(repo.root);
+  assertExit(command(), 0);
   assert.throws(
-    () => run(repo.root, true, base),
+    () => run(repo.root, true, malformedBase),
     /expected one nonempty registry table/
   );
 
-  const historicalTable = [
+  const header = [
     '| id | title | status | priority | depends_on | blocks | owned_modules | execution_mode | requires_owner_decision | pr | last_verified_commit |',
     '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
-    '| P1-I0 | Fixture | completed | high | [] | [] | [docs] | autonomous | false | null | null |',
-  ].join('\n');
-  repo.write(archive, `# Historical registry\n\n${historicalTable}\n`);
+  ];
+  const archivedId =
+    '| P1-I0 | Fixture | completed | high | [] | [] | [docs] | autonomous | false | null | null |';
+  const retainedId =
+    '| MSI-52 | Example | pending | high | [] | [] | [docs] | autonomous | false | null | null |';
+  repo.write(legacyPath, [...header, archivedId, retainedId].join('\n'));
+  // The pre-cutover commit contains no generated registry.
+  fs.unlinkSync(repo.output);
+  const base = commitBaseline(repo.root);
+  fs.unlinkSync(path.join(repo.root, legacyPath));
+  assertExit(command(), 0);
   assertExit(command('--check', '--retain-from', base), 0);
 
   repo.setIncrements(`${incrementHeader}\n${record('MSI-52')}\n`);
+  repo.write(archive, [...header, retainedId].join('\n'));
   assertExit(command(), 0);
+  assertExit(command('--check'), 0);
   const deletion = command('--check', '--retain-from', base);
   assertExit(deletion, 1);
-  assert.match(deletion.stderr, /P1-I0/);
-  assert.throws(
-    () => run(repo.root, true, base),
-    /Dropped registered increments: P1-I0/
-  );
+  assert.match(deletion.stderr, /Dropped registered increments: P1-I0/);
 });
 
 test('retention check rejects a ref, the zero object ID and an unknown commit', (t) => {

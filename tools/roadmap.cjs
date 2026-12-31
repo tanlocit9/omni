@@ -4,7 +4,8 @@ const path = require('node:path');
 
 const catalogPath = 'docs/plans/README.md';
 const registryPath = 'docs/plans/registry.md';
-const cutoverSnapshotPath = 'docs/archive/reviews/legacy-increment-registry.md';
+const preCutoverRegistryPath =
+  'docs/plans/roadmap/implementation-increments.md';
 const catalogColumns = ['key', 'plan', 'owner', 'lifecycle'];
 const incrementColumns = [
   'id',
@@ -446,14 +447,17 @@ function checkRegistryRetention(root, baseline, current) {
   let source;
   try {
     git('cat-file', '-e', `${baseline}^{commit}`);
-    if (git('ls-tree', '--name-only', baseline, '--', registryPath).trim()) {
-      source = `${baseline}:${registryPath}`;
-      previous = git('show', source);
-    } else {
-      // The first rollout compares against the frozen pre-cutover table.
-      source = cutoverSnapshotPath;
-      previous = fs.readFileSync(path.join(root, cutoverSnapshotPath), 'utf8');
-    }
+    const baselinePath = git(
+      'ls-tree',
+      '--name-only',
+      baseline,
+      '--',
+      registryPath
+    ).trim()
+      ? registryPath
+      : preCutoverRegistryPath;
+    source = `${baseline}:${baselinePath}`;
+    previous = git('show', source);
   } catch (error) {
     throw new Error(
       `Cannot read registry baseline ${source ?? baseline}: ${error.message}`

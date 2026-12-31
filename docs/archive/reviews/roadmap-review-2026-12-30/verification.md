@@ -41,7 +41,9 @@ The migration base is local merge `25eddf4` (main `d0c7e4c`, PR #50
   continues to exclude MSI-44. The fixture does not create real replay evidence
   or an owner attestation. Separate recorder tests enforce owner review.
 - **Preserve an increment.** A Git-backed fixture deletes an unreferenced ID,
-  regenerates successfully and then fails CI's retention check. Additions and
+  regenerates successfully and then fails CI's retention check. The cutover
+  case also modifies the archive in the proposed change and confirms the
+  comparison still uses the pre-cutover Git blob. Additions and
   superseding an existing row preserve history and pass.
 
 Run the local [skill audit](skill-review.md) and the [source review](source-review.md)

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { review } from './review';
+import { review, savedWatches, watchForSession } from './review';
 const day = '2026-01-05';
 it('includes both boundaries and exports only closes', () => {
   const result = review(
@@ -7,7 +7,7 @@ it('includes both boundaries and exports only closes', () => {
       .map((x) => x + ' ' + day)
       .join('\n'),
     day,
-    day,
+    day
   );
   expect(result.rows.map((r) => r.state)).toEqual([
     'In range',
@@ -18,6 +18,10 @@ it('includes both boundaries and exports only closes', () => {
   expect(result.snapshot).toEqual({
     format: 'omni-close-v1',
     session: day,
+    currency: 'VND',
+    unit: 'per-share',
+    adjusted: false,
+    source: 'manual',
     prices: { AAA: 10, BBB: 12, CCC: 9, DDD: 13 },
   });
 });
@@ -32,4 +36,24 @@ it('rejects ambiguous or invalid batches', () => {
     expect(() => review(row + ' ' + day, day, day)).toThrow();
   expect(() => review('AAA 1 2 1 2025-01-01', day, day)).toThrow();
   expect(() => review('AAA 1 2 1 ' + day, day, '2025-01-01')).toThrow();
+});
+
+it('rejects missing CSV values, weekends and invalid dates', () => {
+  for (const d of ['2026-01-10', '2026-01-11', '2026-02-30'])
+    expect(() => review('ABC,10,11,10,' + d, d, d)).toThrow();
+  for (const line of ['ABC,10,11,,10,', 'ABC 10,11,,10,', 'ABC,10,11, ,'])
+    expect(() => review(line + day, day, day)).toThrow();
+});
+it('preserves units, flags suspicious quotes and reuses zones without yesterday’s price', () => {
+  const input = 'TNG, 19000,21000,20,' + day;
+  const r = review(input, day, day);
+  expect(r.rows[0].suspicious).toBe(true);
+  expect(r.snapshot.prices.TNG).toBe(20);
+  expect(savedWatches(JSON.stringify([{ session: day, input }]), day)).toEqual([
+    { session: day, input },
+  ]);
+  expect(watchForSession(input, day, '2026-01-06', day)).toBe(
+    'TNG,19000,21000,,2026-01-06'
+  );
+  expect(() => savedWatches('null', day)).toThrow();
 });

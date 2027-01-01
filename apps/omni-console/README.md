@@ -418,3 +418,27 @@ The search and status controls below the panel apply only to the attempts table.
 Shared attempts can recur across pages. Never sum the pages.
 Dispatch latency shows the number measured for the creation-to-publish interval.
 Missing timings and unavailable shares display as a dash. A measured zero displays as zero.
+
+## Entry review
+
+Open Market → Entry Intelligence at `/entry`. Paste one row per symbol, for
+example `TNG,19000,21000,20000,2026-01-05`. Use raw VND per share, a weekday
+in Vietnam and five CSV or five whitespace fields. Confirm holidays and
+corporate actions with the exchange. The gap is relative to the nearest edge
+and zero inside. Very small prices or large deviations need confirmation.
+
+Save up to 30 sessions in browser storage. Restore reopens manual input.
+Reuse zones clears the close. Research notes are optional, local and separate
+from the download. Ratios use user-supplied figures and a dated filing.
+
+Optional Fill closes uses the configured Query Service only on request.
+Confirm the raw source unit and supply the session and zones, for example
+`TNG,19000,21000,,2026-01-05`. The catalog must expose a unique READY eod
+partition by code with date and close columns. The reader pins each version,
+checks the result and fails the whole batch on missing or ambiguous data.
+The limits are 30 symbols, 10,000 catalog entries and 60 seconds. This does
+not schedule ingestion or activate a market structure pipeline.
+
+Download exports `omni-close-v1` with session, prices and additive currency
+(VND), unit (per-share), adjusted (false) and source (manual or omni-query).
+Personal Hub imports the file locally. No portfolio or research notes are sent.

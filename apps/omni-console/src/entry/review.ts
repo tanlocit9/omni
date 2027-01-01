@@ -1,48 +1,72 @@
-export function review(input: string, session: string, today: string) {
+export type Source = 'manual' | 'omni-query';
+
+export function sessionDate(session: string, today: string) {
+  const date = new Date(session);
   if (
     !/^\d{4}-\d{2}-\d{2}$/.test(session) ||
-    !Number.isFinite(Date.parse(session)) ||
-    new Date(session).toISOString().slice(0, 10) !== session ||
-    session > today
+    !Number.isFinite(date.getTime()) ||
+    date.toISOString().slice(0, 10) !== session ||
+    session > today ||
+    [0, 6].includes(date.getUTCDay())
   )
-    throw Error('Choose a valid session through today.');
+    throw Error(
+      'Choose a weekday through today. Check exchange holidays separately.'
+    );
+  return session;
+}
+
+export function review(
+  input: string,
+  session: string,
+  today: string,
+  source: Source = 'manual'
+) {
+  sessionDate(session, today);
   const seen = new Set<string>();
   const rows = input
     .trim()
     .split(/\r?\n/)
     .map((line, index) => {
-      const [raw, low, high, close, date, ...extra] = line
-        .trim()
-        .split(/[\s,]+/);
+      const cells = line.includes(',')
+        ? line.split(',').map((x) => x.trim())
+        : line.trim().split(/\s+/);
+      const [raw, low, high, close, date] = cells;
       const symbol = raw.toUpperCase();
-      const numbers = [low, high, close].map(Number);
+      const [floor, ceiling, price] = [low, high, close].map(Number);
       if (
+        cells.length !== 5 ||
         !/^[A-Z][A-Z0-9]{2,9}$/.test(symbol) ||
         seen.has(symbol) ||
         date !== session ||
-        extra.length ||
         ![low, high, close].every((v) => /^\d+$/.test(v)) ||
-        numbers.some((v) => !Number.isSafeInteger(v) || v <= 0) ||
-        numbers[0] > numbers[1]
+        ![floor, ceiling, price].every(
+          (v) => Number.isSafeInteger(v) && v > 0
+        ) ||
+        floor > ceiling
       )
         throw Error(
           'Check row ' +
             (index + 1) +
-            ' for symbol, duplicate, bounds, close or session.',
+            ' for five fields, symbol, duplicate, bounds, close or session.'
         );
       seen.add(symbol);
-      const [floor, ceiling, price] = numbers;
+      const edge = Math.min(ceiling, Math.max(floor, price));
       return {
         symbol,
         floor,
         ceiling,
         price,
+        gap: (price / edge - 1) * 100,
+        suspicious:
+          Math.min(price, floor) < 1000 ||
+          price < floor / 5 ||
+          price > ceiling * 5,
         state:
           price < floor
             ? 'Below range'
             : price > ceiling
-              ? 'Above range'
-              : 'In range',
+            ? 'Above range'
+            : 'In range',
       };
     });
   return {
@@ -50,7 +74,34 @@ export function review(input: string, session: string, today: string) {
     snapshot: {
       format: 'omni-close-v1',
       session,
+      currency: 'VND',
+      unit: 'per-share',
+      adjusted: false,
+      source,
       prices: Object.fromEntries(rows.map((r) => [r.symbol, r.price])),
     },
   };
+}
+
+export type Watch = { session: string; input: string };
+export function savedWatches(raw: string | null, today: string): Watch[] {
+  const entries: unknown = JSON.parse(raw ?? '[]');
+  if (!Array.isArray(entries)) throw Error('Invalid watchlist history.');
+  return entries.slice(0, 30).map(({ session, input }) => {
+    review(input, session, today);
+    return { session, input };
+  });
+}
+
+export function watchForSession(
+  input: string,
+  day: string,
+  requested: string,
+  today: string
+) {
+  return review(input, day, today)
+    .rows.map(({ symbol, floor, ceiling }) =>
+      [symbol, floor, ceiling, '', requested].join(',')
+    )
+    .join('\n');
 }

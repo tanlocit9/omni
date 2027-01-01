@@ -59,7 +59,9 @@ export function EntryReview() {
             }}
           />
         </label>
-        <button type="submit">Review watchlist</button>
+        <button className="primary" type="submit">
+          Review watchlist
+        </button>
       </form>
       {error && <p role="alert">{error}</p>}
       {result && (
@@ -80,14 +82,16 @@ export function EntryReview() {
             <tbody>
               {result.rows.map((r) => (
                 <tr key={r.symbol}>
-                  <td>{r.symbol}</td>
-                  <td>
+                  <td data-label="Symbol">{r.symbol}</td>
+                  <td data-label="Zone (VND)">
                     {r.floor.toLocaleString('en-US')} –{' '}
                     {r.ceiling.toLocaleString('en-US')}
                   </td>
-                  <td>{r.price.toLocaleString('en-US')}</td>
-                  <td>
-                    <strong>{r.state}</strong>
+                  <td data-label="Close">{r.price.toLocaleString('en-US')}</td>
+                  <td data-label="Status">
+                    <strong data-active={r.state === 'In range'}>
+                      {r.state}
+                    </strong>
                   </td>
                 </tr>
               ))}
@@ -100,7 +104,7 @@ export function EntryReview() {
               encodeURIComponent(JSON.stringify(result.snapshot))
             }
           >
-            Download closing prices for Personal Hub
+            Download prices for Personal Hub (.json)
           </a>
         </>
       )}

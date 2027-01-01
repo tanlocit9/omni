@@ -15,7 +15,10 @@ import { DashboardPage } from './dashboard/DashboardPage';
 import { ListingSyncView } from './operations/ListingSyncView';
 import { WorkOperations, type WorkView } from './operations/WorkOperations';
 
+import { EntryReview } from './entry/EntryReview';
+
 type View =
+  | 'entry'
   | 'explorer'
   | 'sql'
   | 'jobs'
@@ -78,6 +81,7 @@ const navigationGroups: {
     label: 'Market',
     items: [
       { id: 'dashboard', label: 'Market Review' },
+      { id: 'entry', label: 'Entry Intelligence' },
       ...(enableSectorDemo
         ? [{ id: 'sector-scanner' as const, label: 'Sector Scanner' }]
         : []),
@@ -388,6 +392,7 @@ export function App() {
             }
           />
         )}
+        {view === 'entry' && <EntryReview />}
         {view === 'dashboard' && <DashboardPage />}
         {SectorScannerPage && view === 'sector-scanner' && (
           <Suspense

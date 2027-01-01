@@ -1,0 +1,33 @@
+.entry-review {
+  padding: 1.5rem;
+  max-width: 56rem;
+  overflow: auto;
+  line-height: 1.6;
+}
+.entry-review label,
+.entry-review textarea,
+.entry-review a {
+  display: block;
+  margin: 1rem 0;
+}
+.entry-review textarea {
+  width: 100%;
+  font-family: monospace;
+}
+.entry-review :is(input, textarea, button, td, th) {
+  border: 1px solid #8397ad;
+  padding: 0.55rem;
+  border-radius: 4px;
+}
+.entry-review table {
+  width: 100%;
+  text-align: left;
+}
+.entry-review button {
+  cursor: pointer;
+  background: #1656a3;
+  color: white;
+}
+.entry-review a {
+  text-decoration: underline;
+}

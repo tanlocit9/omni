@@ -427,7 +427,7 @@ in Vietnam and five CSV or five whitespace fields. Confirm holidays and
 corporate actions with the exchange. The gap is relative to the nearest edge
 and zero inside. Very small prices or large deviations need confirmation.
 
-Save up to 30 sessions in browser storage. Restore reopens manual input.
+Save up to 30 sessions in browser storage. Restore retains the original source.
 Reuse zones clears the close. Research notes are optional, local and separate
 from the download. Ratios use user-supplied figures and a dated filing.
 
@@ -442,3 +442,7 @@ not schedule ingestion or activate a market structure pipeline.
 Download exports `omni-close-v1` with session, prices and additive currency
 (VND), unit (per-share), adjusted (false) and source (manual or omni-query).
 Personal Hub imports the file locally. No portfolio or research notes are sent.
+
+Query downloads retain per-symbol dataVersions, sourceUnit and fetchedAt in UTC.
+Editing input or reusing zones clears that evidence. Older saved rows open as manual.
+The timeout aborts HTTP reads and requests cancellation for a known query ID.

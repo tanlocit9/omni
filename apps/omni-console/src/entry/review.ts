@@ -1,4 +1,8 @@
-export type Source = 'manual' | 'omni-query';
+export type Evidence = {
+  dataVersions: Record<string, string>;
+  sourceUnit: string;
+  fetchedAt: string;
+};
 
 export function sessionDate(session: string, today: string) {
   const date = new Date(session);
@@ -19,7 +23,7 @@ export function review(
   input: string,
   session: string,
   today: string,
-  source: Source = 'manual'
+  evidence?: Evidence
 ) {
   sessionDate(session, today);
   const seen = new Set<string>();
@@ -77,18 +81,38 @@ export function review(
       currency: 'VND',
       unit: 'per-share',
       adjusted: false,
-      source,
+      source: evidence ? 'omni-query' : 'manual',
+      ...evidence,
       prices: Object.fromEntries(rows.map((r) => [r.symbol, r.price])),
     },
   };
 }
 
-export type Watch = { session: string; input: string };
+export type Watch = { session: string; input: string; evidence?: Evidence };
 export function savedWatches(raw: string | null, today: string): Watch[] {
   const entries: unknown = JSON.parse(raw ?? '[]');
   if (!Array.isArray(entries)) throw Error('Invalid watchlist history.');
-  return entries.slice(0, 30).map(({ session, input }) => {
-    review(input, session, today);
+  return entries.slice(0, 30).map(({ session, input, evidence }) => {
+    const { rows } = review(input, session, today);
+    if (evidence) {
+      const { dataVersions, sourceUnit, fetchedAt } = evidence;
+      if (
+        !['VND', 'thousand-VND'].includes(sourceUnit) ||
+        !Number.isFinite(Date.parse(fetchedAt)) ||
+        !dataVersions ||
+        Object.keys(dataVersions).length !== rows.length ||
+        rows.some(
+          ({ symbol }) =>
+            typeof dataVersions[symbol] !== 'string' || !dataVersions[symbol]
+        )
+      )
+        throw Error('Invalid price evidence.');
+      return {
+        session,
+        input,
+        evidence: { dataVersions, sourceUnit, fetchedAt },
+      };
+    }
     return { session, input };
   });
 }

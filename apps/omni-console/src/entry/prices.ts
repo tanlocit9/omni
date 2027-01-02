@@ -1,6 +1,7 @@
 import {
   getDatasetPartitionPage,
   submitQuery,
+  cancelQuery,
   waitForQuery,
   getJsonResult,
   type DatasetManifest,
@@ -86,22 +87,44 @@ export async function fillCloses(
           dataVersion: item.dataVersion,
         },
       ],
-      2
+      2,
+      signal
     );
-    const status = await waitForQuery(id, signal);
-    if (status.state !== 'SUCCEEDED' || status.truncated)
-      throw Error('EOD lookup failed for ' + row.symbol);
-    const result = await getJsonResult(id);
-    if (
-      result.truncated ||
-      result.rows.length !== 1 ||
-      !Object.values(result.dataVersions).includes(item.dataVersion)
-    )
-      throw Error('Missing, duplicate or unverified close for ' + row.symbol);
-    const close = toVnd(result.rows[0].close, scale);
-    lines.push([row.symbol, row.floor, row.ceiling, close, session].join(','));
-    versions[row.symbol] = item.dataVersion;
+    const cancel = () => {
+      void cancelQuery(id).catch(() => undefined);
+    };
+    if (signal.aborted) {
+      cancel();
+      signal.throwIfAborted();
+    }
+    signal.addEventListener('abort', cancel, { once: true });
+    try {
+      const status = await waitForQuery(id, signal);
+      if (status.state !== 'SUCCEEDED' || status.truncated)
+        throw Error('EOD lookup failed for ' + row.symbol);
+      const result = await getJsonResult(id, signal);
+      if (
+        result.truncated ||
+        result.rows.length !== 1 ||
+        result.dataVersions.eod !== item.dataVersion
+      )
+        throw Error('Missing, duplicate or unverified close for ' + row.symbol);
+      const close = toVnd(result.rows[0].close, scale);
+      lines.push(
+        [row.symbol, row.floor, row.ceiling, close, session].join(',')
+      );
+      versions[row.symbol] = item.dataVersion;
+    } finally {
+      signal.removeEventListener('abort', cancel);
+    }
   }
   signal.throwIfAborted();
-  return { input: lines.join('\n'), versions };
+  return {
+    input: lines.join('\n'),
+    evidence: {
+      dataVersions: versions,
+      sourceUnit: scale === 1 ? 'VND' : 'thousand-VND',
+      fetchedAt: new Date().toISOString(),
+    },
+  };
 }

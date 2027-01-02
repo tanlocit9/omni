@@ -1,5 +1,11 @@
 import { useState, useEffect, useRef } from 'react';
-import { review, savedWatches, watchForSession, type Watch } from './review';
+import {
+  review,
+  savedWatches,
+  watchForSession,
+  type Evidence,
+  type Watch,
+} from './review';
 import { Research } from './Research';
 import { fillCloses } from './prices';
 const historyKey = 'omni.entry.watches.v1';
@@ -21,7 +27,8 @@ export function EntryReview() {
     }
   });
   const [unit, choose] = useState('');
-  const [versions, setVersions] = useState<Record<string, string>>();
+  const [evidence, setEvidence] = useState<Evidence>();
+  const versions = evidence?.dataVersions;
   const [confirmed, confirmUnit] = useState(false);
   const [busy, setBusy] = useState(false);
   const active = useRef<AbortController | null>(null);
@@ -44,7 +51,7 @@ export function EntryReview() {
       return;
     persist(
       [
-        { session, input },
+        { session, input, evidence },
         ...watches.filter((w) => w.session !== session),
       ].slice(0, 30)
     );
@@ -65,8 +72,8 @@ export function EntryReview() {
         controller.signal
       );
       setInput(fetched.input);
-      setVersions(fetched.versions);
-      setResult(review(fetched.input, session, today, 'omni-query'));
+      setEvidence(fetched.evidence);
+      setResult(review(fetched.input, session, today, fetched.evidence));
     } catch {
       setError(
         'No verified batch returned. Check the EOD catalog, units, session and five input fields. Previous input retained.'
@@ -79,7 +86,7 @@ export function EntryReview() {
   const flagged =
     result?.rows.filter((r) => r.suspicious).map((r) => r.symbol) ?? [];
   function clear() {
-    setVersions(undefined);
+    setEvidence(undefined);
     confirmUnit(false);
     setResult(undefined);
     setError('');
@@ -97,14 +104,7 @@ export function EntryReview() {
             e.preventDefault();
             try {
               confirmUnit(false);
-              setResult(
-                review(
-                  input,
-                  session,
-                  today,
-                  versions ? 'omni-query' : 'manual'
-                )
-              );
+              setResult(review(input, session, today, evidence));
               setError('');
             } catch (err) {
               setResult(undefined);
@@ -188,6 +188,7 @@ export function EntryReview() {
                       clear();
                       setSession(w.session);
                       setInput(w.input);
+                      setEvidence(w.evidence);
                     }}
                   >
                     Restore

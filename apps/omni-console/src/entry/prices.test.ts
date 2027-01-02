@@ -1,8 +1,15 @@
 import { expect, it, vi, beforeEach } from 'vitest';
 import { fillCloses, toVnd } from './prices';
-import { getDatasetPartitionPage, getJsonResult } from '../api';
+import {
+  cancelQuery,
+  getDatasetPartitionPage,
+  getJsonResult,
+  waitForQuery,
+  submitQuery,
+} from '../api';
 vi.mock('../api', () => ({
   getDatasetPartitionPage: vi.fn(),
+  cancelQuery: vi.fn(async () => ({})),
   submitQuery: vi.fn(async () => 'id'),
   waitForQuery: vi.fn(async () => ({ state: 'SUCCEEDED' })),
   getJsonResult: vi.fn(),
@@ -65,7 +72,8 @@ it('rejects incomplete, stale or duplicate query results', async () => {
     { truncated: true },
     { rows: [] },
     { rows: [...result.rows, ...result.rows] },
-    { dataVersions: { eod: 'v2' } },
+    { dataVersions: { eod: 'v2' } as Record<string, string> },
+    { dataVersions: { eod: 'v2', other: 'v1' } },
   ]) {
     vi.mocked(getJsonResult).mockResolvedValue({ ...result, ...changes });
     await expect(fetchPrices()).rejects.toThrow();
@@ -77,4 +85,20 @@ it('rejects incomplete, stale or duplicate query results', async () => {
     limit: 500,
   });
   await expect(fetchPrices()).rejects.toThrow();
+});
+
+it('aborts in-flight result reads and cancels the server job', async () => {
+  const controller = new AbortController();
+  vi.mocked(getJsonResult).mockImplementationOnce(async (_, signal) => {
+    controller.abort();
+    signal?.throwIfAborted();
+    return result;
+  });
+  await expect(
+    fillCloses('TNG,19000,21000,,' + day, day, day, 1000, controller.signal)
+  ).rejects.toMatchObject({ name: 'AbortError' });
+  expect(vi.mocked(submitQuery).mock.lastCall?.[3]).toBe(controller.signal);
+  expect(waitForQuery).toHaveBeenCalledWith('id', controller.signal);
+  expect(getJsonResult).toHaveBeenCalledWith('id', controller.signal);
+  expect(cancelQuery).toHaveBeenCalledWith('id');
 });

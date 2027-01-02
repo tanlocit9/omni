@@ -57,3 +57,29 @@ it('preserves units, flags suspicious quotes and reuses zones without yesterdayâ
   );
   expect(() => savedWatches('null', day)).toThrow();
 });
+
+it('keeps pinned versions on restore but not when reusing zones', () => {
+  const input = 'TNG,19000,21000,20000,' + day;
+  const evidence = {
+    dataVersions: { TNG: 'v1' },
+    sourceUnit: 'thousand-VND',
+    fetchedAt: day + 'T09:00:00Z',
+  };
+  const [saved] = savedWatches(
+    JSON.stringify([{ session: day, input, evidence }]),
+    day
+  );
+  expect(review(saved.input, day, day, saved.evidence).snapshot).toMatchObject({
+    source: 'omni-query',
+    ...evidence,
+  });
+  expect(review(input, day, day).snapshot).not.toHaveProperty('dataVersions');
+  expect(() =>
+    savedWatches(
+      JSON.stringify([
+        { session: day, input, evidence: { ...evidence, dataVersions: {} } },
+      ]),
+      day
+    )
+  ).toThrow();
+});

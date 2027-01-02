@@ -1,0 +1,162 @@
+.entry-review {
+  max-width: 64rem;
+  line-height: 1.55;
+  font-size: 14px;
+}
+.entry-review h2 {
+  margin: 0;
+  font-size: 22px;
+}
+.entry-review p {
+  color: var(--muted);
+}
+.entry-review form {
+  display: grid;
+  gap: 16px;
+  padding: clamp(12px, 2vw, 22px);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.entry-review :is(label, input, textarea) {
+  display: block;
+  min-width: 0;
+}
+.entry-review input,
+.entry-review textarea {
+  margin-top: 6px;
+}
+.entry-review input {
+  max-width: 15rem;
+}
+.entry-review textarea {
+  width: 100%;
+  background: var(--surface-inset);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 12px;
+  color: inherit;
+  font: 14px/1.6 monospace;
+  resize: vertical;
+}
+.entry-review textarea:focus-visible {
+  outline: 2px solid var(--accent);
+}
+.entry-review button {
+  justify-self: start;
+  min-height: 42px;
+}
+.entry-review [role='alert'] {
+  color: var(--danger);
+}
+.entry-review strong[data-active='true'],
+.entry-review a {
+  color: var(--accent);
+}
+.entry-review a {
+  display: inline-block;
+  padding-block: 12px;
+}
+.entry-review table {
+  background: var(--panel);
+}
+.entry-review td,
+.entry-review th {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@container (max-width:520px) {
+  .entry-review table {
+    padding: 0 12px;
+  }
+}
+
+.entry-review {
+  container-type: inline-size;
+}
+@container (max-width: 520px) {
+  .entry-review table,
+  .entry-review tbody,
+  .entry-review tr {
+    display: block;
+    width: 100%;
+  }
+  .entry-review thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .entry-review td {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    max-width: none;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: right;
+    padding: 8px 0;
+  }
+  .entry-review td::before {
+    content: attr(data-label);
+    color: var(--muted);
+    text-align: left;
+    flex-shrink: 0;
+  }
+  .entry-review tr + tr {
+    margin-top: 12px;
+  }
+  .entry-review td:first-child {
+    font-weight: 700;
+  }
+}
+
+.entry-review fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.entry-review details {
+  margin-block: 12px;
+  overflow-wrap: anywhere;
+}
+.entry-review summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.entry-review .entry-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-block: 10px;
+}
+.entry-review .entry-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 12px;
+}
+.entry-review .entry-fields input,
+.entry-review select {
+  width: 100%;
+  max-width: 100%;
+}
+.entry-review input[type='checkbox'] {
+  display: inline;
+  width: auto;
+  margin-inline-end: 6px;
+}
+.entry-warning {
+  padding: 12px;
+  border: 1px solid var(--danger);
+  border-radius: 8px;
+}
+.entry-notes {
+  padding: 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}

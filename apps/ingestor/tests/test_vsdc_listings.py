@@ -10,7 +10,7 @@ from aiokafka import TopicPartition
 from app.handlers import vsdc_listings
 
 
-@pytest.mark.asyncio
+@pytest.mark.anyio
 async def test_read_rows_uses_next_page(monkeypatch):
     monkeypatch.setattr(vsdc_listings.asyncio, "sleep", AsyncMock())
     pages = []
@@ -41,7 +41,7 @@ async def test_read_rows_uses_next_page(monkeypatch):
     assert rows == [str(n) for n in range(1, 12)]
 
 
-@pytest.mark.asyncio
+@pytest.mark.anyio
 async def test_failed_sync_retries_same_offset_before_committing(monkeypatch):
     monkeypatch.setattr(vsdc_listings.asyncio, "sleep", AsyncMock())
     request_id = uuid4()
@@ -73,7 +73,7 @@ async def test_failed_sync_retries_same_offset_before_committing(monkeypatch):
     consumer.commit.assert_awaited_once_with({partition: 8})
 
 
-@pytest.mark.asyncio
+@pytest.mark.anyio
 async def test_sync_keeps_transfer_evidence_separate_from_current_status(monkeypatch):
     isin = "VN00000SYNC1"
 
@@ -121,16 +121,14 @@ async def test_sync_keeps_transfer_evidence_separate_from_current_status(monkeyp
     }
 
 
-@pytest.mark.asyncio
+@pytest.mark.anyio
 async def test_repeated_page_fails_the_source_scan(monkeypatch):
     monkeypatch.setattr(vsdc_listings.asyncio, "sleep", AsyncMock())
 
     def respond(request):
         if request.method == "GET":
             return httpx.Response(200, text='<meta name="__VPToken" content="test">')
-        rows = "".join(
-            f"<tr><td>{n}</td>{'<td></td>' * 7}</tr>" for n in range(1, 11)
-        )
+        rows = "".join(f"<tr><td>{n}</td>{'<td></td>' * 7}</tr>" for n in range(1, 11))
         return httpx.Response(
             200,
             text=f'<table id="tbListSymbol">{rows}</table>'
@@ -143,3 +141,27 @@ async def test_repeated_page_fails_the_source_scan(monkeypatch):
         with pytest.raises(ValueError, match="incomplete or repeated"):
             async for _ in vsdc_listings.read_rows(client, vsdc_listings.DIRECTORY):
                 pass
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("source", [vsdc_listings.DIRECTORY, vsdc_listings.TRANSFERS])
+async def test_repeated_page_is_not_emitted(monkeypatch, source):
+    monkeypatch.setattr(vsdc_listings.asyncio, "sleep", AsyncMock())
+
+    def respond(request):
+        if request.method == "GET":
+            return httpx.Response(200, text='<meta name="__VPToken" content="fixture">')
+        rows = "".join(f"<tr><td>{n}</td>{'<td></td>' * 7}</tr>" for n in range(1, 11))
+        return httpx.Response(
+            200,
+            text=f'<table id="{source[2]}">{rows}</table>'
+            '<div id="d_total_rec">Hiển thị: 1 - 10 / 20 bản ghi</div>',
+        )
+
+    async with httpx.AsyncClient(
+        base_url=vsdc_listings.BASE_URL, transport=httpx.MockTransport(respond)
+    ) as client:
+        pages = vsdc_listings.read_rows(client, source)
+        assert len(await anext(pages)) == 10
+        with pytest.raises(ValueError, match="incomplete or repeated"):
+            await anext(pages)

@@ -253,7 +253,8 @@ export async function getDatasetPartitionPage(
 export async function submitQuery(
   sql: string,
   datasets: DatasetRef[],
-  rowLimit = 200
+  rowLimit = 200,
+  signal?: AbortSignal
 ): Promise<string> {
   const accepted = await queryServiceRequest<{ queryId: string }>(
     '/v1/queries',
@@ -261,13 +262,19 @@ export async function submitQuery(
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ sql, datasets, rowLimit }),
+      signal,
     }
   );
   return accepted.queryId;
 }
 
-export function getQuery(queryId: string): Promise<QueryStatus> {
-  return queryServiceRequest(`/v1/queries/${encodeURIComponent(queryId)}`);
+export function getQuery(
+  queryId: string,
+  signal?: AbortSignal
+): Promise<QueryStatus> {
+  return queryServiceRequest(`/v1/queries/${encodeURIComponent(queryId)}`, {
+    signal,
+  });
 }
 
 export function cancelQuery(queryId: string): Promise<QueryStatus> {
@@ -282,15 +289,19 @@ export async function waitForQuery(
 ): Promise<QueryStatus> {
   while (true) {
     if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-    const status = await getQuery(queryId);
+    const status = await getQuery(queryId, signal);
     if (!['QUEUED', 'RUNNING'].includes(status.state)) return status;
     await new Promise((resolve) => window.setTimeout(resolve, 250));
   }
 }
 
-export async function getJsonResult(queryId: string): Promise<QueryResult> {
+export async function getJsonResult(
+  queryId: string,
+  signal?: AbortSignal
+): Promise<QueryResult> {
   return queryServiceRequest(
-    `/v1/queries/${encodeURIComponent(queryId)}/result?format=json`
+    `/v1/queries/${encodeURIComponent(queryId)}/result?format=json`,
+    { signal }
   );
 }
 

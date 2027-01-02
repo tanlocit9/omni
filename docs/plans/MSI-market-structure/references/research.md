@@ -120,6 +120,44 @@ strength in this research.
   the same holdout. Consider a hybrid only if it improves on both standalone
   baselines. Keep the existing Sector Transition prototype parked.
 
+## Stock-level use case: today's state and the next close
+
+An investor selects a symbol, a close date T and a horizon h in 1, 3, 5,
+10 or 20 trading sessions. Show the matched sample size, unconditional
+frequency, empirical estimate, first-order Markov estimate and historical
+out-of-sample scores. Use the same eligible origins for all comparison arms.
+Keep these two questions separate:
+
+- **Session direction:** Is the close at T+h above the close at T+h−1?
+  Label each daily adjusted close change down, flat or up. Compare direct
+  counts conditional on today's label with the up column of the one-step
+  transition matrix raised to h. At h=1 unsmoothed estimates must agree.
+- **Holding-period gain:** Is the close at T+h above today's close?
+  Compare direct endpoint counts with compounded simulated returns. From
+  each current state sample a historical outgoing edge together with its
+  realized log return, then continue from the sampled destination. Report
+  path count and seed. Matrix powers alone answer only the first question.
+
+For an offline replay, freeze the source snapshot, adjustment convention
+and calendar. Require positive matched volume throughout T−1 to T+h.
+Report exclusions and never bridge gaps. Refit on an expanding window
+before each test year using only outcomes already observed. Keep the final
+immature dates out of scoring. For a live estimate require only observable
+inputs, label the historical eligibility condition and suppress missing
+states. Never treat a suspended day as evidence of a flat trade.
+
+Compare binary Brier scores (lower is better) with the unconditional
+training rate for the same target. Report reliability by probability bin,
+counts and paired uncertainty using shared calendar blocks to account for
+overlapping windows and market-wide shocks. Keep the results exploratory
+until independently replicated. Future extensions can condition on trend,
+volume, support and sector context frozen at T. Test logistic, hidden-state
+or Bayesian variants separately before combining models. An observed
+close-to-close probability alone establishes neither execution nor profit.
+
+This experiment stays offline. It changes no runtime contracts, stores,
+service configuration or trading actions.
+
 ## Contract Impact
 
 The offline research work can consume existing EOD,

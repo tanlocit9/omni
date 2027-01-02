@@ -418,3 +418,105 @@ The search and status controls below the panel apply only to the attempts table.
 Shared attempts can recur across pages. Never sum the pages.
 Dispatch latency shows the number measured for the creation-to-publish interval.
 Missing timings and unavailable shares display as a dash. A measured zero displays as zero.
+
+## Entry review
+
+Open Market → Entry Intelligence at `/entry`. Paste one row per symbol, for
+example `TNG,19000,21000,20000,2026-01-05`. Use raw VND per share, a weekday
+in Vietnam and five CSV or five whitespace fields. Confirm holidays and
+corporate actions with the exchange. The gap is relative to the nearest edge
+and zero inside. Very small prices or large deviations need confirmation.
+
+Save up to 30 sessions in browser storage. Restore retains the original source.
+Reuse zones clears the close. Research notes are optional, local and separate
+from the download. Ratios use user-supplied figures and a dated filing.
+
+Optional Fill closes uses the configured Query Service only on request.
+Confirm the raw source unit and supply the session and zones, for example
+`TNG,19000,21000,,2026-01-05`. The catalog must expose a unique READY eod
+partition by code with date and close columns. The reader pins each version,
+checks the result and fails the whole batch on missing or ambiguous data.
+The limits are 30 symbols, 10,000 catalog entries and 60 seconds. This does
+not schedule ingestion or activate a market structure pipeline.
+
+Download exports `omni-close-v1` with session, prices and additive currency
+(VND), unit (per-share), adjusted (false) and source (manual or omni-query).
+Personal Hub imports the file locally. No portfolio or research notes are sent.
+
+Query downloads retain per-symbol dataVersions, sourceUnit and fetchedAt in UTC.
+Editing input or reusing zones clears that evidence. Older saved rows open as manual.
+The timeout aborts HTTP reads and requests cancellation for a known query ID.
+
+### Compare a valuation before changing a zone
+
+In a symbol's research panel, open Scenario valuation. Use estimates with
+one publication cutoff, horizon, currency and share basis. Derive bear, base
+and bull values outside the panel from earnings or book value multiples.
+Check the assumptions against mine life and licenses for quarries, project
+collections for contractors, sustainable ROE for financial firms, normalized
+commodity margins for producers, and terminal cash flows for ports.
+
+Enter the three values in whole VND per share and subjective probabilities
+totaling 100%. The panel weights values before rounding and applies the
+larger discount to the lower edge. For example, 100, 150 and 200 with
+20%, 50% and 30% give 155. Discounts of 10% and 20% give 124–140 after
+rounding. Missing or inconsistent inputs suppress the result.
+
+The calculation resets on a session change or when the panel unmounts.
+Copy a zone into the watch manually only after checking the downside and
+the thesis. Do not use a twelve-month estimate as a short-term exit target.
+Scenarios do not affect saved research, Query Service or close downloads.
+
+### Use case: sector valuation and portfolio stress
+
+An investor wants to test a delayed property recovery before reallocating
+capital. The existing panel accepts external per-share values. The following
+is a research workflow and acceptance specification. Sector calculations,
+portfolio aggregation and simulation run outside the console today.
+
+For each scenario, record the source, observation date, units, forecast date,
+discount rate where applicable and the driver that would invalidate the case.
+Use a primary model and a cross-check. Investigate differences before using
+the result. Never add two valuations of the same asset.
+
+| Business    | Primary model and checks                                                                                                                                                                                                                                      |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Quarries    | Estimate NAV from discounted mine cash flows capped by recoverable reserves and permit life. Branch on renewal, delays and rehabilitation costs. Cross-check normalized P/E.                                                                                  |
+| Contractors | Convert signed backlog to revenue by completion schedule. Model margins, collection delays, provisions and working capital in DCF. Compare normalized P/E.                                                                                                    |
+| Banks       | Add discounted residual income (earnings less cost of equity on opening book) and continuing value to opening equity. Check stable P/B = (ROE − g) / (cost of equity − g), only for sustainable growth below cost of equity. Stress credit costs and funding. |
+| Brokers     | Apply cycle-adjusted P/B to diluted book value. Link sustainable ROE to turnover, margin balances, spreads and trading losses.                                                                                                                                |
+| Ports       | Sum ownership-adjusted terminal DCFs using throughput, tariffs, capacity ramp and reinvestment. Reconcile corporate costs, debt and non-operating assets once.                                                                                                |
+| Metals      | Model mine NAV from recoverable tonnage, realized commodity prices, FX, unit costs and sustaining capex. Check net debt under a price reversal.                                                                                                               |
+| Apparel     | Apply forward P/E to recurring EPS derived from orders, utilization and margins. Stress funding costs.                                                                                                                                                        |
+| Rubber      | Stress selling prices, mature acreage, yield and unit costs. Compare mid-cycle earnings with plantation NAV excluding duplicate land and timber proceeds.                                                                                                     |
+
+Reconcile enterprise to equity value where needed, then divide by diluted
+shares on a consistent corporate-action basis. Flag missing inputs. If a
+permit outcome already determines a branch, do not haircut it twice.
+
+### Use case: shared downside across holdings
+
+1. Choose planned fills or confirmed positions, a common reference date,
+   cash, costs and a horizon. Exclude watch-only names and unselected
+   alternatives. Check that opening cash plus positions reconciles to NAV.
+2. Run a flat control, delayed construction and collections, then a joint
+   credit and liquidity shock. Record a signed return per holding and
+   scenario. Distinguish export or commodity shocks from property exposure.
+   Use one shared scenario per portfolio. Do not compound a price shock
+   with a valuation move that already captures it.
+3. Report closing NAV = cash + sum(position value × (1 + return)) net of
+   incremental costs. Show loss per holding, total return against opening
+   NAV and the impact of redeployment versus holding cash. For an early
+   exit, replace shares with net proceeds exactly once before the next
+   phase. Never count planned deposits as gains.
+4. For a future Monte Carlo run, record the seed, sample count, calibrated
+   factor distributions, dependence assumptions and data window. Draw
+   common factors once per path, then company-specific residuals. Report
+   median NAV, fifth percentile and mean loss in the worst 5% of paths.
+   Without calibration, keep deterministic scenarios and omit odds.
+
+Acceptance example in arbitrary units: 20 cash and holdings of 50 and 30
+with shocks of −20% and −10% give 87, a loss of 13. With zero shocks
+and zero fees NAV remains 100. Selling the second holding at par before
+the shock gives 90. Reject missing shocks for funded positions, negative
+cash in an unlevered plan and allocations exceeding available proceeds.

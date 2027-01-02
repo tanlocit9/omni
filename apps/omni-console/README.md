@@ -446,3 +446,23 @@ Personal Hub imports the file locally. No portfolio or research notes are sent.
 Query downloads retain per-symbol dataVersions, sourceUnit and fetchedAt in UTC.
 Editing input or reusing zones clears that evidence. Older saved rows open as manual.
 The timeout aborts HTTP reads and requests cancellation for a known query ID.
+
+### Compare a valuation before changing a zone
+
+In a symbol's research panel, open Scenario valuation. Use estimates with
+one publication cutoff, horizon, currency and share basis. Derive bear, base
+and bull values outside the panel from earnings or book value multiples.
+Check the assumptions against mine life and licenses for quarries, project
+collections for contractors, sustainable ROE for financial firms, normalized
+commodity margins for producers, and terminal cash flows for ports.
+
+Enter the three values in whole VND per share and subjective probabilities
+totaling 100%. The panel weights values before rounding and applies the
+larger discount to the lower edge. For example, 100, 150 and 200 with
+20%, 50% and 30% give 155. Discounts of 10% and 20% give 124–140 after
+rounding. Missing or inconsistent inputs suppress the result.
+
+The calculation resets on a session change or when the panel unmounts.
+Copy a zone into the watch manually only after checking the downside and
+the thesis. Do not use a twelve-month estimate as a short-term exit target.
+Scenarios do not affect saved research, Query Service or close downloads.

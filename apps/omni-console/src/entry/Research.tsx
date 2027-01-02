@@ -1,3 +1,4 @@
+import { Scenarios } from './Scenarios';
 import { useState } from 'react';
 
 const metrics = {
@@ -123,6 +124,7 @@ export function Research({
           <span role="status">{message}</span>
         </form>
       )}
+      <Scenarios key={session} symbol={symbol} />
     </details>
   );
 }

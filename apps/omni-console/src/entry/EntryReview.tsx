@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import {
   review,
-  savedWatches,
+  recoverWatches,
   watchForSession,
   type Evidence,
   type Watch,
@@ -19,13 +19,21 @@ export function EntryReview() {
   const [input, setInput] = useState('');
   const [error, setError] = useState('');
   const [result, setResult] = useState<ReturnType<typeof review>>();
-  const [watches, save] = useState<Watch[] | null>(() => {
+  const [history] = useState(() => {
     try {
-      return savedWatches(localStorage.getItem(historyKey), today);
+      const raw = localStorage.getItem(historyKey);
+      const result = recoverWatches(raw, today);
+      return {
+        ...result,
+        raw,
+        backup: result.original ?? localStorage.getItem(historyKey + '.backup'),
+      };
     } catch {
       return null;
     }
   });
+  const [watches, save] = useState<Watch[] | null>(history?.watches ?? null);
+  const previous = useRef(history?.raw);
   const [unit, choose] = useState('');
   const [evidence, setEvidence] = useState<Evidence>();
   const versions = evidence?.dataVersions;
@@ -35,7 +43,15 @@ export function EntryReview() {
   useEffect(() => () => active.current?.abort(), []);
   function persist(next: Watch[]) {
     try {
-      localStorage.setItem(historyKey, JSON.stringify(next));
+      if (localStorage.getItem(historyKey) !== previous.current) {
+        setError('History changed in another tab. Reload before saving.');
+        return;
+      }
+      if (history?.original != null && previous.current === history.original)
+        localStorage.setItem(historyKey + '.backup', history.original);
+      const raw = JSON.stringify(next);
+      localStorage.setItem(historyKey, raw);
+      previous.current = raw;
       save(next);
       setError('');
     } catch {
@@ -167,6 +183,24 @@ export function EntryReview() {
             Review watchlist
           </button>
         </form>
+        {history && history.backup != null && (
+          <p role="status">
+            {history.rejected
+              ? 'Skipped invalid or duplicate entries: ' +
+                history.rejected +
+                '. '
+              : ''}
+            <a
+              download="omni-watchlists-backup.json"
+              href={
+                'data:application/json;charset=utf-8,' +
+                encodeURIComponent(history.backup)
+              }
+            >
+              Download original watchlist history
+            </a>
+          </p>
+        )}
         {watches === null ? (
           <p role="alert">
             Local watchlist unavailable. Check browser storage.

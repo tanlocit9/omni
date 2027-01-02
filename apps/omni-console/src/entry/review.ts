@@ -98,7 +98,12 @@ export function savedWatches(raw: string | null, today: string): Watch[] {
       const { dataVersions, sourceUnit, fetchedAt } = evidence;
       if (
         !['VND', 'thousand-VND'].includes(sourceUnit) ||
+        typeof fetchedAt !== 'string' ||
         !Number.isFinite(Date.parse(fetchedAt)) ||
+        new Date(fetchedAt).toISOString() !==
+          (fetchedAt.includes('.')
+            ? fetchedAt
+            : fetchedAt.replace('Z', '.000Z')) ||
         !dataVersions ||
         Object.keys(dataVersions).length !== rows.length ||
         rows.some(
@@ -128,4 +133,30 @@ export function watchForSession(
       [symbol, floor, ceiling, '', requested].join(',')
     )
     .join('\n');
+}
+
+// Preserve the original bytes for export even when the top-level JSON is broken.
+export function recoverWatches(raw: string | null, today: string) {
+  const watches: Watch[] = [];
+  let rejected = 0;
+  try {
+    const entries: unknown = JSON.parse(raw ?? '[]');
+    if (!Array.isArray(entries)) throw Error('Invalid watchlist history.');
+    for (const entry of entries) {
+      try {
+        const [watch] = savedWatches(JSON.stringify([entry]), today);
+        if (
+          watches.length >= 30 ||
+          watches.some((w) => w.session === watch.session)
+        )
+          rejected++;
+        else watches.push(watch);
+      } catch {
+        rejected++;
+      }
+    }
+  } catch {
+    rejected++;
+  }
+  return { watches, rejected, original: rejected ? raw : null };
 }

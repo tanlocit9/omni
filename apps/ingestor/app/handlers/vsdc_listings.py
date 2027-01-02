@@ -252,7 +252,7 @@ async def consume_listing_requests(consumer, producer, result_topic: str) -> Non
                 async with asyncio.timeout(270):
                     await sync_listings(request_id, producer, result_topic)
             await consumer.commit({partition: record.offset + 1})
-        except (KafkaError, httpx.HTTPError, TimeoutError, ValueError):
+        except KafkaError, httpx.HTTPError, TimeoutError, ValueError:
             logger.exception(
                 "Listing sync %s failed at %s:%s. Keeping the offset for retry",
                 request_id,

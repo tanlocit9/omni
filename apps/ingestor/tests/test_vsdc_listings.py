@@ -128,9 +128,7 @@ async def test_repeated_page_fails_the_source_scan(monkeypatch):
     def respond(request):
         if request.method == "GET":
             return httpx.Response(200, text='<meta name="__VPToken" content="test">')
-        rows = "".join(
-            f"<tr><td>{n}</td>{'<td></td>' * 7}</tr>" for n in range(1, 11)
-        )
+        rows = "".join(f"<tr><td>{n}</td>{'<td></td>' * 7}</tr>" for n in range(1, 11))
         return httpx.Response(
             200,
             text=f'<table id="tbListSymbol">{rows}</table>'
@@ -143,3 +141,27 @@ async def test_repeated_page_fails_the_source_scan(monkeypatch):
         with pytest.raises(ValueError, match="incomplete or repeated"):
             async for _ in vsdc_listings.read_rows(client, vsdc_listings.DIRECTORY):
                 pass
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("source", [vsdc_listings.DIRECTORY, vsdc_listings.TRANSFERS])
+async def test_repeated_page_is_not_emitted(monkeypatch, source):
+    monkeypatch.setattr(vsdc_listings.asyncio, "sleep", AsyncMock())
+
+    def respond(request):
+        if request.method == "GET":
+            return httpx.Response(200, text='<meta name="__VPToken" content="fixture">')
+        rows = "".join(f"<tr><td>{n}</td>{'<td></td>' * 7}</tr>" for n in range(1, 11))
+        return httpx.Response(
+            200,
+            text=f'<table id="{source[2]}">{rows}</table>'
+            '<div id="d_total_rec">Hiển thị: 1 - 10 / 20 bản ghi</div>',
+        )
+
+    async with httpx.AsyncClient(
+        base_url=vsdc_listings.BASE_URL, transport=httpx.MockTransport(respond)
+    ) as client:
+        pages = vsdc_listings.read_rows(client, source)
+        assert len(await anext(pages)) == 10
+        with pytest.raises(ValueError, match="incomplete or repeated"):
+            await anext(pages)

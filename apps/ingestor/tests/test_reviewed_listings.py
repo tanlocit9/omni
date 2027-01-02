@@ -34,7 +34,7 @@ def test_normalizes_source_fields_without_supplying_platform_ids():
     assert load_batch(fixture) == (batch_id, payload)
 
 
-@pytest.mark.asyncio
+@pytest.mark.anyio
 async def test_reviewed_batch_sends_original_bytes_and_releases_producer():
     batch_id, payload = load_batch(FIXTURE)
     assert batch_id == UUID("ba720000-0000-4000-8000-000000000001")
